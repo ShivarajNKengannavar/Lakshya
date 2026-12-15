@@ -1,0 +1,42 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+token.json
+secrets/
+application-local.properties
+application-secrets.properties
+
+# Frontend
+node_modules/
+dist/
+.vite/
+coverage/
+
+# Backend
+target/
+*.class
+
+# Logs
+*.log
+logs/
+
+# Personal data and resumes
+uploads/
+resumes/
+storage/
+
+# Browser automation
+playwright-report/
+test-results/
+browser-profiles/
+playwright/.auth/
+
+# IDE and operating system
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
