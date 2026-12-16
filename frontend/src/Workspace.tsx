@@ -44,10 +44,11 @@ function formatDate(value: string | null | undefined): string {
 function validExternalJobUrl(url: string) {
   try {
     const u = new URL(url)
-    return u.protocol === 'https:' && (
-      u.hostname === 'boards.greenhouse.io' || u.hostname === 'job-boards.greenhouse.io' ||
-      u.hostname === 'jobs.lever.co' || u.hostname.endsWith('.greenhouse.io') || u.hostname.endsWith('.lever.co')
-    )
+    const host = u.hostname.toLowerCase()
+    return u.protocol === 'https:' && !u.username && !u.password &&
+      host.includes('.') && !/^[0-9.]+$/.test(host) && !host.includes(':') &&
+      !host.endsWith('.local') && !host.endsWith('.internal') &&
+      !host.endsWith('.localhost') && host !== 'localhost'
   } catch { return false }
 }
 
@@ -64,6 +65,7 @@ function Workspace() {
   const [applications, setApplications] = useState<Application[]>([])
   const [stats, setStats] = useState<Stats>(emptyStats)
   const [ai, setAi] = useState<AIHealth | null>(null)
+  const [autoStatus, setAutoStatus] = useState<{lastSuccess:string|null;lastImported:number;lastError:string|null;provider:string}|null>(null)
   const [system, setSystem] = useState<SystemHealth | null>(null)
   const [query, setQuery] = useState('')
   const [sourceProvider, setSourceProvider] = useState('GREENHOUSE')
@@ -91,14 +93,16 @@ function Workspace() {
       api<Candidate>('/profile'), api<Source[]>('/sources'),
       api<Job[]>('/jobs'), api<Application[]>('/applications'),
       api<Stats>('/stats'), api<AIHealth>('/ai/health'), api<SystemHealth>('/system/status'),
+      api<{lastSuccess:string|null;lastImported:number;lastError:string|null;provider:string}>('/auto-discovery/status'),
     ])
-    const [p, s, j, a, n, h, sys] = outcomes
+    const [p, s, j, a, n, h, sys, auto] = outcomes
     if (p.status === 'fulfilled') setProfile(p.value)
     if (s.status === 'fulfilled') setSources(s.value)
     if (j.status === 'fulfilled') setJobs(j.value)
     if (a.status === 'fulfilled') setApplications(a.value)
     if (n.status === 'fulfilled') setStats(n.value)
     if (h.status === 'fulfilled') setAi(h.value)
+    if (auto.status === 'fulfilled') setAutoStatus(auto.value)
     if (sys.status === 'fulfilled') setSystem(sys.value)
     else setSystem(null)
     setLoading(false)
@@ -235,7 +239,7 @@ function Workspace() {
                 </section>
                 <div className="jp-section-title"><div><div className="jp-eyebrow">REAL NUMBERS ONLY</div><h2>Career snapshot<span>.</span></h2></div><span>Synced from your local database</span></div>
                 <div className="jp-stats">
-                  <Stat icon={Radar} name="Jobs discovered" value={stats.discovered} subtitle={sourceCount ? 'From your connected sources' : 'Add your first company source'} featured />
+                  <Stat icon={Radar} name="Jobs discovered" value={stats.discovered} subtitle={sourceCount ? 'From connected feeds' : 'Public feeds & connected sources'} featured />
                   <Stat icon={Bookmark} name="Saved jobs" value={stats.saved} subtitle="Your opportunity shortlist" />
                   <Stat icon={ClipboardCheck} name="Applications tracked" value={stats.applications} subtitle="Self-reported submissions" />
                   <Stat icon={BriefcaseBusiness} name="Interviews" value={stats.interviews} subtitle="Records marked interview" />
@@ -243,7 +247,7 @@ function Workspace() {
                 <div className="jp-overview-bottom">
                   <section className="jp-panel"><div className="jp-panel-heading"><div><div className="jp-eyebrow">PIPELINE</div><h3>Your next actions</h3></div><span className="jp-soft-tag">LIVE</span></div><div className="jp-step-grid">
                     <ActionStep icon={FileText} title="Build your profile" body={profile.name || profile.skills ? 'Profile details available' : 'Add your genuine details and resume'} action={() => navigate('Profile')}/>
-                    <ActionStep icon={Compass} title="Connect job boards" body={sourceCount + ' sources configured'} action={() => navigate('Settings')}/>
+                    <ActionStep icon={Compass} title="Automatic job discovery" body={sourceCount + ' optional company sources configured'} action={() => navigate('Discover')}/>
                     <ActionStep icon={ShieldCheck} title="Review applications" body={stats.approvals + ' items awaiting review'} action={() => navigate('Applications')}/>
                   </div></section>
                   <section className="jp-panel"><div className="jp-panel-heading"><div><div className="jp-eyebrow">SYSTEM PULSE</div><h3>Under the hood</h3></div><Activity size={20} className="jp-lime"/></div>
@@ -255,15 +259,18 @@ function Workspace() {
                 </div>
               </>}
               {(page === 'Discover' || page === 'Saved jobs') && <>
-                <PageHeading index={page === 'Discover' ? '002' : '003'} eyebrow={page === 'Discover' ? 'OPPORTUNITY RADAR' : 'YOUR SHORTLIST'} title={page === 'Discover' ? 'Find your opening.' : 'Worth a second look.'} subtitle="Real jobs imported from selected Greenhouse and Lever company boards."/>
+                <PageHeading index={page === 'Discover' ? '002' : '003'} eyebrow={page === 'Discover' ? 'OPPORTUNITY RADAR' : 'YOUR SHORTLIST'} title={page === 'Discover' ? 'Find your opening.' : 'Worth a second look.'} subtitle="Discover remote opportunities automatically from public job feeds, plus optional company boards."/>
                 <div className="jp-toolbar">
                   <div className="jp-query"><Search size={19}/><input aria-label="Search jobs" placeholder="Search jobs, companies, locations..." value={query} onChange={e=>setQuery(e.target.value)}/>{query && <button type="button" onClick={()=>setQuery('')} aria-label="Clear search"><X size={16}/></button>}</div>
-                  <button type="button" className="jp-outline-action" onClick={() => void run('sync-all', () => api<SyncReport[]>('/sources/sync',{method:'POST'}), 'Company boards refreshed.')} disabled={busy!==null || sources.length===0}><RefreshCw size={17} className={busy==='sync-all'?'jp-spin':''}/> Sync sources</button>
-                  <button type="button" className="jp-outline-action" onClick={() => navigate('Settings')}><Plus size={17}/> Sources ({sourceCount})</button>
+                  <button type="button" className="jp-outline-action" onClick={() => void run('auto-refresh', async () => {
+                    const report=await api<{error:string|null}>('/auto-discovery/refresh',{method:'POST'})
+                    if(report.error)throw new Error(report.error)
+                  }, 'Automatic discovery refreshed.')} disabled={busy!==null}><RefreshCw size={17} className={busy==='auto-refresh'?'jp-spin':''}/> Find jobs automatically</button>
+                  <button type="button" className="jp-outline-action" onClick={() => navigate('Settings')}><Plus size={17}/> Optional sources ({sourceCount})</button>
                 </div>
-                {sources.length===0 && <div className="jp-explainer"><Filter size={20}/><span>No job boards connected yet. Add an official company board in Settings to populate your feed.</span><button type="button" onClick={()=>navigate('Settings')}>Add source <ArrowRight size={16}/></button></div>}
+                <div className="jp-explainer"><Radar size={20}/><span>JobPilot searches public remote-job listings using your target roles. No company links are required. {autoStatus?.lastSuccess ? 'Last feed refresh: '+formatDate(autoStatus.lastSuccess) : 'Automatic discovery starts when the backend is running.'} {autoStatus?.lastError || ''}</span></div>
                 <div className="jp-results-bar"><strong>{filteredJobs.length} opportunities</strong><span>{page==='Saved jobs'?'Saved by you':'Most recently discovered first'}</span></div>
-                {filteredJobs.length===0 ? <EmptyState icon={Compass} title={query?'No matches found.':'Your opportunity radar is clear.'} subtitle={query?'Try a different keyword.':'Connect your chosen company boards and refresh to import real listings.'} action="Manage job sources" onAction={()=>navigate('Settings')}/> :
+                {filteredJobs.length===0 ? <EmptyState icon={Compass} title={query?'No matches found.':'Your opportunity radar is clear.'} subtitle={query?'Try a different keyword.':'Choose Find jobs automatically. JobPilot searches public remote listings using your preferred roles.'} action="Set job preferences" onAction={()=>navigate('Profile')}/> :
                   <div className="jp-jobs">{filteredJobs.map(job=><JobCard key={job.id} job={job} busy={busy} tracked={hasJob(job.id)} onView={()=>{setSelectedJob(job);setAssessment(null)}} onBookmark={()=>void run('save-'+job.id,()=>api<Job>('/jobs/'+job.id+'/saved',put({saved:!job.saved})),job.saved?'Removed from saved jobs.':'Saved to shortlist.')}/>)}</div>}
               </>}
               {page === 'Applications' && <>

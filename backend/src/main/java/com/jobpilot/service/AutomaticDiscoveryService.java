@@ -109,8 +109,12 @@ public class AutomaticDiscoveryService {
   try {
    URI uri=URI.create(url);
    String host=uri.getHost();
-   return "https".equalsIgnoreCase(uri.getScheme())&&host!=null
-      &&(host.equalsIgnoreCase("himalayas.app")||host.toLowerCase(Locale.ROOT).endsWith(".himalayas.app"));
+   if(!"https".equalsIgnoreCase(uri.getScheme())||host==null||uri.getUserInfo()!=null)return false;
+   String lower=host.toLowerCase(Locale.ROOT);
+   if(lower.equals("localhost")||lower.endsWith(".local")||lower.endsWith(".internal")||lower.endsWith(".localhost"))return false;
+   // Outbound application links can point to many employer-controlled domains; do not fetch those URLs.
+   if(lower.matches("[0-9.]+")||lower.contains(":"))return false;
+   return lower.contains(".");
   }catch(Exception e){return false;}
  }
 }

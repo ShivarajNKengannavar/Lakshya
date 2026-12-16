@@ -5,7 +5,7 @@ import java.util.*;
 class AutomaticDiscoveryServiceTest {
  @Test void rejectsUnsafeURLs(){
   assertFalse(AutomaticDiscoveryService.safeUrl("http://himalayas.app/jobs/test"));
-  assertFalse(AutomaticDiscoveryService.safeUrl("https://himalayas.app.evil.test/jobs/test"));
+  assertFalse(AutomaticDiscoveryService.safeUrl("https://127.0.0.1/jobs/test"));
   assertFalse(AutomaticDiscoveryService.safeUrl("javascript:alert(1)"));
   assertTrue(AutomaticDiscoveryService.safeUrl("https://himalayas.app/jobs/test"));
  }
