@@ -6,7 +6,7 @@ Local-first, single-user career intelligence workspace. Java 21 Spring Boot + Po
 
 - Cobalt-and-acid responsive UI; persistent dark/light themes and keyboard navigation.
 - Candidate profile and text-extracted PDF resume stored locally in PostgreSQL.
-- Greenhouse and Lever public company board discovery, deduplicated by provider/board/external job ID.
+- Automatic remote-job discovery through the Himalayas public API, plus optional Greenhouse and Lever boards, with deduplication.
 - Search and bookmark jobs.
 - Optional Ollama-based qualitative job matching using only user-provided evidence.
 - Draft and manually track applications with submission confirmation references.
@@ -43,7 +43,7 @@ npm run dev
 
 Open http://127.0.0.1:5173 . Vite proxies `/api` and `/actuator` to `127.0.0.1:8080`.
 
-To discover jobs, open Settings and add a valid public Greenhouse / Lever board slug, then Sync. An invalid board may report HTTP 404. Company slugs are chosen by the user; no imaginary jobs or providers are prepopulated.
+To discover jobs, open Discover and click Find jobs automatically, or allow the scheduled backend refresh to run. No company slugs are required. Additional Greenhouse / Lever boards can optionally be configured in Settings. An invalid board may report HTTP 404. Company slugs are chosen by the user; no imaginary jobs or providers are prepopulated.
 
 ## API
 
@@ -66,3 +66,7 @@ CI checks frontend lint/build and backend tests with a disposable PostgreSQL ser
 ## Stack
 
 Spring Boot 4, Hibernate/JPA, PostgreSQL, PDFBox, React, Vite, TypeScript, Framer Motion, Lucide, Ollama.
+
+## Automatic discovery and provider attribution
+
+The built-in no-link remote-job feed uses the [Himalayas public API](https://himalayas.app/api). Displayed Himalayas jobs are attributed and link to the original provider, while Apply uses the provider's canonical `applicationLink`. It is remote-focused; not every opening is open to candidates in India, so check each listing's location restrictions and eligibility. The source has rate limits; requests are throttled and cached. This does not constitute auto-application or scraping LinkedIn/Naukri/Indeed.
