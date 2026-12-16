@@ -70,3 +70,7 @@ Spring Boot 4, Hibernate/JPA, PostgreSQL, PDFBox, React, Vite, TypeScript, Frame
 ## Automatic discovery and provider attribution
 
 The built-in no-link remote-job feed uses the [Himalayas public API](https://himalayas.app/api). Displayed Himalayas jobs are attributed and link to the original provider, while Apply uses the provider's canonical `applicationLink`. It is remote-focused; not every opening is open to candidates in India, so check each listing's location restrictions and eligibility. The source has rate limits; requests are throttled and cached. This does not constitute auto-application or scraping LinkedIn/Naukri/Indeed.
+
+### Applicant suitability
+
+The automatic Himalayas search currently scopes results to `country=IN` and excludes listings marked exclusively as mid/senior/managerial or above. This is a heuristic for a fresher based in India, not an eligibility guarantee. The API applies location restrictions; always verify the original job posting. Results are not scraped from LinkedIn, Naukri or Indeed, and automatic submission is not implemented.

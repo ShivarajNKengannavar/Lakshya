@@ -47,7 +47,7 @@ public class AutomaticDiscoveryService {
   try {
    for(String term:terms) {
     String query=URLEncoder.encode(term,StandardCharsets.UTF_8);
-    URI uri=URI.create("https://himalayas.app/jobs/api/search?q="+query+"&sort=recent&page=1");
+    URI uri=URI.create("https://himalayas.app/jobs/api/search?q="+query+"&country=IN&sort=recent&page=1");
     HttpRequest request=HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(22))
       .header("Accept","application/json").header("User-Agent","JobPilotAI/0.4 (personal remote job search)")
       .GET().build();
@@ -66,6 +66,19 @@ public class AutomaticDiscoveryService {
      String company=DiscoveryService.trim(item.path("companyName").asText(""),180);
      String url=item.path("applicationLink").asText("");
      if(external.isBlank()||title.isBlank()||company.isBlank()||!safeUrl(url))continue;
+     // Hide expired listings; dates are epoch milliseconds in the public API.
+     long expires=item.path("expiryDate").asLong(0);
+     if(expires>0&&expires<System.currentTimeMillis())continue;
+     // Focus on entry-level applicants without pretending a senior role is suitable.
+     JsonNode levels=item.path("seniority");
+     if(levels.isArray()&&levels.size()>0){
+      boolean entry=false;
+      for(JsonNode level:levels){
+       String tag=level.asText("").toLowerCase(Locale.ROOT);
+       if(tag.contains("entry")||tag.contains("junior")||tag.contains("intern"))entry=true;
+      }
+      if(!entry)continue;
+     }
      // Preserve existing saved/application-linked records when refreshing.
      JobListing job=jobs.findBySourceAndExternalId("HIMALAYAS",external).orElseGet(JobListing::new);
      job.source="HIMALAYAS";
@@ -74,7 +87,7 @@ public class AutomaticDiscoveryService {
      job.company=company;
      job.url=url;
      JsonNode countries=item.path("locationRestrictions");
-     String location="Remote / Worldwide";
+     String location="Remote / India or worldwide";
      if(countries.isArray()&&countries.size()>0) {
       List<String> places=new ArrayList<>();
       for(JsonNode country:countries) {
