@@ -68,7 +68,7 @@ public class AutomaticDiscoveryService {
      if(external.isBlank()||title.isBlank()||company.isBlank()||!safeUrl(url))continue;
      // Hide expired listings; dates are epoch milliseconds in the public API.
      long expires=item.path("expiryDate").asLong(0);
-     if(expires>0&&expires<System.currentTimeMillis())continue;
+     if(expires>0&&expires<Instant.now().getEpochSecond())continue;
      // Focus on entry-level applicants without pretending a senior role is suitable.
      JsonNode levels=item.path("seniority");
      if(levels.isArray()&&levels.size()>0){
@@ -91,7 +91,7 @@ public class AutomaticDiscoveryService {
      if(countries.isArray()&&countries.size()>0) {
       List<String> places=new ArrayList<>();
       for(JsonNode country:countries) {
-       String name=country.path("name").asText("");
+       String name=country.isTextual()?country.asText(""):country.path("name").asText("");
        if(!name.isBlank()&&places.size()<5)places.add(name);
       }
       if(!places.isEmpty())location="Remote / "+String.join(", ",places);
