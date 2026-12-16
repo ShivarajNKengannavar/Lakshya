@@ -10,11 +10,12 @@ Local-first, single-user career intelligence workspace. Java 21 Spring Boot + Po
 - Search and bookmark jobs.
 - Optional Ollama-based qualitative job matching using only user-provided evidence.
 - Draft and manually track applications with submission confirmation references.
+- Optional user-triggered Chrome/Edge extension in `extension/` to fill known personal fields on supported provider pages (never submits).
 - Health endpoints and periodic job source synchronization.
 
 ## What JobPilot does NOT do
 
-It does not automatically submit third-party applications, bypass CAPTCHAs, answer screening assessments, fabricate ATS scores, or verify self-reported submissions. No provider account automation is connected yet. Application status `SUBMITTED_SELF_REPORTED` requires a reference entered by the user, and is never an automated claim.
+It can fill known personal fields using the optional extension, but does not automatically submit third-party applications, bypass CAPTCHAs, answer screening assessments, fabricate ATS scores, or verify self-reported submissions. No provider account automation is connected yet. Application status `SUBMITTED_SELF_REPORTED` requires a reference entered by the user, and is never an automated claim.
 
 ## Requirements
 
