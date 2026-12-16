@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   Activity, ArrowRight, ArrowUpRight, Bell, Bookmark, BookmarkCheck, BriefcaseBusiness,
   Check, CheckCircle2, ChevronDown, CircleHelp, ClipboardCheck, Compass,
-  FileText, Filter, Github, LayoutDashboard, Menu, Moon, Plus, Radar,
+  FileText, Filter, GitBranch, LayoutDashboard, Menu, Moon, Plus, Radar,
   RefreshCw, Search, Settings2, ShieldCheck, Sparkles, Sun, Trash2, Upload, X, Zap,
 } from 'lucide-react'
 import { api, json, put } from './services/api'
@@ -200,7 +200,7 @@ function Workspace() {
             <p>Import live listings from your chosen company job boards.</p>
             <button type="button" onClick={() => navigate('Settings')}>Connect sources <ArrowUpRight size={15} /></button>
           </div>
-          <a className="jp-repository" href="https://github.com/ShivarajNKengannavar/JobPilot-AI" target="_blank" rel="noopener noreferrer"><Github size={17} /> Code repository <ArrowUpRight size={14}/></a>
+          <a className="jp-repository" href="https://github.com/ShivarajNKengannavar/JobPilot-AI" target="_blank" rel="noopener noreferrer"><GitBranch size={17} /> Code repository <ArrowUpRight size={14}/></a>
           <button type="button" className="jp-user" onClick={() => navigate('Profile')}>
             <span className="jp-avatar">{profile.name?.charAt(0).toUpperCase() || 'S'}</span>
             <span><strong>{profile.name || 'Your profile'}</strong><small>Local-first workspace</small></span>
