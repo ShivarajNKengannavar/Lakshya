@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   Activity, ArrowRight, ArrowUpRight, Bell, Bookmark, BookmarkCheck, BriefcaseBusiness,
-  Check, CheckCircle2, ChevronDown, CircleHelp, ClipboardCheck, Clock3, Compass,
-  FileText, Filter, Github, LayoutDashboard, LoaderCircle, Menu, Moon, Plus, Radar,
+  Check, CheckCircle2, ChevronDown, CircleHelp, ClipboardCheck, Compass,
+  FileText, Filter, Github, LayoutDashboard, Menu, Moon, Plus, Radar,
   RefreshCw, Search, Settings2, ShieldCheck, Sparkles, Sun, Trash2, Upload, X, Zap,
 } from 'lucide-react'
 import { api, json, put } from './services/api'
