@@ -43,16 +43,40 @@ class WorkspaceControllerTest {
   when(jobs.existsById(42L)).thenReturn(false);
   assertThrows(ResponseStatusException.class,()->api.createApplication(42L));
  }
- @Test void countsOnlyRecordedStatuses() {
-  ApplicationRecord draft=new ApplicationRecord(1L);
-  ApplicationRecord submitted=new ApplicationRecord(2L);submitted.status="SUBMITTED_SELF_REPORTED";
-  ApplicationRecord review=new ApplicationRecord(3L);review.status="READY_FOR_REVIEW";
-  ApplicationRecord interview=new ApplicationRecord(4L);interview.status="INTERVIEW";
-  when(apps.findAll()).thenReturn(List.of(draft,submitted,review,interview));
-  when(jobs.findBySavedTrueOrderByCreatedAtDesc()).thenReturn(List.of());
+ @Test void countsOnlyRecordedStatusesInTheDatabase() {
+  when(apps.countByStatusIn(Set.of("SUBMITTED_SELF_REPORTED","INTERVIEW","REJECTED"))).thenReturn(2L);
+  when(apps.countByStatus("READY_FOR_REVIEW")).thenReturn(1L);
+  when(apps.countByStatus("INTERVIEW")).thenReturn(1L);
+  when(jobs.countBySavedTrue()).thenReturn(3L);
   Map<String,Long> stats=api.stats();
   assertEquals(2L,stats.get("applications"));
   assertEquals(1L,stats.get("approvals"));
   assertEquals(1L,stats.get("interviews"));
+  assertEquals(3L,stats.get("saved"));
+  verify(apps,never()).findAll();
+ }
+ @Test void escapesLikeWildcards(){
+  assertEquals("100!% remote!_dev!!",WorkspaceController.likeEscape("100% remote_dev!"));
+ }
+ @Test void snippetCutsOnWordBoundary(){
+  assertEquals("short text",WorkspaceController.snippet("  short text "));
+  String longText="word ".repeat(80);
+  String cut=WorkspaceController.snippet(longText);
+  assertTrue(cut.length()<=201&&cut.endsWith("\u2026"));
+  assertFalse(cut.contains("wor\u2026"),"never cuts mid-word");
+  assertEquals("",WorkspaceController.snippet(null));
+ }
+ @Test void listJobsClampsLimitAndPassesEscapedPattern(){
+  when(jobs.search(anyBoolean(),anyBoolean(),anyString(),any())).thenReturn(List.of());
+  api.listJobs("50%",false,99999);
+  verify(jobs).search(false,true,"%50!%%",org.springframework.data.domain.Limit.of(WorkspaceController.MAX_JOBS));
+  assertThrows(ResponseStatusException.class,()->api.listJobs("x".repeat(101),false,10));
+ }
+ @Test void rejectsInvalidDiscoveryPreferences(){
+  var validator=jakarta.validation.Validation.buildDefaultValidatorFactory().getValidator();
+  var bad=new WorkspaceController.ProfileInput("","","","","","","","","IND","EXPERT");
+  assertEquals(2,validator.validate(bad).size());
+  var ok=new WorkspaceController.ProfileInput("","","","","","","","","","any");
+  assertTrue(validator.validate(ok).isEmpty());
  }
 }

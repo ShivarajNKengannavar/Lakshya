@@ -5,6 +5,7 @@ import com.jobpilot.repository.*;
 import com.jobpilot.service.DiscoveryService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import org.springframework.data.domain.Limit;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -25,17 +26,22 @@ public class WorkspaceController {
  public WorkspaceController(ProfileRepository p,JobRepository j,SourceRepository s,ApplicationRepository a,DiscoveryService d){
   profiles=p;jobs=j;sources=s;apps=a;discovery=d;
  }
- private CandidateProfile profile(){return profiles.findById(1L).orElseGet(()->profiles.save(new CandidateProfile()));}
+ private CandidateProfile profile(){return profiles.findById(CandidateProfile.OWNER_ID).orElseGet(()->profiles.save(new CandidateProfile()));}
  @GetMapping("/profile") public CandidateProfile getProfile(){return profile();}
  public record ProfileInput(
   @Size(max=120) String name,@Size(max=160) String email,@Size(max=40) String phone,
   @Size(max=200) String location,@Size(max=1000) String skills,
-  @Size(max=250) String roles,@Size(max=250) String locations,@Size(max=3000) String summary){}
+  @Size(max=250) String roles,@Size(max=250) String locations,@Size(max=3000) String summary,
+  @Pattern(regexp="^$|^[A-Za-z]{2}$",message="Use a two-letter country code, or leave blank for worldwide") String discoveryCountry,
+  @Pattern(regexp="^$|(?i)^(ENTRY|MID|SENIOR|ANY)$",message="Experience level must be ENTRY, MID, SENIOR or ANY") String experienceLevel){}
  @PutMapping("/profile") public CandidateProfile saveProfile(@Valid @RequestBody ProfileInput input){
   CandidateProfile p=profile();
   p.name=s(input.name());p.email=s(input.email());p.phone=s(input.phone());
   p.location=s(input.location());p.skills=s(input.skills());p.roles=s(input.roles());
   p.locations=s(input.locations());p.summary=s(input.summary());
+  // Absent fields (older clients) keep the stored values.
+  if(input.discoveryCountry()!=null)p.discoveryCountry=s(input.discoveryCountry()).toUpperCase(Locale.ROOT);
+  if(input.experienceLevel()!=null&&!input.experienceLevel().isBlank())p.experienceLevel=s(input.experienceLevel()).toUpperCase(Locale.ROOT);
   return profiles.save(p);
  }
  @PostMapping(value="/profile/resume",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -83,16 +89,35 @@ public class WorkspaceController {
   return discovery.sync(sources.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND)));
  }
  @PostMapping("/sources/sync") public List<DiscoveryService.SyncReport> syncAll(){return discovery.syncAll();}
- @GetMapping("/jobs") public List<JobListing> listJobs(@RequestParam(defaultValue="") String q,@RequestParam(defaultValue="false") boolean saved){
-  List<JobListing> list=saved?jobs.findBySavedTrueOrderByCreatedAtDesc():jobs.findAllByOrderByCreatedAtDesc();
-  if(q.isBlank())return list;
-  String needle=q.toLowerCase(Locale.ROOT).strip();
-  return list.stream().filter(j->(j.title+" "+j.company+" "+j.location+" "+(j.description==null?"":j.description))
-    .toLowerCase(Locale.ROOT).contains(needle)).toList();
+ public static final int MAX_JOBS=1000;
+ /** List view: summaries only (no full description), filtered and ordered by the database. */
+ @GetMapping("/jobs") public List<JobSummary> listJobs(@RequestParam(defaultValue="") String q,
+   @RequestParam(defaultValue="false") boolean saved,@RequestParam(defaultValue="500") int limit){
+  String needle=q.strip().toLowerCase(Locale.ROOT);
+  if(needle.length()>100)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Search text is too long");
+  int size=Math.clamp(limit,1,MAX_JOBS);
+  return jobs.search(saved,!needle.isEmpty(),"%"+likeEscape(needle)+"%",Limit.of(size)).stream()
+    .map(j->new JobSummary(j.id(),j.source(),j.title(),j.company(),j.location(),j.url(),snippet(j.snippet()),j.saved(),j.createdAt()))
+    .toList();
  }
- @PutMapping("/jobs/{id}/saved") public JobListing toggleSave(@PathVariable Long id,@RequestBody Map<String,Boolean> update){
+ /** Detail view: the full listing including description. */
+ @GetMapping("/jobs/{id}") public JobListing getJob(@PathVariable Long id){
+  return jobs.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+ }
+ @PutMapping("/jobs/{id}/saved") public ResponseEntity<Void> toggleSave(@PathVariable Long id,@RequestBody Map<String,Boolean> update){
   JobListing job=jobs.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
-  job.saved=Boolean.TRUE.equals(update.get("saved"));return jobs.save(job);
+  job.saved=Boolean.TRUE.equals(update.get("saved"));jobs.save(job);
+  return ResponseEntity.noContent().build();
+ }
+ /** Escapes LIKE wildcards; the query declares '!' as the escape character. */
+ static String likeEscape(String value){return value.replace("!","!!").replace("%","!%").replace("_","!_");}
+ /** Card preview: cut on a word boundary near 200 characters. */
+ static String snippet(String text){
+  if(text==null)return "";
+  String t=text.strip();
+  if(t.length()<200)return t;
+  int cut=t.lastIndexOf(' ',200);
+  return t.substring(0,cut>120?cut:200)+"\u2026";
  }
  public record ApplicationInput(@NotBlank String status,@Size(max=3000) String notes,@Size(max=1800) String evidence){}
  private static final Set<String> STATES=Set.of("DRAFT","READY_FOR_REVIEW","APPROVED","OPENED_EXTERNALLY","SUBMITTED_SELF_REPORTED","INTERVIEW","REJECTED","WITHDRAWN");
@@ -111,11 +136,10 @@ public class WorkspaceController {
   return apps.save(app);
  }
  @GetMapping("/stats") public Map<String,Long> stats(){
-  List<ApplicationRecord> list=apps.findAll();
-  return Map.of("discovered",jobs.count(),"saved",(long)jobs.findBySavedTrueOrderByCreatedAtDesc().size(),
-   "applications",list.stream().filter(a->Set.of("SUBMITTED_SELF_REPORTED","INTERVIEW","REJECTED").contains(a.status)).count(),
-   "approvals",list.stream().filter(a->"READY_FOR_REVIEW".equals(a.status)).count(),
-   "interviews",list.stream().filter(a->"INTERVIEW".equals(a.status)).count());
+  return Map.of("discovered",jobs.count(),"saved",jobs.countBySavedTrue(),
+   "applications",apps.countByStatusIn(Set.of("SUBMITTED_SELF_REPORTED","INTERVIEW","REJECTED")),
+   "approvals",apps.countByStatus("READY_FOR_REVIEW"),
+   "interviews",apps.countByStatus("INTERVIEW"));
  }
  private static String s(String value){return value==null?"":value.strip();}
 }
