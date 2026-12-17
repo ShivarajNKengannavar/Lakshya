@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   Activity, ArrowRight, ArrowUpRight, Bell, Bookmark, BookmarkCheck, BriefcaseBusiness,
   Check, CheckCircle2, ChevronDown, CircleHelp, ClipboardCheck, Compass,
-  FileText, Filter, GitBranch, LayoutDashboard, Menu, Moon, Plus, Radar,
+  FileText, GitBranch, LayoutDashboard, Menu, Moon, Plus, Radar,
   RefreshCw, Search, Settings2, ShieldCheck, Sparkles, Sun, Trash2, Upload, X, Zap,
 } from 'lucide-react'
 import { api, json, put, getAccessKey, setAccessKey, AuthError } from './services/api'

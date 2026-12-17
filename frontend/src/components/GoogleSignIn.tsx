@@ -17,7 +17,7 @@ export default function GoogleSignIn({ onCredential, busy }: Props) {
   useEffect(() => {
     let active = true
     const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
-    if (!clientId) { setError('Google sign-in has not been configured.'); return }
+    if (!clientId) return
     const setup = () => {
       if (!active || !window.google || !element.current) return
       element.current.replaceChildren()
