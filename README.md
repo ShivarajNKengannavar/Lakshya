@@ -152,3 +152,7 @@ Configuration:
 If you later choose a **paid Render Cron Job**, configure a native scheduled command equivalent to `scripts/trigger-discovery.sh` with the same URL/secret environment variables. Do **not** enable both schedules unless you want redundant executions. Avoid an unauthenticated URL ping or 24/7 keep-alive trick: those are not proper substitutes for a scheduled job and may run into free-plan limits.
 
 The backend still relies on a running server or external scheduler. This is not automatic job application submission. Email notifications, hosted AI inference, and multi-account profiles are not yet implemented.
+
+### Optional native Render cron blueprint
+
+If you want the native Render Cron Job later and accept the additional paid service, `render-cron.optional.yaml` contains a **separate**, opt-in service definition that runs `scripts/trigger-discovery.mjs` once daily. It does **not** get created by the default `render.yaml` Blueprint. Configure its `JOBPILOT_BACKEND_URL` and `JOBPILOT_CRON_SECRET` as service secrets, and disable the GitHub Actions workflow to avoid double scheduling. Render bills native cron jobs a minimum of $1 per month, even if the job runs only briefly.

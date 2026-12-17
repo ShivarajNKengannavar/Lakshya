@@ -1,0 +1,17 @@
+# OPTIONAL PAID Render Cron Job Blueprint — NOT imported by default.
+# Import this separately only after accepting Render's minimum $1/month cron charge.
+# Do not also enable GitHub Actions scheduled discovery unless redundancy is intentional.
+services:
+  - type: cron
+    name: jobpilot-daily-discovery
+    runtime: node
+    plan: 0.5c-512mb
+    rootDir: scripts
+    schedule: '17 13 * * *'
+    buildCommand: echo "No dependencies"
+    startCommand: node trigger-discovery.mjs
+    envVars:
+      - key: JOBPILOT_BACKEND_URL
+        sync: false
+      - key: JOBPILOT_CRON_SECRET
+        sync: false
