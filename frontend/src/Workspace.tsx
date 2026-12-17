@@ -8,7 +8,7 @@ import {
   RefreshCw, Search, Settings2, ShieldCheck, Sparkles, Sun, Trash2, Upload, X, Zap,
 } from 'lucide-react'
 import { api, json, put, getAccessKey, setAccessKey, AuthError } from './services/api'
-import type { Candidate, Source, Job, Application, Stats, AIHealth, Assessment, SyncReport, SystemHealth } from './services/api'
+import type { Candidate, Source, Job, JobDetail, Application, Stats, AIHealth, Assessment, SyncReport, SystemHealth } from './services/api'
 import './workspace.css'
 import GoogleSignIn from './components/GoogleSignIn'
 
@@ -27,7 +27,11 @@ const navigation: { label: Page; icon: IconComponent; caption: string }[] = [
   { label: 'Settings', icon: Settings2, caption: 'Preferences & sources' },
 ]
 const emptyStats: Stats = { discovered: 0, saved: 0, applications: 0, approvals: 0, interviews: 0 }
-const emptyProfile: Candidate = { id: 1, name: '', email: '', phone: '', location: '', skills: '', roles: '', locations: '', summary: '', resumeFilename: '', resumeText: '' }
+const emptyProfile: Candidate = { id: 1, name: '', email: '', phone: '', location: '', skills: '', roles: '', locations: '', summary: '', resumeFilename: '', resumeText: '', discoveryCountry: 'IN', experienceLevel: 'ENTRY' }
+const EXPERIENCE_LEVELS: { value: Candidate['experienceLevel']; label: string }[] = [
+  { value: 'ENTRY', label: 'Entry level / graduate' }, { value: 'MID', label: 'Mid level' },
+  { value: 'SENIOR', label: 'Senior and above' }, { value: 'ANY', label: 'Any level' },
+]
 const STATUS_LABELS: Record<string, string> = {
   DRAFT: 'Draft', READY_FOR_REVIEW: 'Ready for review', APPROVED: 'Approved',
   OPENED_EXTERNALLY: 'Opened application', SUBMITTED_SELF_REPORTED: 'Submitted (self-reported)',
@@ -78,6 +82,9 @@ function Workspace() {
   const [sourceSlug, setSourceSlug] = useState('')
   const [sourceLabel, setSourceLabel] = useState('')
   const [selectedJob, setSelectedJob] = useState<Job | null>(null)
+  const [jobDetail, setJobDetail] = useState<JobDetail | null>(null)
+  // Results are tagged with the query that produced them, so stale results are never shown.
+  const [searchResults, setSearchResults] = useState<{ q: string; items: Job[] } | null>(null)
   const [assessment, setAssessment] = useState<Assessment | null>(null)
   const [appEditor, setAppEditor] = useState<Application | null>(null)
   const [appNotes, setAppNotes] = useState('')
@@ -155,10 +162,33 @@ function Workspace() {
   }
   const changeProfile = (key: keyof Candidate, value: string) => setProfile(current => ({ ...current, [key]: value }))
   const sourceCount = sources.length
-  const filteredJobs = useMemo(() => jobs.filter(job => {
-    const found = (job.title + ' ' + job.company + ' ' + job.location + ' ' + job.description).toLowerCase().includes(query.toLowerCase())
-    return found && (page !== 'Saved jobs' || job.saved)
-  }), [jobs, query, page])
+  // Search runs in the database (title, company, location and full description), debounced while typing.
+  const searchText = query.trim().slice(0, 100)
+  useEffect(() => {
+    if (!searchText) return
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      api<Job[]>('/jobs?q=' + encodeURIComponent(searchText))
+        .then(items => { if (!cancelled) setSearchResults({ q: searchText, items }) })
+        .catch(error => { if (!cancelled) { setSearchResults({ q: searchText, items: [] }); setNotice({ kind: 'error', text: errorText(error) }) } })
+    }, 300)
+    return () => { cancelled = true; window.clearTimeout(timer) }
+  }, [searchText, jobs])
+  const searching = searchText !== '' && searchResults?.q !== searchText
+  const filteredJobs = useMemo(() => {
+    const source = searchText ? (searchResults?.q === searchText ? searchResults.items : []) : jobs
+    return source.filter(job => page !== 'Saved jobs' || job.saved)
+  }, [searchText, searchResults, jobs, page])
+  // The list carries only a snippet; load the full description when a job is opened.
+  // A previous job's detail is ignored at render time (id check), so no reset is needed here.
+  useEffect(() => {
+    if (!selectedJob) return
+    let cancelled = false
+    api<JobDetail>('/jobs/' + selectedJob.id)
+      .then(detail => { if (!cancelled) setJobDetail(detail) })
+      .catch(error => { if (!cancelled) setNotice({ kind: 'error', text: errorText(error) }) })
+    return () => { cancelled = true }
+  }, [selectedJob])
   const hasJob = (id: number) => applications.some(app => app.jobId === id)
   const activeEditorJob = appEditor ? jobs.find(job => job.id === appEditor.jobId) : null
 
@@ -316,8 +346,8 @@ function Workspace() {
                   <button type="button" className="jp-outline-action" onClick={() => navigate('Settings')}><Plus size={17}/> Optional sources ({sourceCount})</button>
                 </div>
                 <div className="jp-explainer"><Radar size={20}/><span>JobPilot searches public remote-job listings using your target roles. No company links are required. {autoStatus?.lastSuccess ? 'Last feed refresh: '+formatDate(autoStatus.lastSuccess) : 'Automatic discovery starts when the backend is running.'} {autoStatus?.lastError || ''}</span></div>
-                <div className="jp-results-bar"><strong>{filteredJobs.length} opportunities</strong><span>{page==='Saved jobs'?'Saved by you':'Most recently discovered first'}</span></div>
-                {filteredJobs.length===0 ? <EmptyState icon={Compass} title={query?'No matches found.':'Your opportunity radar is clear.'} subtitle={query?'Try a different keyword.':'Choose Find jobs automatically. JobPilot searches public remote listings using your preferred roles.'} action="Set job preferences" onAction={()=>navigate('Profile')}/> :
+                <div className="jp-results-bar"><strong>{searching ? 'Searching...' : filteredJobs.length + ' opportunities'}</strong><span>{page==='Saved jobs'?'Saved by you':'Most recently discovered first'}</span></div>
+                {filteredJobs.length===0 && !searching ? <EmptyState icon={Compass} title={query?'No matches found.':'Your opportunity radar is clear.'} subtitle={query?'Try a different keyword.':'Choose Find jobs automatically. JobPilot searches public remote listings using your preferred roles.'} action="Set job preferences" onAction={()=>navigate('Profile')}/> :
                   <div className="jp-jobs">{filteredJobs.map(job=><JobCard key={job.id} job={job} busy={busy} tracked={hasJob(job.id)} onView={()=>{setSelectedJob(job);setAssessment(null)}} onBookmark={()=>void run('save-'+job.id,()=>api<Job>('/jobs/'+job.id+'/saved',put({saved:!job.saved})),job.saved?'Removed from saved jobs.':'Saved to shortlist.')}/>)}</div>}
               </>}
               {page === 'Applications' && <>
@@ -334,8 +364,8 @@ function Workspace() {
                 </div>}
               </>}
               {page === 'AI Pilot' && <>
-                <PageHeading index="005" eyebrow="INTELLIGENCE, NOT INVENTION" title="Think before you apply." subtitle="Local Qwen reasoning grounded in your profile and the job description."/>
-                <div className="jp-ai-banner"><Sparkles size={35}/><div><strong>Qwen 2.5 · 1.5B</strong><p>Runs locally through Ollama. JobPilot never fabricates your experience or guarantees an ATS score.</p></div><span className={'jp-status '+(ai?.connected?'jp-green':'')}>{ai?.connected?'Local model available':'Model unavailable'}</span></div>
+                <PageHeading index="005" eyebrow="INTELLIGENCE, NOT INVENTION" title="Think before you apply." subtitle="Model reasoning grounded in your profile and the job description."/>
+                <div className="jp-ai-banner"><Sparkles size={35}/><div><strong>{ai?.model || 'Ollama model'}</strong><p>{aiHint(ai)} JobPilot never fabricates your experience or guarantees an ATS score.</p></div><span className={'jp-status '+(ai?.connected?'jp-green':'')}>{ai?.connected?'Model available':'Model unavailable'}</span></div>
                 <div className="jp-ai-grid">
                   <div className="jp-panel"><div className="jp-eyebrow">HOW TO USE</div><h3>Grounded job assessments</h3><p>Pick an imported job, open its details and choose "Analyze with AI". JobPilot compares the role with your actual skills and resume text, identifying evidence gaps rather than inventing percentages.</p><button type="button" className="jp-cta" onClick={()=>navigate('Discover')}>Explore jobs <ArrowUpRight size={16}/></button></div>
                   <div className="jp-panel"><div className="jp-eyebrow">GUARDRAILS</div><h3>Human approval stays in control.</h3><p>JobPilot will never solve assessments, bypass CAPTCHAs or claim to have submitted an application. External applications remain your responsibility until a supported, auditable submission method exists.</p><button type="button" className="jp-outline-action" onClick={()=>navigate('Profile')}>Review profile <ArrowRight size={16}/></button></div>
@@ -344,7 +374,7 @@ function Workspace() {
               {page === 'Profile' && <>
                 <PageHeading index="006" eyebrow="YOUR REAL EXPERIENCE" title="Your story, in detail." subtitle="These local details help AI match jobs accurately. Never include credentials or secrets."/>
                 <div className="jp-profile-grid">
-                  <form className="jp-panel jp-form" onSubmit={e=>{e.preventDefault();void run('profile',()=>api<Candidate>('/profile',put({name:profile.name,email:profile.email,phone:profile.phone,location:profile.location,skills:profile.skills,roles:profile.roles,locations:profile.locations,summary:profile.summary})),'Profile saved.')}}>
+                  <form className="jp-panel jp-form" onSubmit={e=>{e.preventDefault();void run('profile',()=>api<Candidate>('/profile',put({name:profile.name,email:profile.email,phone:profile.phone,location:profile.location,skills:profile.skills,roles:profile.roles,locations:profile.locations,summary:profile.summary,discoveryCountry:profile.discoveryCountry,experienceLevel:profile.experienceLevel})),'Profile saved.')}}>
                     <div className="jp-eyebrow">CANDIDATE PROFILE</div><h3>Make it accurate.</h3>
                     <div className="jp-form-columns">
                       <Field name="Full name" value={profile.name} onChange={v=>changeProfile('name',v)} placeholder="Your name"/>
@@ -353,6 +383,8 @@ function Workspace() {
                       <Field name="Current location" value={profile.location} onChange={v=>changeProfile('location',v)} placeholder="City, state"/>
                       <Field name="Target roles" value={profile.roles} onChange={v=>changeProfile('roles',v)} placeholder="Software Engineer, Java Developer"/>
                       <Field name="Target locations" value={profile.locations} onChange={v=>changeProfile('locations',v)} placeholder="Bengaluru, Remote"/>
+                      <label className="jp-field"><span>Discovery country</span><input value={profile.discoveryCountry||''} maxLength={2} onChange={e=>changeProfile('discoveryCountry',e.target.value.replace(/[^a-z]/gi,'').toUpperCase())} placeholder="IN"/><small>Two-letter code, e.g. IN, US, GB. Leave blank for worldwide remote roles.</small></label>
+                      <label className="jp-field"><span>Experience level</span><select value={profile.experienceLevel||'ENTRY'} onChange={e=>changeProfile('experienceLevel',e.target.value)}>{EXPERIENCE_LEVELS.map(l=><option key={l.value} value={l.value}>{l.label}</option>)}</select><small>Automatic discovery keeps listings tagged at this level.</small></label>
                     </div>
                     <label className="jp-field"><span>Verified skills (comma separated)</span><textarea rows={3} maxLength={1000} value={profile.skills} onChange={e=>changeProfile('skills',e.target.value)} placeholder="Java, Spring Boot, PostgreSQL..."/></label>
                     <label className="jp-field"><span>Professional summary</span><textarea rows={4} maxLength={3000} value={profile.summary} onChange={e=>changeProfile('summary',e.target.value)} placeholder="Describe work you've actually done, projects, and career direction..."/></label>
@@ -410,10 +442,11 @@ function Workspace() {
           <div className="jp-modal-actions">
             <button type="button" className="jp-cta" onClick={()=>openListing(selectedJob)}>Open official application <ArrowUpRight size={17}/></button>
             <button type="button" className="jp-outline-action" disabled={busy!==null} onClick={()=>void createDraft(selectedJob)}><ClipboardCheck size={16}/>{hasJob(selectedJob.id)?'Edit application':'Create draft'}</button>
-            <button type="button" className="jp-outline-action" disabled={busy!==null||!ai?.connected} onClick={()=>void matchJob(selectedJob)}><Sparkles size={16}/>{busy==='match-'+selectedJob.id?'Analyzing...':'Analyze with AI'}</button>
+            <button type="button" className="jp-outline-action" disabled={busy!==null||!ai?.connected} title={ai?.connected?undefined:aiHint(ai)} onClick={()=>void matchJob(selectedJob)}><Sparkles size={16}/>{busy==='match-'+selectedJob.id?'Analyzing...':'Analyze with AI'}</button>
           </div>
-          {assessment && <div className="jp-assessment"><span className="jp-eyebrow">LOCAL AI ASSESSMENT · {assessment.model}</span><p>{assessment.result}</p></div>}
-          <div className="jp-description"><div className="jp-eyebrow">PUBLISHED DESCRIPTION</div><p>{selectedJob.description||'No description included by this provider. Open the listing for more details.'}</p></div>
+          {!ai?.connected && <p className="jp-ai-offline">{aiHint(ai)}</p>}
+          {assessment && <div className="jp-assessment"><span className="jp-eyebrow">AI ASSESSMENT · {assessment.model}</span><p>{assessment.result}</p></div>}
+          <div className="jp-description"><div className="jp-eyebrow">PUBLISHED DESCRIPTION</div><p>{jobDetail?.id===selectedJob.id ? (jobDetail.description||'No description included by this provider. Open the listing for more details.') : 'Loading description...'}</p></div>
           <div className="jp-modal-footnote">External jobs open in your browser. No application is submitted by this action.</div>
         </motion.section></div>}
         {appEditor && <div className="jp-modal-backdrop" onMouseDown={()=>setAppEditor(null)}><motion.section className="jp-modal jp-editor-modal" role="dialog" aria-modal="true" aria-label="Application tracking" onMouseDown={e=>e.stopPropagation()} initial={{opacity:0,y:24}} animate={{opacity:1,y:0}} exit={{opacity:0,y:16}}>
@@ -448,7 +481,7 @@ function EmptyState({icon:Icon,title,subtitle,action,onAction}:{icon:IconCompone
   return <div className="jp-empty"><div className="jp-empty-icon"><Icon size={39}/></div><span className="jp-eyebrow">NOTHING HERE YET</span><h2>{title}</h2><p>{subtitle}</p><button type="button" className="jp-cta" onClick={onAction}>{action}<ArrowUpRight size={17}/></button></div>
 }
 function JobCard({job,busy,tracked,onView,onBookmark}:{job:Job;busy:string|null;tracked:boolean;onView:()=>void;onBookmark:()=>void}){
-  return <article className="jp-job-card"><div className="jp-job-company"><span className="jp-company-monogram">{job.company.slice(0,1).toUpperCase()}</span><div><strong>{job.company}</strong><small>{job.location || 'Location unspecified'}</small></div><button type="button" className="jp-bookmark" onClick={onBookmark} disabled={busy!==null} aria-label={job.saved?'Remove saved job':'Save job'}>{job.saved?<BookmarkCheck size={21}/>:<Bookmark size={21}/>}</button></div><h3>{job.title}</h3><p>{job.description?.slice(0,165)||'Open listing for more information.'}</p><div className="jp-job-footer"><span>{job.source==='HIMALAYAS'?<a href="https://himalayas.app/jobs" target="_blank" rel="noopener noreferrer" title="Himalayas original jobs source">Himalayas ↗</a>:job.source.split(':')[0]} {tracked?'· In pipeline':''}</span><button type="button" onClick={onView}>View details <ArrowUpRight size={16}/></button></div></article>
+  return <article className="jp-job-card"><div className="jp-job-company"><span className="jp-company-monogram">{job.company.slice(0,1).toUpperCase()}</span><div><strong>{job.company}</strong><small>{job.location || 'Location unspecified'}</small></div><button type="button" className="jp-bookmark" onClick={onBookmark} disabled={busy!==null} aria-label={job.saved?'Remove saved job':'Save job'}>{job.saved?<BookmarkCheck size={21}/>:<Bookmark size={21}/>}</button></div><h3>{job.title}</h3><p>{job.snippet||'Open listing for more information.'}</p><div className="jp-job-footer"><span>{job.source==='HIMALAYAS'?<a href="https://himalayas.app/jobs" target="_blank" rel="noopener noreferrer" title="Himalayas original jobs source">Himalayas ↗</a>:job.source.split(':')[0]} {tracked?'· In pipeline':''}</span><button type="button" onClick={onView}>View details <ArrowUpRight size={16}/></button></div></article>
 }
 function HealthRow({name,value,good}:{name:string;value:string;good:boolean}){
   return <div className="jp-health-row"><span className={'jp-health-dot '+(good?'on':'off')}/><span>{name}</span><strong className={good?'good':''}>{value}</strong></div>
@@ -458,5 +491,11 @@ function ActionStep({icon:Icon,title,body,action}:{icon:IconComponent;title:stri
 }
 function Field({name,value,onChange,placeholder,inputType='text',required=false}:{name:string;value:string;onChange:(value:string)=>void;placeholder:string;inputType?:string;required?:boolean}){
   return <label className="jp-field"><span>{name}</span><input type={inputType} value={value||''} required={required} onChange={e=>onChange(e.target.value)} placeholder={placeholder}/></label>
+}
+/** Why AI analysis is (un)available, in words the owner can act on. */
+function aiHint(ai: AIHealth | null): string {
+  if (ai?.connected) return 'Runs through your configured Ollama endpoint.'
+  if (!ai || ai.local) return 'AI is offline: the backend expects Ollama on its own machine. Start Ollama locally, or on a hosted backend set JOBPILOT_AI_BASE_URL to a secured Ollama endpoint.'
+  return 'AI is offline: the configured Ollama endpoint is not reachable. Check JOBPILOT_AI_BASE_URL and JOBPILOT_AI_API_KEY.'
 }
 export default Workspace

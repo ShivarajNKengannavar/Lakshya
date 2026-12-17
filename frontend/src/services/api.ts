@@ -2,21 +2,26 @@ export type Candidate = {
   id: number; name: string; email: string; phone: string; location: string
   skills: string; roles: string; locations: string; summary: string
   resumeFilename: string; resumeText: string
+  /** ISO alpha-2 code for automatic discovery; '' = worldwide */
+  discoveryCountry: string
+  experienceLevel: 'ENTRY' | 'MID' | 'SENIOR' | 'ANY'
 }
 export type Source = {
   id: number; provider: string; slug: string; label: string; enabled: boolean
   lastSync: string | null; lastError: string | null
 }
+/** List row from GET /api/jobs: no full description, just a short snippet. */
 export type Job = {
-  id: number; source: string; externalId: string; title: string; company: string
-  location: string; url: string; description: string; saved: boolean
-  createdAt: string; updatedAt: string
+  id: number; source: string; title: string; company: string
+  location: string; url: string; snippet: string; saved: boolean; createdAt: string
 }
+/** Full listing from GET /api/jobs/{id}. */
+export type JobDetail = Omit<Job, 'snippet'> & { externalId: string; description: string; updatedAt: string }
 export type Application = {
   id: number; jobId: number; status: string; notes: string; evidence: string; updatedAt: string
 }
 export type Stats = { discovered: number; saved: number; applications: number; approvals: number; interviews: number }
-export type AIHealth = { connected: boolean; model: string }
+export type AIHealth = { connected: boolean; model: string; local: boolean }
 export type Assessment = { jobTitle: string; company: string; model: string; result: string; aiGenerated: boolean }
 export type SyncReport = { sourceId: number; received: number; saved: number; error: string | null }
 export type SystemHealth = { backend: string; database: string }

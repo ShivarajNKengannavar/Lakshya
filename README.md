@@ -54,7 +54,8 @@ To discover jobs, open Discover and click Find jobs automatically, or allow the 
 - `POST /api/profile/resume` — text-based PDF upload; `DELETE` removes stored resume text
 - `GET/POST /api/sources`, `DELETE /api/sources/{id}` — managed boards
 - `POST /api/sources/sync`, `POST /api/sources/{id}/sync` — refresh providers
-- `GET /api/jobs?q=&saved=`, `PUT /api/jobs/{id}/saved`
+- `GET /api/jobs?q=&saved=&limit=`: job summaries with a ~200-character snippet. Search, filtering and ordering run in PostgreSQL. `limit` defaults to 500, maximum 1000.
+- `GET /api/jobs/{id}`: the full listing, including its description. `PUT /api/jobs/{id}/saved` bookmarks it.
 - `GET/POST/PUT /api/applications...` — application records
 - `GET /api/stats` — actual persisted counts
 - `GET /api/ai/health`, `POST /api/ai/match/{id}`
@@ -75,7 +76,7 @@ JobPilot is a **private, single-owner app**, not a multi-user service. There is 
 - **Network binding:** the backend binds to `127.0.0.1` by default. Deployments set `JOBPILOT_BIND_ADDRESS=0.0.0.0` (see `render.yaml`). CORS only allows the origins listed in `JOBPILOT_ALLOWED_ORIGINS`, plus browser-extension origins on the extension endpoint alone.
 - **No rate limiting.** Use long random secrets, and don't share the deployed URL more widely than you need to.
 - **Resume text is stored in PostgreSQL without app-level encryption.** Use a database provider with encryption at rest and TLS (`sslmode=require`).
-- **Schema changes use Hibernate `ddl-auto=update`.** Keep backups of a hosted database.
+- **Flyway owns the schema.** Migrations live in `backend/src/main/resources/db/migration`, and Hibernate only validates against them (`ddl-auto=validate`). Databases created by earlier versions adopt Flyway automatically on first start, with no data changes. Keep backups of a hosted database anyway.
 - **AI assessments may be inaccurate.** They come from a small local model; always read the job description yourself.
 
 CI checks frontend lint/build and backend tests with a disposable PostgreSQL service. See `.github/workflows/ci.yml`.
@@ -90,7 +91,13 @@ The built-in no-link remote-job feed uses the [Himalayas public API](https://him
 
 ### Applicant suitability
 
-The automatic Himalayas search currently scopes results to `country=IN` and excludes listings marked exclusively as mid/senior/managerial or above. This is a heuristic for a fresher based in India, not an eligibility guarantee. The API applies location restrictions; always verify the original job posting. Results are not scraped from LinkedIn, Naukri or Indeed, and automatic submission is not implemented.
+Automatic discovery uses three Profile settings:
+
+- **Target roles:** up to three are searched. Discovery doesn't run until you set at least one; there are no built-in defaults.
+- **Discovery country:** a two-letter code, `IN` by default. Leave it blank for worldwide remote roles.
+- **Experience level:** `ENTRY` (default), `MID`, `SENIOR` or `ANY`. Listings tagged with a different seniority are skipped; untagged listings are kept.
+
+Changing any of these triggers a fresh search straight away instead of waiting for the daily limit. The level filter is a heuristic, not an eligibility guarantee: always check the original posting. Results are not scraped from LinkedIn, Naukri or Indeed, and nothing is submitted automatically.
 
 ## Cloud-ready single-user deployment (free-first)
 
@@ -117,6 +124,7 @@ Required secrets/settings:
 Optional:
 - `JOBPILOT_AI_BASE_URL`: URL of a compatible, secured Ollama server; defaults to local Ollama and will not work on Render without a hosted inference service. **Do not expose an unsecured Ollama server on the public internet.**
 - `JOBPILOT_AI_MODEL`: Ollama model identifier.
+- `JOBPILOT_AI_API_KEY`: sent as `Authorization: Bearer …` to the AI endpoint. Use it when the hosted Ollama sits behind an authenticating proxy. When the AI endpoint is unreachable, the UI disables "Analyze with AI" and explains which setting to fix.
 
 API requests to `/api/**` require `Authorization: Bearer <JOBPILOT_ACCESS_TOKEN>`. Missing server token fails closed with HTTP 503. Invalid token returns HTTP 401. `/actuator/health` is public for hosting health checks. The site is **single-user**; do not share the access token or give unknown users access. For future multi-user functionality, replace this with per-user accounts/OIDC and strictly tenant-isolated database queries.
 
