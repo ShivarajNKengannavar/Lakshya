@@ -51,9 +51,13 @@ public class AutomaticDiscoveryService {
     && Duration.between(s.lastSuccess,now).toHours()<23;
  }
  public synchronized DiscoverResult refresh(){
-  CandidateProfile profile=profiles.findById(1L).orElseGet(CandidateProfile::new);
+  CandidateProfile profile=profiles.findById(CandidateProfile.OWNER_ID).orElseGet(CandidateProfile::new);
   List<String> terms=keywords(profile.roles);
-  String searchKey=DiscoveryService.trim(String.join("|",terms).toLowerCase(Locale.ROOT),250);
+  if(terms.isEmpty())return new DiscoverResult(0,0,"Himalayas",null,null,true,"Add your target roles in Profile so JobPilot knows what to search for.");
+  String country=country(profile.discoveryCountry);
+  String level=level(profile.experienceLevel);
+  // Any change to roles, country or level re-queries immediately.
+  String searchKey=DiscoveryService.trim((String.join("|",terms)+"|"+country+"|"+level).toLowerCase(Locale.ROOT),250);
   DiscoveryState state=state();
   if(shouldSkip(state,searchKey,Instant.now()))return DiscoverResult.skipped(state.lastSuccess);
   int received=0,imported=0;
@@ -61,7 +65,7 @@ public class AutomaticDiscoveryService {
   try {
    for(String term:terms) {
     String query=URLEncoder.encode(term,StandardCharsets.UTF_8);
-    URI uri=URI.create("https://himalayas.app/jobs/api/search?q="+query+"&country=IN&sort=recent&page=1");
+    URI uri=URI.create("https://himalayas.app/jobs/api/search?q="+query+(country.isEmpty()?"":"&country="+country)+"&sort=recent&page=1");
     HttpRequest request=HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(22))
       .header("Accept","application/json").header("User-Agent","JobPilotAI/0.4 (personal remote job search)")
       .GET().build();
@@ -83,16 +87,10 @@ public class AutomaticDiscoveryService {
      // Hide expired listings; expiryDate is a Unix timestamp in seconds.
      long expires=item.path("expiryDate").asLong(0);
      if(expires>0&&expires<Instant.now().getEpochSecond())continue;
-     // Focus on entry-level applicants without pretending a senior role is suitable.
-     JsonNode levels=item.path("seniority");
-     if(levels.isArray()&&levels.size()>0){
-      boolean entry=false;
-      for(JsonNode level:levels){
-       String tag=level.asText("").toLowerCase(Locale.ROOT);
-       if(tag.contains("entry")||tag.contains("junior")||tag.contains("intern"))entry=true;
-      }
-      if(!entry)continue;
-     }
+     // Keep listings that match the owner's experience level (untagged listings are kept).
+     List<String> tags=new ArrayList<>();
+     for(JsonNode tag:item.path("seniority"))tags.add(tag.asText(""));
+     if(!levelMatches(level,tags))continue;
      // Preserve existing saved/application-linked records when refreshing.
      JobListing job=jobs.findBySourceAndExternalId("HIMALAYAS",external).orElseGet(JobListing::new);
      job.source="HIMALAYAS";
@@ -101,11 +99,11 @@ public class AutomaticDiscoveryService {
      job.company=company;
      job.url=url;
      JsonNode countries=item.path("locationRestrictions");
-     String location="Remote / India or worldwide";
+     String location="Remote";
      if(countries.isArray()&&countries.size()>0) {
       List<String> places=new ArrayList<>();
-      for(JsonNode country:countries) {
-       String name=country.isTextual()?country.asText(""):country.path("name").asText("");
+      for(JsonNode place:countries) {
+       String name=place.isTextual()?place.asText(""):place.path("name").asText("");
        if(!name.isBlank()&&places.size()<5)places.add(name);
       }
       if(!places.isEmpty())location="Remote / "+String.join(", ",places);
@@ -125,14 +123,39 @@ public class AutomaticDiscoveryService {
   return new DiscoverResult(received,imported,"Himalayas",state.lastSuccess,error,false,
     error==null?"Imported "+imported+" listings.":null);
  }
+ /** Up to three target roles from the profile; empty when the owner has not set any. */
  static List<String> keywords(String roles){
   LinkedHashSet<String> terms=new LinkedHashSet<>();
   if(roles!=null)for(String part:roles.split(",")){
    String term=part.trim();
    if(term.length()>=3&&term.length()<=60&&terms.size()<3)terms.add(term);
   }
-  if(terms.isEmpty())terms.addAll(List.of("Java Developer","Software Engineer"));
   return List.copyOf(terms);
+ }
+ /** Upper-case ISO alpha-2 code, or "" for worldwide. */
+ static String country(String value){
+  String c=value==null?"":value.strip().toUpperCase(Locale.ROOT);
+  return c.matches("[A-Z]{2}")?c:"";
+ }
+ static String level(String value){
+  String l=value==null?"":value.strip().toUpperCase(Locale.ROOT);
+  return Set.of("ENTRY","MID","SENIOR","ANY").contains(l)?l:"ENTRY";
+ }
+ /** Provider seniority tags, e.g. "Entry-level", "Mid-level", "Senior", "Manager". */
+ static boolean levelMatches(String level,List<String> tags){
+  if("ANY".equals(level)||tags.isEmpty())return true;
+  for(String raw:tags){
+   String tag=raw.toLowerCase(Locale.ROOT);
+   boolean hit=switch(level){
+    case "ENTRY" -> tag.contains("entry")||tag.contains("junior")||tag.contains("intern")||tag.contains("graduate");
+    case "MID" -> tag.contains("mid")||tag.contains("intermediate");
+    case "SENIOR" -> tag.contains("senior")||tag.contains("lead")||tag.contains("staff")||tag.contains("principal")
+      ||tag.contains("manager")||tag.contains("director")||tag.contains("executive");
+    default -> true;
+   };
+   if(hit)return true;
+  }
+  return false;
  }
  public static boolean safeUrl(String url){
   try {

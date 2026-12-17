@@ -30,7 +30,7 @@ public class ExtensionController {
   if(key==null||key.isBlank()||!MessageDigest.isEqual(
     secret.getBytes(StandardCharsets.UTF_8),key.getBytes(StandardCharsets.UTF_8)))
    return error(HttpStatus.UNAUTHORIZED,"Invalid extension key");
-  CandidateProfile p=profiles.findById(1L).orElseGet(CandidateProfile::new);
+  CandidateProfile p=profiles.findById(CandidateProfile.OWNER_ID).orElseGet(CandidateProfile::new);
   return ResponseEntity.ok().cacheControl(CacheControl.noStore())
     .body(new FillProfile(p.name,p.email,p.phone,p.location));
  }

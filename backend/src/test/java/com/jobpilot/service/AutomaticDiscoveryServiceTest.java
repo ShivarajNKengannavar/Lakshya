@@ -13,7 +13,8 @@ class AutomaticDiscoveryServiceTest {
  }
  @Test void buildsQueriesFromProfile(){
   assertEquals(List.of("Java Developer","Software Engineer"),AutomaticDiscoveryService.keywords("Java Developer, Software Engineer"));
-  assertEquals(List.of("Java Developer","Software Engineer"),AutomaticDiscoveryService.keywords(""));
+  assertEquals(List.of(),AutomaticDiscoveryService.keywords(""),"no hard-coded fallback roles");
+  assertEquals(List.of(),AutomaticDiscoveryService.keywords(null));
   assertEquals(3,AutomaticDiscoveryService.keywords("Java, React, DevOps, Python").size());
  }
  @Test void skipsOnlyRecentIdenticalQueries(){
@@ -25,5 +26,21 @@ class AutomaticDiscoveryServiceTest {
   assertFalse(AutomaticDiscoveryService.shouldSkip(s,"react developer",now),"roles changed");
   s.lastSuccess=now.minus(Duration.ofHours(24));
   assertFalse(AutomaticDiscoveryService.shouldSkip(s,"java developer",now),"older than a day");
+ }
+ @Test void normalisesCountryAndLevel(){
+  assertEquals("IN",AutomaticDiscoveryService.country(" in "));
+  assertEquals("",AutomaticDiscoveryService.country(""),"blank means worldwide");
+  assertEquals("",AutomaticDiscoveryService.country("IND"));
+  assertEquals("MID",AutomaticDiscoveryService.level("mid"));
+  assertEquals("ENTRY",AutomaticDiscoveryService.level("bogus"));
+ }
+ @Test void filtersBySeniority(){
+  var entry=List.of("Entry-level");var senior=List.of("Senior","Manager");
+  assertTrue(AutomaticDiscoveryService.levelMatches("ENTRY",entry));
+  assertFalse(AutomaticDiscoveryService.levelMatches("ENTRY",senior));
+  assertTrue(AutomaticDiscoveryService.levelMatches("SENIOR",senior));
+  assertFalse(AutomaticDiscoveryService.levelMatches("MID",entry));
+  assertTrue(AutomaticDiscoveryService.levelMatches("ANY",senior));
+  assertTrue(AutomaticDiscoveryService.levelMatches("SENIOR",List.of()),"untagged listings are kept");
  }
 }
