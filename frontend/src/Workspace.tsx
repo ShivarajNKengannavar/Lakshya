@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   Activity, ArrowRight, ArrowUpRight, Bell, Bookmark, BookmarkCheck, BriefcaseBusiness,
@@ -183,7 +184,7 @@ function Workspace() {
     finally { setBusy(null) }
   }
 
-  const unlock = async (event: React.FormEvent<HTMLFormElement>) => {
+  const unlock = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const value = accessInput.trim()
     if (!value) { setAccessError('Enter your access key.'); return }
