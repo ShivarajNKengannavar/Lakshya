@@ -124,3 +124,31 @@ Start Spring Boot with its database password **and** `JOBPILOT_ACCESS_TOKEN` set
 A free Render web service can sleep while inactive; scheduled refresh in the Spring Boot process **will not run while sleeping**, so the setup is **not always-on automation**. A separate external scheduler/worker or always-on paid backend is required for a dependable daily refresh even when nobody opens the website. Cloud AI inference and automated job submissions are not included in the deployment. The current remote-job feed is not a general-purpose crawler. Verify hosting-provider policies and availability before deployment.
 
 **Security checklist before any public launch:** set all required secrets; ensure the API cannot return a profile without the access key; verify CORS rejects foreign origins; verify PWA never caches private responses; confirm HTTPS for web/API/database; check database backups and no secret leakage in Git history.
+
+## Google Sign-In (single-owner SSO)
+
+JobPilot supports **Google Identity Services** on the React website with **server-side Google ID-token verification** in Spring Boot. This replaces the manual access-key screen when Google SSO is configured. This is **not** Google Drive/Gmail permission access; only basic identity is requested.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), configure the OAuth consent/branding screen and create an OAuth **Web application** client ID. Add the exact frontend origins under **Authorized JavaScript origins** (e.g. `https://your-site.pages.dev`, and `http://127.0.0.1:5173` for local testing). No OAuth redirect URI is needed for the GIS token callback flow.
+2. On **Cloudflare Pages build settings** set `VITE_GOOGLE_CLIENT_ID` to the **public** Web client ID (ending `.apps.googleusercontent.com`). Keep `VITE_API_BASE_URL` as the Render API HTTPS origin.
+3. On **Render** set `JOBPILOT_GOOGLE_CLIENT_ID` to **the same client ID** and `JOBPILOT_GOOGLE_OWNER_EMAIL` to the exact Google account email allowed to enter. Its email-verified claim must be true. The API also validates Google's signature, issuer, expiration and audience. Never substitute a frontend-provided email for verification.
+4. Once both sides are configured and deployed, sign in using the **Sign in with Google** button. Google credentials are short-lived and kept in browser session storage, cleared on lock or authentication expiry. Sign-in must be repeated when tokens expire. This is a **private single-owner application**, NOT multi-user identity with row-level data access.
+
+**Security warning:** Google mode is enabled on the backend whenever `JOBPILOT_GOOGLE_CLIENT_ID` is nonempty and only grants access to the configured owner email. Configure `JOBPILOT_GOOGLE_OWNER_EMAIL` alongside it or all API requests fail closed. A manual legacy access-key login remains available for local development when Google SSO is not configured; the cloud frontend should use Google SSO. Do **not** put a Google OAuth client secret in the frontend. The Web client ID is public, but owner email and all service keys belong in backend settings.
+
+## Scheduled job discovery when Render sleeps
+
+Render's **actual Cron Job service charges a minimum of $1/month per service** (see [official pricing](https://render.com/docs/cronjobs)). For the **free-first** option this repo adds `.github/workflows/discover.yml`, a daily GitHub Actions cron scheduled for **13:17 UTC / 18:47 IST**. It sends a POST to a protected server endpoint and may wake the Render free web service. GitHub schedules are best effort and can be delayed or skipped, and a sleeping Render backend can cold-start slowly.
+
+Configuration:
+
+- On **Render backend** set `JOBPILOT_CRON_SECRET` to a **different, strong random value of at least 32 characters**.
+- In **GitHub repository → Settings → Secrets and variables → Actions**, create:
+  - `JOBPILOT_BACKEND_URL`: full HTTPS origin of your deployed Render backend (no extra path).
+  - `JOBPILOT_CRON_SECRET`: same machine-to-machine secret as Render, **not** the Google credential or user access key.
+- Ensure repository GitHub Actions are enabled. Manually run **Actions → Daily JobPilot discovery → Run workflow** once to verify it. The workflow has **not been verified to run** in this repository.
+- The endpoint `POST /api/cron/discover` enforces the independent cron secret in the `X-JobPilot-Cron-Key` header. Browser credentials cannot invoke it. The existing discovery service throttles repeated successful runs.
+
+If you later choose a **paid Render Cron Job**, configure a native scheduled command equivalent to `scripts/trigger-discovery.sh` with the same URL/secret environment variables. Do **not** enable both schedules unless you want redundant executions. Avoid an unauthenticated URL ping or 24/7 keep-alive trick: those are not proper substitutes for a scheduled job and may run into free-plan limits.
+
+The backend still relies on a running server or external scheduler. This is not automatic job application submission. Email notifications, hosted AI inference, and multi-account profiles are not yet implemented.
