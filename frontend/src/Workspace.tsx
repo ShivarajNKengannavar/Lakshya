@@ -7,7 +7,7 @@ import {
   FileText, Filter, GitBranch, LayoutDashboard, Menu, Moon, Plus, Radar,
   RefreshCw, Search, Settings2, ShieldCheck, Sparkles, Sun, Trash2, Upload, X, Zap,
 } from 'lucide-react'
-import { api, json, put, getAccessKey, setAccessKey } from './services/api'
+import { api, json, put, getAccessKey, setAccessKey, AuthError } from './services/api'
 import type { Candidate, Source, Job, Application, Stats, AIHealth, Assessment, SyncReport, SystemHealth } from './services/api'
 import './workspace.css'
 
@@ -102,6 +102,9 @@ function Workspace() {
       api<{lastSuccess:string|null;lastImported:number;lastError:string|null;provider:string}>('/auto-discovery/status'),
     ])
     const [p, s, j, a, n, h, sys, auto] = outcomes
+    if (p.status === 'rejected' && p.reason instanceof AuthError) {
+      setAccessKey('');setAccess('');setAccessError('The saved access key is invalid. Sign in again.');setLoading(false);return
+    }
     if (p.status === 'fulfilled') setProfile(p.value)
     if (s.status === 'fulfilled') setSources(s.value)
     if (j.status === 'fulfilled') setJobs(j.value)
@@ -258,6 +261,7 @@ function Workspace() {
             <button type="button" className="jp-search-trigger" onClick={() => setSearchOpen(true)}><Search size={17}/> <span>Jump to page</span><kbd>Ctrl K</kbd></button>
             <button type="button" className="jp-icon" title="Refresh workspace" aria-label="Refresh workspace" onClick={() => void refresh()}><RefreshCw size={18}/></button>
             <button type="button" className="jp-icon" title="Switch theme" aria-label="Switch theme" onClick={() => setTheme(old => old === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={20}/> : <Moon size={20}/>}</button>
+            <button type="button" className="jp-icon" title="Lock private workspace" aria-label="Lock private workspace" onClick={() => {setAccessKey('');setAccess('');setProfile(emptyProfile);setJobs([]);setApplications([])}}><ShieldCheck size={19}/></button>
             <button type="button" className="jp-icon" title="Notifications" aria-label="Notifications" onClick={() => setNotice({ kind: 'ok', text: 'No notifications yet. You will only see confirmed events here.' })}><Bell size={19}/></button>
           </div>
         </header>

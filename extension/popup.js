@@ -2,6 +2,7 @@
 const site = document.getElementById('site')
 const fillButton = document.getElementById('fill')
 const result = document.getElementById('result')
+const accessKeyInput = document.getElementById('access-key')
 const allowed = hostname =>
   hostname === 'boards.greenhouse.io' ||
   hostname === 'job-boards.greenhouse.io' ||
@@ -30,8 +31,12 @@ fillButton.addEventListener('click', async () => {
     const latest = await chrome.tabs.get(targetTab.id)
     const url = new URL(latest.url)
     if (url.protocol !== 'https:' || !allowed(url.hostname)) throw new Error('The tab changed to an unsupported site.')
-    const profileResponse = await fetch('http://127.0.0.1:8080/api/profile', { cache: 'no-store' })
-    if (!profileResponse.ok) throw new Error('Local JobPilot backend is not reachable.')
+    const accessKey = accessKeyInput.value.trim()
+    if (!accessKey) throw new Error('Enter your private access key before filling.')
+    const profileResponse = await fetch('http://127.0.0.1:8080/api/profile', {
+      cache: 'no-store', headers: { 'Authorization': 'Bearer ' + accessKey },
+    })
+    if (!profileResponse.ok) throw new Error(profileResponse.status === 401 ? 'Invalid access key.' : 'Local JobPilot backend is not reachable.')
     const profile = await profileResponse.json()
     const safeProfile = {
       name: String(profile.name || '').slice(0, 120),
