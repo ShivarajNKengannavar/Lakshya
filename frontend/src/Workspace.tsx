@@ -136,13 +136,13 @@ function Workspace() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const run = async (key: string, action: () => Promise<unknown>, success: string) => {
+  const run = async <T,>(key: string, action: () => Promise<T>, success: string | ((result: T) => string)) => {
     setBusy(key)
     setNotice(null)
     try {
-      await action()
+      const result = await action()
       await refresh()
-      setNotice({ kind: 'ok', text: success })
+      setNotice({ kind: 'ok', text: typeof success === 'function' ? success(result) : success })
     } catch (error) {
       setNotice({ kind: 'error', text: errorText(error) })
     } finally {
@@ -309,9 +309,10 @@ function Workspace() {
                 <div className="jp-toolbar">
                   <div className="jp-query"><Search size={19}/><input aria-label="Search jobs" placeholder="Search jobs, companies, locations..." value={query} onChange={e=>setQuery(e.target.value)}/>{query && <button type="button" onClick={()=>setQuery('')} aria-label="Clear search"><X size={16}/></button>}</div>
                   <button type="button" className="jp-outline-action" onClick={() => void run('auto-refresh', async () => {
-                    const report=await api<{error:string|null}>('/auto-discovery/refresh',{method:'POST'})
+                    const report=await api<{error:string|null;skipped:boolean;message:string|null}>('/auto-discovery/refresh',{method:'POST'})
                     if(report.error)throw new Error(report.error)
-                  }, 'Automatic discovery refreshed.')} disabled={busy!==null}><RefreshCw size={17} className={busy==='auto-refresh'?'jp-spin':''}/> Find jobs automatically</button>
+                    return report
+                  }, report => report.message || 'Automatic discovery refreshed.')} disabled={busy!==null}><RefreshCw size={17} className={busy==='auto-refresh'?'jp-spin':''}/> Find jobs automatically</button>
                   <button type="button" className="jp-outline-action" onClick={() => navigate('Settings')}><Plus size={17}/> Optional sources ({sourceCount})</button>
                 </div>
                 <div className="jp-explainer"><Radar size={20}/><span>JobPilot searches public remote-job listings using your target roles. No company links are required. {autoStatus?.lastSuccess ? 'Last feed refresh: '+formatDate(autoStatus.lastSuccess) : 'Automatic discovery starts when the backend is running.'} {autoStatus?.lastError || ''}</span></div>

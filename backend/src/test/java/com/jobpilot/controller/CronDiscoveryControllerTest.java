@@ -20,9 +20,15 @@ class CronDiscoveryControllerTest {
  }
  @Test void runsDiscoveryWhenAuthorized(){
   var source=mock(AutomaticDiscoveryService.class);
-  when(source.refresh()).thenReturn(new AutomaticDiscoveryService.DiscoverResult(0,0,"Himalayas",null,null));
+  when(source.refresh()).thenReturn(new AutomaticDiscoveryService.DiscoverResult(0,0,"Himalayas",null,null,false,null));
   var api=new CronDiscoveryController(source,"a-very-long-independent-secret-of-32-plus-characters");
   assertEquals(HttpStatus.OK,api.discover("a-very-long-independent-secret-of-32-plus-characters").getStatusCode());
   verify(source).refresh();
+ }
+ @Test void treatsSkippedRefreshAsSuccess(){
+  var source=mock(AutomaticDiscoveryService.class);
+  when(source.refresh()).thenReturn(AutomaticDiscoveryService.DiscoverResult.skipped(java.time.Instant.now()));
+  var api=new CronDiscoveryController(source,"a-very-long-independent-secret-of-32-plus-characters");
+  assertEquals(HttpStatus.OK,api.discover("a-very-long-independent-secret-of-32-plus-characters").getStatusCode());
  }
 }

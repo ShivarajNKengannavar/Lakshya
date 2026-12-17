@@ -3,7 +3,9 @@ package com.jobpilot.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jobpilot.entity.CandidateProfile;
+import com.jobpilot.entity.DiscoveryState;
 import com.jobpilot.entity.JobListing;
+import com.jobpilot.repository.DiscoveryStateRepository;
 import com.jobpilot.repository.JobRepository;
 import com.jobpilot.repository.ProfileRepository;
 import org.springframework.stereotype.Service;
@@ -27,21 +29,33 @@ public class AutomaticDiscoveryService {
  private final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8))
    .followRedirects(HttpClient.Redirect.NEVER).build();
  private final ObjectMapper mapper=new ObjectMapper();
- private volatile Instant lastSuccess;
- private volatile String lastError;
- private volatile int lastImported;
- public AutomaticDiscoveryService(JobRepository jobs,ProfileRepository profiles) {
-  this.jobs=jobs;this.profiles=profiles;
+ private final DiscoveryStateRepository states;
+ public AutomaticDiscoveryService(JobRepository jobs,ProfileRepository profiles,DiscoveryStateRepository states) {
+  this.jobs=jobs;this.profiles=profiles;this.states=states;
  }
- public record DiscoverResult(int received,int imported,String provider,Instant refreshedAt,String error) {}
+ /** skipped=true means no request was made because the same search already ran recently; not an error. */
+ public record DiscoverResult(int received,int imported,String provider,Instant refreshedAt,String error,boolean skipped,String message) {
+  public static DiscoverResult skipped(Instant at){
+   return new DiscoverResult(0,0,"Himalayas",at,null,true,"Already refreshed today for these target roles; showing saved listings.");
+  }
+ }
  public record DiscoveryStatus(Instant lastSuccess,int lastImported,String lastError,String provider) {}
- public DiscoveryStatus status(){return new DiscoveryStatus(lastSuccess,lastImported,lastError,"Himalayas (public remote jobs)");}
+ private DiscoveryState state(){return states.findById(1L).orElseGet(DiscoveryState::new);}
+ public DiscoveryStatus status(){
+  DiscoveryState s=state();
+  return new DiscoveryStatus(s.lastSuccess,s.lastImported,s.lastError,"Himalayas (public remote jobs)");
+ }
+ /** Respect the provider's daily cache, but re-query immediately if the user changed their target roles. */
+ static boolean shouldSkip(DiscoveryState s,String query,Instant now){
+  return s.lastSuccess!=null && query.equals(s.lastQuery)
+    && Duration.between(s.lastSuccess,now).toHours()<23;
+ }
  public synchronized DiscoverResult refresh(){
-  // Respect the provider's daily data cache; avoid excessive requests on button clicks.
-  if(lastSuccess!=null && Duration.between(lastSuccess,Instant.now()).toHours()<23)
-   return new DiscoverResult(0,0,"Himalayas",lastSuccess,"Already refreshed today; use the saved listings.");
   CandidateProfile profile=profiles.findById(1L).orElseGet(CandidateProfile::new);
   List<String> terms=keywords(profile.roles);
+  String searchKey=DiscoveryService.trim(String.join("|",terms).toLowerCase(Locale.ROOT),250);
+  DiscoveryState state=state();
+  if(shouldSkip(state,searchKey,Instant.now()))return DiscoverResult.skipped(state.lastSuccess);
   int received=0,imported=0;
   String error=null;
   try {
@@ -66,7 +80,7 @@ public class AutomaticDiscoveryService {
      String company=DiscoveryService.trim(item.path("companyName").asText(""),180);
      String url=item.path("applicationLink").asText("");
      if(external.isBlank()||title.isBlank()||company.isBlank()||!safeUrl(url))continue;
-     // Hide expired listings; dates are epoch milliseconds in the public API.
+     // Hide expired listings; expiryDate is a Unix timestamp in seconds.
      long expires=item.path("expiryDate").asLong(0);
      if(expires>0&&expires<Instant.now().getEpochSecond())continue;
      // Focus on entry-level applicants without pretending a senior role is suitable.
@@ -103,11 +117,13 @@ public class AutomaticDiscoveryService {
      jobs.save(job);imported++;
     }
    }
-   lastSuccess=Instant.now();lastImported=imported;lastError=null;
+   state.lastSuccess=Instant.now();state.lastImported=imported;state.lastQuery=searchKey;
   }catch(InterruptedException e){Thread.currentThread().interrupt();error="Discovery interrupted";}
    catch(Exception e){error=DiscoveryService.trim(e.getMessage()==null?"Discovery unavailable":e.getMessage(),250);}
-  lastError=error;
-  return new DiscoverResult(received,imported,"Himalayas",lastSuccess,error);
+  state.lastError=error;
+  states.save(state);
+  return new DiscoverResult(received,imported,"Himalayas",state.lastSuccess,error,false,
+    error==null?"Imported "+imported+" listings.":null);
  }
  static List<String> keywords(String roles){
   LinkedHashSet<String> terms=new LinkedHashSet<>();

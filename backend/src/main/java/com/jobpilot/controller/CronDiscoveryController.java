@@ -27,7 +27,7 @@ public class CronDiscoveryController {
    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Not authorized");
   }
   AutomaticDiscoveryService.DiscoverResult result=discovery.refresh();
-  if(result.error()!=null && !result.error().startsWith("Already refreshed"))
+  if(result.error()!=null)
    return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(result);
   return ResponseEntity.ok(result);
  }
