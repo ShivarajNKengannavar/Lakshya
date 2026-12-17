@@ -308,7 +308,7 @@ function Workspace() {
                 <PageHeading index={page === 'Discover' ? '002' : '003'} eyebrow={page === 'Discover' ? 'OPPORTUNITY RADAR' : 'YOUR SHORTLIST'} title={page === 'Discover' ? 'Find your opening.' : 'Worth a second look.'} subtitle="Discover remote opportunities automatically from public job feeds, plus optional company boards."/>
                 <div className="jp-toolbar">
                   <div className="jp-query"><Search size={19}/><input aria-label="Search jobs" placeholder="Search jobs, companies, locations..." value={query} onChange={e=>setQuery(e.target.value)}/>{query && <button type="button" onClick={()=>setQuery('')} aria-label="Clear search"><X size={16}/></button>}</div>
-                  <button type="button" className="jp-outline-action" onClick={() => void run('auto-refresh', async () => {
+                  <button type="button" className="jp-outline-action jp-primary-action" onClick={() => void run('auto-refresh', async () => {
                     const report=await api<{error:string|null;skipped:boolean;message:string|null}>('/auto-discovery/refresh',{method:'POST'})
                     if(report.error)throw new Error(report.error)
                     return report
@@ -322,7 +322,7 @@ function Workspace() {
               </>}
               {page === 'Applications' && <>
                 <PageHeading index="004" eyebrow="THE PIPELINE" title="Track every move." subtitle="Your application records are persistent. A submission is only self-reported after you add evidence."/>
-                <div className="jp-application-summary"><span><strong>{applications.length}</strong> tracked records</span><span><strong>{stats.approvals}</strong> ready for review</span><span><strong>{stats.interviews}</strong> interviews</span></div>
+                <div className="jp-application-summary"><span className="featured"><strong>{applications.length}</strong> tracked records</span><span><strong>{stats.approvals}</strong> ready for review</span><span><strong>{stats.interviews}</strong> interviews</span></div>
                 {applications.length===0 ? <EmptyState icon={ClipboardCheck} title="No applications recorded yet." subtitle="Open a real listing, create a draft and track the process. JobPilot does not secretly send applications." action="Discover jobs" onAction={()=>navigate('Discover')}/> :
                 <div className="jp-application-list">
                   {applications.map(app=>{const job=jobs.find(j=>j.id===app.jobId);return <div className="jp-app-row" key={app.id}>
@@ -358,7 +358,7 @@ function Workspace() {
                     <label className="jp-field"><span>Professional summary</span><textarea rows={4} maxLength={3000} value={profile.summary} onChange={e=>changeProfile('summary',e.target.value)} placeholder="Describe work you've actually done, projects, and career direction..."/></label>
                     <button type="submit" className="jp-cta" disabled={busy!==null}>{busy==='profile'?'Saving...':'Save profile'} <Check size={17}/></button>
                   </form>
-                  <section className="jp-panel jp-resume-card"><div className="jp-eyebrow">YOUR RESUME</div><h3>Bring the real evidence.</h3><p>Upload a text-based PDF. Only extracted resume text and filename are stored in your local PostgreSQL database, not the binary PDF.</p>
+                  <section className="jp-panel jp-panel-cobalt jp-resume-card"><div className="jp-eyebrow">YOUR RESUME</div><h3>Bring the real evidence.</h3><p>Upload a text-based PDF. Only extracted resume text and filename are stored in your local PostgreSQL database, not the binary PDF.</p>
                     <input ref={fileRef} type="file" accept="application/pdf,.pdf" hidden onChange={e=>{
                       const file=e.target.files?.[0];if(!file)return;
                       if(file.size>10_000_000){setNotice({kind:'error',text:'PDF must be smaller than 10 MB'});return}
@@ -369,7 +369,7 @@ function Workspace() {
                     <div className="jp-upload-zone"><FileText size={35}/><strong>{profile.resumeFilename||'No resume uploaded'}</strong><small>{profile.resumeFilename?'Text extracted and available for matching':'PDF up to 10 MB · Max 25 pages · Selectable text only'}</small></div>
                     <button type="button" className="jp-outline-action" disabled={busy!==null} onClick={()=>fileRef.current?.click()}><Upload size={17}/> {busy==='resume'?'Processing PDF...':'Upload PDF resume'}</button>
                     {profile.resumeFilename && <button type="button" className="jp-danger-link" disabled={busy!==null} onClick={()=>void run('remove-resume',()=>api<void>('/profile/resume',{method:'DELETE'}),'Resume text removed.') }><Trash2 size={15}/> Remove stored resume text</button>}
-                    <div className="jp-privacy-note"><ShieldCheck size={17}/> This single-user local application has no account authentication. Do not expose port 8080 to the internet.</div>
+                    <div className="jp-privacy-note"><ShieldCheck size={17}/> Only the signed-in owner can read this workspace. Resume text is stored in your PostgreSQL database; never include passwords or secrets.</div>
                   </section>
                 </div>
               </>}
@@ -377,7 +377,7 @@ function Workspace() {
                 <PageHeading index="007" eyebrow="CONTROL THE SYSTEM" title="Your workspace. Your rules." subtitle="Design preferences, job board sources and transparent system checks."/>
                 <div className="jp-settings-grid">
                   <section className="jp-panel"><div className="jp-eyebrow">APPEARANCE</div><h3>The right atmosphere.</h3><p>Distinctive, contrast-conscious design. Your choice is saved in this browser.</p><div className="jp-theme-options"><button type="button" className={theme==='dark'?'selected':''} onClick={()=>setTheme('dark')}><Moon size={20}/> Ink edition {theme==='dark'&&<Check size={16}/>}</button><button type="button" className={theme==='light'?'selected':''} onClick={()=>setTheme('light')}><Sun size={20}/> Daylight edition {theme==='light'&&<Check size={16}/>}</button></div></section>
-                  <section className="jp-panel"><div className="jp-eyebrow">SYSTEM STATUS</div><h3>Connections.</h3><HealthRow name="Spring Boot" value={system?.backend==='UP'?'Connected':'Unavailable'} good={system?.backend==='UP'}/><HealthRow name="PostgreSQL" value={system?.database==='UP'?'Connected':'Unverified'} good={system?.database==='UP'}/><HealthRow name="Ollama" value={ai?.connected?'Connected':'Unavailable'} good={!!ai?.connected}/><button type="button" className="jp-outline-action" onClick={()=>void refresh()}><RefreshCw size={16}/> Refresh health</button></section>
+                  <section className="jp-panel jp-panel-cobalt"><div className="jp-eyebrow">SYSTEM STATUS</div><h3>Connections.</h3><HealthRow name="Spring Boot" value={system?.backend==='UP'?'Connected':'Unavailable'} good={system?.backend==='UP'}/><HealthRow name="PostgreSQL" value={system?.database==='UP'?'Connected':'Unverified'} good={system?.database==='UP'}/><HealthRow name="Ollama" value={ai?.connected?'Connected':'Unavailable'} good={!!ai?.connected}/><button type="button" className="jp-outline-action" onClick={()=>void refresh()}><RefreshCw size={16}/> Refresh health</button></section>
                 </div>
                 <section className="jp-panel jp-sources-panel"><div className="jp-panel-heading"><div><div className="jp-eyebrow">OFFICIAL JOB BOARDS</div><h3>Discover from your chosen companies.</h3></div><span className="jp-soft-tag">{sourceCount} CONNECTED</span></div>
                   <p>Enter a company board slug from Greenhouse or Lever. Only their published public endpoints are queried, and unsupported domains are rejected.</p>
@@ -439,7 +439,10 @@ function Stat({ icon: Icon, name, value, subtitle, featured=false }: { icon: Ico
   return <motion.article className={'jp-stat '+(featured?'featured':'')} whileHover={{y:-4}} transition={{duration:.2}}><div className="jp-stat-top"><Icon size={22}/><ArrowUpRight size={17}/></div><strong>{value.toLocaleString()}<span>.</span></strong><h3>{name}</h3><small>{subtitle}</small></motion.article>
 }
 function PageHeading({index,eyebrow,title,subtitle}:{index:string;eyebrow:string;title:string;subtitle:string}){
-  return <div className="jp-page-heading"><div className="jp-eyebrow">{eyebrow} / {index}</div><h1>{title}</h1><p>{subtitle}</p></div>
+  // Signature treatment: the final word sits on a cobalt marker block with a lime full stop.
+  const match=/^(.*?)(\S+?)([.!?]?)$/.exec(title.trim())
+  const [lead,last,stop]=match?[match[1],match[2],match[3]]:['',title,'']
+  return <div className="jp-page-heading"><div className="jp-eyebrow">{eyebrow} / {index}</div><h1>{lead}<span className="jp-marker">{last}<i>{stop||'.'}</i></span></h1><p>{subtitle}</p></div>
 }
 function EmptyState({icon:Icon,title,subtitle,action,onAction}:{icon:IconComponent;title:string;subtitle:string;action:string;onAction:()=>void}){
   return <div className="jp-empty"><div className="jp-empty-icon"><Icon size={39}/></div><span className="jp-eyebrow">NOTHING HERE YET</span><h2>{title}</h2><p>{subtitle}</p><button type="button" className="jp-cta" onClick={onAction}>{action}<ArrowUpRight size={17}/></button></div>

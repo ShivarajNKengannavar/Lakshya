@@ -24,10 +24,10 @@
   color-scheme: light;
   --page: #bec9e5;
   --page-rgb: 190,201,229;
-  --panel: #d7def0;
-  --panel-strong: #cdd7ec;
+  --panel: #e6ebf7;
+  --panel-strong: #d6deef;
   --text: #121d39;
-  --muted: #4a5a79;
+  --muted: #43526f;
   --border: rgba(12,37,92,.13);
   --shadow: 0 24px 70px rgba(23,48,93,.13);
 }
