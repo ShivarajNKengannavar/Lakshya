@@ -21,6 +21,8 @@ services:
         sync: false
       - key: JOBPILOT_AI_BASE_URL
         sync: false
+      - key: JOBPILOT_AI_API_KEY
+        sync: false
       - key: JOBPILOT_GOOGLE_CLIENT_ID
         sync: false
       - key: JOBPILOT_GOOGLE_OWNER_EMAIL
