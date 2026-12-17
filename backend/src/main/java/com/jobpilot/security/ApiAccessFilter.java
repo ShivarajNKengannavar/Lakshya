@@ -17,9 +17,9 @@ public class ApiAccessFilter extends OncePerRequestFilter {
   if("OPTIONS".equalsIgnoreCase(req.getMethod())){chain.doFilter(req,res);return;}
   String header=req.getHeader(HttpHeaders.AUTHORIZATION);
   String provided=header!=null&&header.startsWith("Bearer ")?header.substring(7):"";
-  if(secret.isBlank()||provided.isBlank()||!MessageDigest.isEqual(secret.getBytes(StandardCharsets.UTF_8),provided.getBytes(StandardCharsets.UTF_8))){
-   res.setStatus(secret.isBlank()?503:401);res.setHeader("Cache-Control","no-store");res.setContentType("application/json");
-   res.getWriter().write(secret.isBlank()?"{\"detail\":\"Access key not configured\"}":"{\"detail\":\"Invalid access key\"}");
+  if(secret.length()<32||provided.isBlank()||!MessageDigest.isEqual(secret.getBytes(StandardCharsets.UTF_8),provided.getBytes(StandardCharsets.UTF_8))){
+   res.setStatus(secret.length()<32?503:401);res.setHeader("Cache-Control","no-store");res.setContentType("application/json");
+   res.getWriter().write(secret.length()<32?"{\"detail\":\"Configure an access key of at least 32 characters\"}":"{\"detail\":\"Invalid access key\"}");
    return;
   }
   res.setHeader("Cache-Control","no-store");chain.doFilter(req,res);
