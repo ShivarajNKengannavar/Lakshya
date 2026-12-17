@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "JobPilot AI — Career Intelligence",
+  "short_name": "JobPilot",
+  "description": "Private AI-assisted job discovery and application tracking.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#090e1a",
+  "theme_color": "#002FA7",
+  "icons": [
+    {
+      "src": "/jobpilot-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
