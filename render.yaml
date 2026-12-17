@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: jobpilot-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: JOBPILOT_BIND_ADDRESS
+        value: 0.0.0.0
+      - key: JDBC_DATABASE_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JOBPILOT_ACCESS_TOKEN
+        sync: false
+      - key: JOBPILOT_ALLOWED_ORIGINS
+        sync: false
+      - key: JOBPILOT_AI_BASE_URL
+        sync: false

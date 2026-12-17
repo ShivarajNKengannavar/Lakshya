@@ -1,0 +1,27 @@
+package com.jobpilot.security;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.*;
+import static org.junit.jupiter.api.Assertions.*;
+class ApiAccessFilterTest {
+ @Test void refusesMissingCredential()throws Exception{
+  var f=new ApiAccessFilter("secret-value");
+  var req=new MockHttpServletRequest("GET","/api/profile");
+  var res=new MockHttpServletResponse();
+  f.doFilter(req,res,(r,s)->fail("Unexpected authorization"));
+  assertEquals(401,res.getStatus());
+ }
+ @Test void acceptsValidCredential()throws Exception{
+  var f=new ApiAccessFilter("secret-value");
+  var req=new MockHttpServletRequest("GET","/api/profile");
+  req.addHeader("Authorization","Bearer secret-value");
+  var res=new MockHttpServletResponse();
+  final boolean[] called={false};
+  f.doFilter(req,res,(r,s)->called[0]=true);
+  assertTrue(called[0]);
+ }
+ @Test void failsClosedWhenNotConfigured()throws Exception{
+  var res=new MockHttpServletResponse();
+  new ApiAccessFilter("").doFilter(new MockHttpServletRequest("GET","/api/profile"),res,(r,s)->fail());
+  assertEquals(503,res.getStatus());
+ }
+}
