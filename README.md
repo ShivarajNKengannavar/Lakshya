@@ -10,7 +10,7 @@ Local-first, single-user career intelligence workspace. Java 21 Spring Boot + Po
 - Search and bookmark jobs.
 - Optional Ollama-based qualitative job matching using only user-provided evidence.
 - Draft and manually track applications with submission confirmation references.
-- Optional user-triggered Chrome/Edge extension in `extension/` to fill known personal fields on supported provider pages (never submits).
+- Optional user-triggered Chrome/Edge extension in `extension/` to fill known personal fields on supported provider pages (never submits). Works with a local or deployed backend, in either auth mode, using its own read-only key.
 - Health endpoints and periodic job source synchronization.
 
 ## What JobPilot does NOT do
@@ -23,13 +23,15 @@ Java 21, PostgreSQL 17+, Node.js 24+, a local database `jobpilot_db` owned by `j
 
 ## Run locally
 
-Set environment variable `JOBPILOT_DB_PASSWORD` to the local database password in the *same terminal* running Spring Boot. Never commit credentials.
+In the *same terminal* that runs Spring Boot, set `JOBPILOT_DB_PASSWORD` to the local database password and `JOBPILOT_ACCESS_TOKEN` to a random secret of 32+ characters. You will enter that token on the unlock screen. Never commit credentials.
 
 Backend (Windows PowerShell):
 
 ```powershell
 cd backend
 $env:JOBPILOT_DB_PASSWORD = (Get-Credential -UserName jobpilot_user).GetNetworkCredential().Password
+$env:JOBPILOT_ACCESS_TOKEN = -join ((48..57)+(97..122) | Get-Random -Count 48 | ForEach-Object {[char]$_})
+$env:JOBPILOT_ACCESS_TOKEN   # copy this for the unlock screen
 .\mvnw.cmd spring-boot:run
 ```
 
@@ -56,10 +58,25 @@ To discover jobs, open Discover and click Find jobs automatically, or allow the 
 - `GET/POST/PUT /api/applications...` — application records
 - `GET /api/stats` — actual persisted counts
 - `GET /api/ai/health`, `POST /api/ai/match/{id}`
+- `GET /api/auto-discovery/status`, `POST /api/auto-discovery/refresh`: Himalayas feed. Runs at most once per 23 hours for the same target roles, and runs again immediately if the roles change. The last run is stored in the database, so it survives restarts. A throttled call returns `skipped: true` rather than an error.
+- `POST /api/cron/discover`: scheduler trigger (cron secret)
+- `GET /api/extension/profile`: Assisted Apply extension (extension key)
 
 ## Security and limitations
 
-**Development-only local app.** No user authentication, authorization, rate limits or multiuser separation. Spring Boot binds to `127.0.0.1` and the database remains local. Do not expose the backend publicly or deploy it as a shared hosted service in this form. Resume text is stored in your local database, not encrypted at rest by the app. The model's qualitative assessment may be inaccurate; review job descriptions yourself.
+JobPilot is a **private, single-owner app**, not a multi-user service. There is one profile and no per-user data separation.
+
+- **Every `/api/**` route requires authentication**, and fails closed (HTTP 503) if the server is not configured:
+  - **Google sign-in mode** (when `JOBPILOT_GOOGLE_CLIENT_ID` is set): the backend verifies the Google ID token's signature, audience, issuer and expiry, and admits only the verified `JOBPILOT_GOOGLE_OWNER_EMAIL`. Recommended for any deployment.
+  - **Access-key mode** (otherwise): `Authorization: Bearer <JOBPILOT_ACCESS_TOKEN>`, at least 32 characters, compared in constant time. Intended for local development.
+- **Two machine endpoints have their own separate secrets** and never accept browser credentials:
+  - `POST /api/cron/discover` checks `X-JobPilot-Cron-Key` against `JOBPILOT_CRON_SECRET`.
+  - `GET /api/extension/profile` checks `X-JobPilot-Extension-Key` against `JOBPILOT_EXTENSION_KEY`, and returns only name, email, phone and location.
+- **Network binding:** the backend binds to `127.0.0.1` by default. Deployments set `JOBPILOT_BIND_ADDRESS=0.0.0.0` (see `render.yaml`). CORS only allows the origins listed in `JOBPILOT_ALLOWED_ORIGINS`, plus browser-extension origins on the extension endpoint alone.
+- **No rate limiting.** Use long random secrets, and don't share the deployed URL more widely than you need to.
+- **Resume text is stored in PostgreSQL without app-level encryption.** Use a database provider with encryption at rest and TLS (`sslmode=require`).
+- **Schema changes use Hibernate `ddl-auto=update`.** Keep backups of a hosted database.
+- **AI assessments may be inaccurate.** They come from a small local model; always read the job description yourself.
 
 CI checks frontend lint/build and backend tests with a disposable PostgreSQL service. See `.github/workflows/ci.yml`.
 
@@ -95,6 +112,7 @@ Required secrets/settings:
 - `JDBC_DATABASE_URL`, `DB_USERNAME`, `DB_PASSWORD`: hosted Postgres JDBC connection.
 - `JOBPILOT_ACCESS_TOKEN`: **random, unique, long secret** (at least 32 random bytes; do not reuse passwords). Never store it in Vite/Cloudflare environment variables.
 - `JOBPILOT_ALLOWED_ORIGINS`: exact HTTPS frontend origin, e.g. `https://your-project.pages.dev` (without slash).
+- `JOBPILOT_EXTENSION_KEY` (optional): a separate random secret of 32+ characters. Set it only if you use the Assisted Apply extension; enter the same value in the extension popup.
 
 Optional:
 - `JOBPILOT_AI_BASE_URL`: URL of a compatible, secured Ollama server; defaults to local Ollama and will not work on Render without a hosted inference service. **Do not expose an unsecured Ollama server on the public internet.**
