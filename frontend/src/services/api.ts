@@ -15,32 +15,44 @@ export type Job = {
 export type Application = {
   id: number; jobId: number; status: string; notes: string; evidence: string; updatedAt: string
 }
-export type Stats = {
-  discovered: number; saved: number; applications: number; approvals: number; interviews: number
-}
+export type Stats = { discovered: number; saved: number; applications: number; approvals: number; interviews: number }
 export type AIHealth = { connected: boolean; model: string }
 export type Assessment = { jobTitle: string; company: string; model: string; result: string; aiGenerated: boolean }
 export type SyncReport = { sourceId: number; received: number; saved: number; error: string | null }
 export type SystemHealth = { backend: string; database: string }
 
+const KEY = 'jobpilot-access-key'
+export function getAccessKey(): string {
+  try { return sessionStorage.getItem(KEY) || '' } catch { return '' }
+}
+export function setAccessKey(key: string): void {
+  try {
+    if (key.trim()) sessionStorage.setItem(KEY, key.trim())
+    else sessionStorage.removeItem(KEY)
+  } catch { /* Private browsing / disabled storage */ }
+}
+export class AuthError extends Error {
+  constructor(message: string) { super(message); this.name = 'AuthError' }
+}
+const base = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch('/api' + path, {
-    ...options,
-    headers: options.body instanceof FormData ? options.headers : {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-    cache: 'no-store',
+  const key = getAccessKey()
+  if (!key) throw new AuthError('Enter your JobPilot access key to unlock the workspace.')
+  const headers = new Headers(options.headers)
+  headers.set('Authorization', 'Bearer ' + key)
+  if (!(options.body instanceof FormData)) headers.set('Content-Type', 'application/json')
+  const response = await fetch(base + '/api' + path, {
+    ...options, headers, cache: 'no-store',
   })
   if (!response.ok) {
     const fallback = 'Request failed (' + response.status + ')'
+    let detail = fallback
     try {
       const problem = await response.json() as { detail?: string; message?: string; error?: string }
-      throw new Error(problem.detail || problem.message || problem.error || fallback)
-    } catch (error) {
-      if (error instanceof SyntaxError) throw new Error(fallback)
-      throw error
-    }
+      detail = problem.detail || problem.message || problem.error || fallback
+    } catch { /* Non-JSON errors */ }
+    if (response.status === 401 || response.status === 403) throw new AuthError(detail)
+    throw new Error(detail)
   }
   if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
