@@ -3,15 +3,17 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.*;
 import static org.junit.jupiter.api.Assertions.*;
 class ApiAccessFilterTest {
+ private final GoogleOwnerVerifier disabledGoogle;
+ ApiAccessFilterTest() throws Exception { disabledGoogle=new GoogleOwnerVerifier("",""); }
  @Test void refusesMissingCredential()throws Exception{
-  var f=new ApiAccessFilter("example-long-random-secret-token-123456789");
+  var f=new ApiAccessFilter("example-long-random-secret-token-123456789",disabledGoogle);
   var req=new MockHttpServletRequest("GET","/api/profile");
   var res=new MockHttpServletResponse();
   f.doFilter(req,res,(r,s)->fail("Unexpected authorization"));
   assertEquals(401,res.getStatus());
  }
  @Test void acceptsValidCredential()throws Exception{
-  var f=new ApiAccessFilter("example-long-random-secret-token-123456789");
+  var f=new ApiAccessFilter("example-long-random-secret-token-123456789",disabledGoogle);
   var req=new MockHttpServletRequest("GET","/api/profile");
   req.addHeader("Authorization","Bearer example-long-random-secret-token-123456789");
   var res=new MockHttpServletResponse();
@@ -21,7 +23,12 @@ class ApiAccessFilterTest {
  }
  @Test void failsClosedWhenNotConfigured()throws Exception{
   var res=new MockHttpServletResponse();
-  new ApiAccessFilter("").doFilter(new MockHttpServletRequest("GET","/api/profile"),res,(r,s)->fail());
+  new ApiAccessFilter("",disabledGoogle).doFilter(new MockHttpServletRequest("GET","/api/profile"),res,(r,s)->fail());
   assertEquals(503,res.getStatus());
+ }
+ @Test void rejectsUnverifiedGoogleCredential()throws Exception{
+  var google=new GoogleOwnerVerifier("your-client-id.apps.googleusercontent.com","owner@example.com");
+  assertFalse(google.allowed("not-a-valid-google-id-token"));
+  assertFalse(google.allowed(""));
  }
 }
