@@ -1,6 +1,6 @@
 # JobPilot AI — Assisted Apply (Chrome/Edge MV3)
 
-A local, **user-triggered** helper for official Greenhouse / Lever job application forms.
+A **user-triggered** helper for official Greenhouse / Lever job application forms.
 
 ## Safety guarantees
 
@@ -8,13 +8,26 @@ A local, **user-triggered** helper for official Greenhouse / Lever job applicati
 - No scripted clicks on Submit, Next, CAPTCHA, consent or screening answers.
 - Does not overwrite any pre-filled inputs.
 - Restricts use to exact supported hosts.
-- Reads only name, email, phone and location from the local JobPilot profile, after the user presses Fill.
+- Reads only name, email, phone and location from your JobPilot profile, after the user presses Fill.
 - Does not fill or answer immigration, demographic, compensation, experience, assessment, or free-text questions.
 - Does not mark an application submitted; the user remains responsible for verifying any submission and logging it in JobPilot.
 
 ## Install in Chrome or Edge
 
-Use developer extension loading of this folder, **only after reviewing its source code**. The local Spring Boot API must be running on `127.0.0.1:8080`; this extension needs no third-party API key.
+Use developer extension loading of this folder, **only after reviewing its source code**.
+
+## Connect it to JobPilot
+
+1. On the backend, set `JOBPILOT_EXTENSION_KEY` to a random secret of 32+ characters. Keep it separate from the access token, the cron secret and Google sign-in. On Render, add it as a secret environment variable.
+2. In the popup, enter the backend URL and that key:
+   - Local: `http://127.0.0.1:8080`.
+   - Deployed: your HTTPS Render URL.
+3. The first time you press **Fill** for a new backend, Chrome asks permission to reach that origin. HTTPS is required for anything other than `127.0.0.1`/`localhost`.
+
+How it works:
+- The extension calls `GET /api/extension/profile`. That read-only endpoint returns only name, email, phone and location, and works in both Google sign-in and access-key modes.
+- The backend URL is remembered. The key is held in session storage and cleared when the browser closes.
+- A sleeping free Render service can take up to a minute to wake. If the first attempt times out, try again.
 
 The extension works with simple provider forms. Forms inside cross-origin iframes and unusual custom widgets are not handled; unrecognized fields are left empty. Always review the resulting application before any manual submission.
 

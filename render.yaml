@@ -27,3 +27,5 @@ services:
         sync: false
       - key: JOBPILOT_CRON_SECRET
         sync: false
+      - key: JOBPILOT_EXTENSION_KEY
+        sync: false

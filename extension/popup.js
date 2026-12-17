@@ -2,12 +2,28 @@
 const site = document.getElementById('site')
 const fillButton = document.getElementById('fill')
 const result = document.getElementById('result')
-const accessKeyInput = document.getElementById('access-key')
+const backendInput = document.getElementById('backend-url')
+const keyInput = document.getElementById('extension-key')
+const DEFAULT_BACKEND = 'http://127.0.0.1:8080'
 const allowed = hostname =>
   hostname === 'boards.greenhouse.io' ||
   hostname === 'job-boards.greenhouse.io' ||
   hostname === 'jobs.lever.co'
 let targetTab = null
+
+// Backend URL is not secret: remember it. The key lives in session storage (cleared when the browser closes).
+chrome.storage.local.get('backendUrl').then(v => { backendInput.value = v.backendUrl || DEFAULT_BACKEND }).catch(() => { backendInput.value = DEFAULT_BACKEND })
+chrome.storage.session.get('extensionKey').then(v => { if (v.extensionKey) keyInput.value = v.extensionKey }).catch(() => {})
+
+/** HTTPS anywhere, or plain HTTP only for this machine. Returns the origin, or throws. */
+function backendOrigin(raw) {
+  let url
+  try { url = new URL((raw || DEFAULT_BACKEND).trim()) } catch { throw new Error('Enter a valid backend URL.') }
+  const local = url.hostname === '127.0.0.1' || url.hostname === 'localhost'
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) throw new Error('Backend must use HTTPS (HTTP is allowed only for 127.0.0.1/localhost).')
+  if (url.username || url.password) throw new Error('Backend URL must not contain credentials.')
+  return url.origin
+}
 
 async function currentTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
@@ -26,17 +42,30 @@ void currentTab().catch(() => { site.textContent = 'Unable to inspect the curren
 fillButton.addEventListener('click', async () => {
   if (!targetTab?.id) return
   fillButton.disabled = true
-  result.textContent = 'Reading your local profile...'
   try {
+    const origin = backendOrigin(backendInput.value)
+    const extensionKey = keyInput.value.trim()
+    if (!extensionKey) throw new Error('Enter your extension key before filling.')
+    // Must be the first await: Chrome only shows the permission prompt during the click gesture.
+    const granted = await chrome.permissions.request({ origins: [origin + '/*'] })
+    if (!granted) throw new Error('Permission to reach ' + origin + ' was not granted.')
+    await chrome.storage.local.set({ backendUrl: origin })
+    await chrome.storage.session.set({ extensionKey })
+    result.textContent = 'Reading your JobPilot profile...'
     const latest = await chrome.tabs.get(targetTab.id)
     const url = new URL(latest.url)
     if (url.protocol !== 'https:' || !allowed(url.hostname)) throw new Error('The tab changed to an unsupported site.')
-    const accessKey = accessKeyInput.value.trim()
-    if (!accessKey) throw new Error('Enter your private access key before filling.')
-    const profileResponse = await fetch('http://127.0.0.1:8080/api/profile', {
-      cache: 'no-store', headers: { 'Authorization': 'Bearer ' + accessKey },
-    })
-    if (!profileResponse.ok) throw new Error(profileResponse.status === 401 ? 'Invalid access key.' : 'Local JobPilot backend is not reachable.')
+    let profileResponse
+    try {
+      profileResponse = await fetch(origin + '/api/extension/profile', {
+        cache: 'no-store', credentials: 'omit', headers: { 'X-JobPilot-Extension-Key': extensionKey },
+      })
+    } catch { throw new Error('JobPilot backend at ' + origin + ' is not reachable. A sleeping free Render service can take a minute to wake; try again.') }
+    if (!profileResponse.ok) {
+      if (profileResponse.status === 401) throw new Error('Invalid extension key.')
+      if (profileResponse.status === 503) throw new Error('JOBPILOT_EXTENSION_KEY is not configured on the backend.')
+      throw new Error('Backend returned HTTP ' + profileResponse.status + '.')
+    }
     const profile = await profileResponse.json()
     const safeProfile = {
       name: String(profile.name || '').slice(0, 120),

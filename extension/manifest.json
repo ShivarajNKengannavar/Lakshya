@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "JobPilot AI — Assisted Apply",
-  "version": "0.1.0",
-  "description": "User-triggered application form fill for supported Greenhouse and Lever pages. Never automatically submits.",
+  "version": "0.2.0",
+  "description": "User-triggered application form fill for supported Greenhouse and Lever pages. Works with a local or deployed JobPilot backend. Never automatically submits.",
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "storage"
   ],
   "host_permissions": [
     "http://127.0.0.1:8080/*"
@@ -13,5 +14,10 @@
   "action": {
     "default_popup": "popup.html",
     "default_title": "JobPilot assisted application"
-  }
+  },
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ]
 }

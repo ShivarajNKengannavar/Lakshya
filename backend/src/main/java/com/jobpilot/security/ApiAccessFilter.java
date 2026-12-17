@@ -17,7 +17,8 @@ public class ApiAccessFilter extends OncePerRequestFilter {
   this.secret=secret;this.google=google;
  }
  @Override protected boolean shouldNotFilter(HttpServletRequest req){
-  return !req.getRequestURI().startsWith("/api/") || req.getRequestURI().equals("/api/cron/discover");
+  return !req.getRequestURI().startsWith("/api/") || req.getRequestURI().equals("/api/cron/discover")
+   || req.getRequestURI().equals("/api/extension/profile");
  }
  @Override protected void doFilterInternal(HttpServletRequest req,HttpServletResponse res,FilterChain chain)throws ServletException,IOException{
   if("OPTIONS".equalsIgnoreCase(req.getMethod())){chain.doFilter(req,res);return;}
