@@ -10,6 +10,7 @@ import {
 import { api, json, put, getAccessKey, setAccessKey, AuthError } from './services/api'
 import type { Candidate, Source, Job, Application, Stats, AIHealth, Assessment, SyncReport, SystemHealth } from './services/api'
 import './workspace.css'
+import GoogleSignIn from './components/GoogleSignIn'
 
 type Page = 'Overview' | 'Discover' | 'Saved jobs' | 'Applications' | 'AI Pilot' | 'Profile' | 'Settings'
 type Theme = 'dark' | 'light'
@@ -187,10 +188,8 @@ function Workspace() {
     finally { setBusy(null) }
   }
 
-  const unlock = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const value = accessInput.trim()
-    if (!value) { setAccessError('Enter your access key.'); return }
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+  const acceptCredential = useCallback(async (value: string) => {
     setUnlocking(true);setAccessError('')
     setAccessKey(value)
     try {
@@ -199,19 +198,28 @@ function Workspace() {
     } catch (err) {
       setAccessKey('')
       setAccessError(errorText(err))
+      throw err
     } finally {setUnlocking(false)}
+  },[refresh])
+  const unlock = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const value=accessInput.trim()
+    if(!value){setAccessError('Enter your access key.');return}
+    try {await acceptCredential(value)}catch{/* error is shown in the login form */}
   }
   if (!access) {
     return <main style={{minHeight:'100vh',background:'radial-gradient(ellipse at 70% 0%,#002fa7 0%,#090e1a 55%)',display:'grid',placeItems:'center',padding:20,color:'#f5f8ff',fontFamily:'DM Sans,system-ui'}}>
       <form onSubmit={e=>void unlock(e)} style={{width:'min(100%,440px)',background:'#121b30',border:'1px solid #3b5481',padding:32,borderRadius:24,boxShadow:'0 35px 85px #0008'}}>
         <div style={{fontSize:34,fontFamily:'Syne,system-ui',fontWeight:800,marginBottom:24}}>jobpilot<span style={{color:'#d4ff3a'}}>.</span></div>
         <h1 style={{fontSize:27,margin:'0 0 12px'}}>Your private workspace.</h1>
-        <p style={{color:'#b4c2df',lineHeight:1.6,fontSize:14}}>Enter the access key configured on your JobPilot backend. It stays in this browser tab's session storage, not in the public website build.</p>
-        <label htmlFor="jp-access" style={{display:'block',fontSize:13,fontWeight:700,marginTop:24,marginBottom:9}}>Access key</label>
-        <input id="jp-access" autoComplete="off" type="password" required value={accessInput} onChange={e=>setAccessInput(e.target.value)} placeholder="Your private access key" style={{width:'100%',padding:14,borderRadius:10,border:'1px solid #7484a3',background:'#0b1528',color:'white',boxSizing:'border-box'}}/>
+        <p style={{color:'#b4c2df',lineHeight:1.6,fontSize:14}}>{googleClientId ? 'Sign in with your approved Google account to access your private workspace.' : 'Enter your private access key to access the local workspace.'}</p>
+        {googleClientId ? <GoogleSignIn onCredential={acceptCredential} busy={unlocking}/> : <>
+          <label htmlFor="jp-access" style={{display:'block',fontSize:13,fontWeight:700,marginTop:24,marginBottom:9}}>Access key</label>
+          <input id="jp-access" autoComplete="off" type="password" required value={accessInput} onChange={e=>setAccessInput(e.target.value)} placeholder="Your private access key" style={{width:'100%',padding:14,borderRadius:10,border:'1px solid #7484a3',background:'#0b1528',color:'white',boxSizing:'border-box'}}/>
+          <button type="submit" disabled={unlocking} style={{width:'100%',marginTop:20,background:'#d4ff3a',border:0,borderRadius:12,padding:15,fontWeight:800,color:'#102041',cursor:'pointer'}}>{unlocking?'Connecting…':'Unlock JobPilot →'}</button>
+        </>}
         {accessError&&<p role="alert" style={{color:'#ffa5a5',fontSize:13}}>{accessError}</p>}
-        <button type="submit" disabled={unlocking} style={{width:'100%',marginTop:20,background:'#d4ff3a',border:0,borderRadius:12,padding:15,fontWeight:800,color:'#102041',cursor:'pointer'}}>{unlocking?'Connecting…':'Unlock JobPilot →'}</button>
-        <p style={{fontSize:12,color:'#8ea0bd',marginTop:20}}>The hosted backend must have JOBPILOT_ACCESS_TOKEN configured. Do not share the key with others.</p>
+        <p style={{fontSize:12,color:'#8ea0bd',marginTop:20}}>{googleClientId ? 'Google verifies your sign-in; JobPilot checks the account on the server.' : 'Your server must have JOBPILOT_ACCESS_TOKEN configured.'}</p>
       </form>
     </main>
   }
