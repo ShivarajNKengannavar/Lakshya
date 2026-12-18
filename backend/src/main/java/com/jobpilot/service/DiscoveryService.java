@@ -49,17 +49,17 @@ public class DiscoveryService {
    for(JsonNode node:list){
     if(saved>=500)break;
     String external=node.path("id").asText("");
-    String title=trim(node.path("title").asText(""),250);
+    String title=trim(TextCleaner.inline(node.path("title").asText("")),250);
     String url=source.provider.equals("GREENHOUSE")?node.path("absolute_url").asText(""):node.path("hostedUrl").asText("");
     if(external.isBlank()||title.isBlank()||!allowedApplyUrl(url))continue;
     String sourceKey=source.provider+":"+source.slug;
     JobListing job=jobs.findBySourceAndExternalId(sourceKey,external).orElseGet(JobListing::new);
     job.source=sourceKey;job.externalId=external;job.title=title;
-    job.company=trim(source.label==null||source.label.isBlank()?source.slug:source.label,180);
+    job.company=trim(TextCleaner.inline(source.label==null||source.label.isBlank()?source.slug:source.label),180);
     job.location=trim(source.provider.equals("GREENHOUSE")?node.path("location").path("name").asText("Not specified"):node.path("categories").path("location").asText("Not specified"),200);
     job.url=url;
     String desc=source.provider.equals("GREENHOUSE")?node.path("content").asText(""):node.path("descriptionPlain").asText("");
-    job.description=trim(desc.replaceAll("<[^>]*>"," ").replaceAll("\\s+"," "),20000);
+    job.description=trim(TextCleaner.html(desc),20000);
     job.updatedAt=Instant.now();
     jobs.save(job);saved++;
    }
