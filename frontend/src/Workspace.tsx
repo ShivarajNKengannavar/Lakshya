@@ -445,6 +445,7 @@ function Workspace() {
             <button type="button" className="jp-outline-action" disabled={busy!==null||!ai?.connected} title={ai?.connected?undefined:aiHint(ai)} onClick={()=>void matchJob(selectedJob)}><Sparkles size={16}/>{busy==='match-'+selectedJob.id?'Analyzing...':'Analyze with AI'}</button>
           </div>
           {!ai?.connected && <p className="jp-ai-offline">{aiHint(ai)}</p>}
+          {busy==='match-'+selectedJob.id && <p className="jp-ai-wait" role="status">Reading the job against your profile. Small local models can take a minute or two; keep this window open.</p>}
           {assessment && <div className="jp-assessment"><span className="jp-eyebrow">AI ASSESSMENT · {assessment.model}</span><p>{assessment.result}</p></div>}
           <div className="jp-description"><div className="jp-eyebrow">PUBLISHED DESCRIPTION</div><p>{jobDetail?.id===selectedJob.id ? (jobDetail.description||'No description included by this provider. Open the listing for more details.') : 'Loading description...'}</p></div>
           <div className="jp-modal-footnote">External jobs open in your browser. No application is submitted by this action.</div>

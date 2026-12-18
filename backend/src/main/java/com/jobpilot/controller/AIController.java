@@ -17,6 +17,7 @@ public class AIController {
  private final JobRepository jobs;
  private final ProfileRepository profiles;
  private final RestClient ollama;
+ private final RestClient healthClient;
  private final String model;
  private final boolean local;
  /**
@@ -26,20 +27,19 @@ public class AIController {
  public AIController(JobRepository jobs,ProfileRepository profiles,
      @Value("${jobpilot.ai.base-url:http://127.0.0.1:11434}") String url,
      @Value("${jobpilot.ai.model:qwen2.5:1.5b}") String model,
-     @Value("${jobpilot.ai.api-key:}") String apiKey){
+     @Value("${jobpilot.ai.api-key:}") String apiKey,
+     @Value("${jobpilot.ai.timeout-seconds:180}") int timeoutSeconds){
   this.jobs=jobs;this.profiles=profiles;this.model=model;
   this.local=url.contains("://127.0.0.1")||url.contains("://localhost");
-  SimpleClientHttpRequestFactory timeouts=new SimpleClientHttpRequestFactory();
-  timeouts.setConnectTimeout(Duration.ofSeconds(3));
-  timeouts.setReadTimeout(Duration.ofSeconds(90));
-  RestClient.Builder builder=RestClient.builder().baseUrl(url).requestFactory(timeouts);
-  if(!apiKey.isBlank())builder.defaultHeader(HttpHeaders.AUTHORIZATION,"Bearer "+apiKey.strip());
-  this.ollama=builder.build();
+  // Small local models on modest hardware can take a minute or more per assessment.
+  this.ollama=client(url,apiKey,Duration.ofSeconds(Math.clamp(timeoutSeconds,10,900)));
+  // Health checks must stay fast so the dashboard never waits on a busy model.
+  this.healthClient=client(url,apiKey,Duration.ofSeconds(5));
  }
  /** local=true means the backend expects Ollama on its own machine (unreachable from a cloud host). */
  public record Health(boolean connected,String model,boolean local){}
  @GetMapping("/health") public Health health(){
-  try{ollama.get().uri("/api/tags").retrieve().toBodilessEntity();return new Health(true,model,local);}
+  try{healthClient.get().uri("/api/tags").retrieve().toBodilessEntity();return new Health(true,model,local);}
   catch(Exception ignored){return new Health(false,model,local);}
  }
  public record Assessment(String jobTitle,String company,String model,String result,boolean aiGenerated){}
@@ -66,4 +66,12 @@ public class AIController {
   }
  }
  private static String clamp(String value,int max){if(value==null)return "";return value.substring(0,Math.min(value.length(),max));}
+ private static RestClient client(String url,String apiKey,Duration readTimeout){
+  SimpleClientHttpRequestFactory timeouts=new SimpleClientHttpRequestFactory();
+  timeouts.setConnectTimeout(Duration.ofSeconds(3));
+  timeouts.setReadTimeout(readTimeout);
+  RestClient.Builder builder=RestClient.builder().baseUrl(url).requestFactory(timeouts);
+  if(!apiKey.isBlank())builder.defaultHeader(HttpHeaders.AUTHORIZATION,"Bearer "+apiKey.strip());
+  return builder.build();
+ }
 }
