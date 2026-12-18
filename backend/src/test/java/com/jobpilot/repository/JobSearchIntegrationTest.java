@@ -25,21 +25,24 @@ class JobSearchIntegrationTest {
  }
 
  @Test void searchesInDatabaseAndReturnsOnlyASnippet(){
+  // The database may already hold listings (e.g. a developer's local DB); measure relative to them.
+  int savedBefore=jobs.search(true,false,"%%",Limit.of(10_000)).size();
+  long savedCountBefore=jobs.countBySavedTrue();
   job("a","Java Developer","Spring Boot services. "+"x".repeat(5000),false);
   job("b","Designer","Figma and 100% remote work",true);
   jobs.flush();
 
-  var java=jobs.search(false,true,"%spring boot%",Limit.of(10));
+  var java=jobs.search(false,true,"%spring boot services. xxxx%",Limit.of(10));
   assertEquals(1,java.size());
   assertEquals("Java Developer",java.getFirst().title());
   assertTrue(java.getFirst().snippet().length()<=220,"full description never leaves the database");
 
   // A literal % must not act as a wildcard.
-  assertEquals(1,jobs.search(false,true,"%100!%%",Limit.of(10)).size());
-  assertEquals(0,jobs.search(false,true,"%1!%%",Limit.of(10)).size());
+  assertTrue(jobs.search(false,true,"%100!%%",Limit.of(10_000)).stream().anyMatch(j->j.title().equals("Designer")));
+  assertTrue(jobs.search(false,true,"%1!%%",Limit.of(10_000)).stream().noneMatch(j->j.title().equals("Designer")));
 
-  assertEquals(1,jobs.search(true,false,"%%",Limit.of(10)).size(),"saved filter");
+  assertEquals(savedBefore+1,jobs.search(true,false,"%%",Limit.of(10_000)).size(),"saved filter");
   assertEquals(1,jobs.search(false,false,"%%",Limit.of(1)).size(),"limit applied");
-  assertEquals(1,jobs.countBySavedTrue());
+  assertEquals(savedCountBefore+1,jobs.countBySavedTrue());
  }
 }
