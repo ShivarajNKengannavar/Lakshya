@@ -4,7 +4,37 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.*;
 import java.time.*;
 import com.jobpilot.entity.DiscoveryState;
+import com.jobpilot.entity.JobListing;
+import com.jobpilot.repository.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import static org.mockito.Mockito.*;
 class AutomaticDiscoveryServiceTest {
+ private static final String FEED="""
+  [{"guid":"g1","title":"QA &amp; Automation Engineer","companyName":"Velocix R&amp;D","applicationLink":"https://example.com/1",
+    "seniority":["Entry-level"],"description":"<p>Join the R&amp;D team</p>"},
+   {"guid":"g2","title":"Senior Architect","companyName":"Acme","applicationLink":"https://example.com/2","seniority":["Senior"]},
+   {"guid":"g3","title":"Graduate SDE","companyName":"Acme","applicationLink":"https://example.com/3","seniority":["Entry-level"]}]
+  """;
+ private final JobRepository jobs=mock(JobRepository.class);
+ private final AutomaticDiscoveryService service=new AutomaticDiscoveryService(jobs,mock(ProfileRepository.class),mock(DiscoveryStateRepository.class));
+
+ @Test void importsEachListingOncePerRunEvenWhenSeveralRolesMatch() throws Exception {
+  when(jobs.findBySourceAndExternalId(anyString(),anyString())).thenReturn(Optional.empty());
+  var feed=new ObjectMapper().readTree(FEED);
+  Set<String> seen=new HashSet<>();
+  assertEquals(2,service.importItems(feed,"ENTRY",seen,120),"first role: g1 and g3 (g2 is senior)");
+  assertEquals(0,service.importItems(feed,"ENTRY",seen,120),"second role returns the same jobs: nothing new");
+  verify(jobs,times(2)).save(any());
+ }
+ @Test void storesCleanTextAndRespectsBudget() throws Exception {
+  when(jobs.findBySourceAndExternalId(anyString(),anyString())).thenReturn(Optional.empty());
+  var saved=new ArrayList<JobListing>();
+  when(jobs.save(any())).thenAnswer(i->{saved.add(i.getArgument(0));return i.getArgument(0);});
+  assertEquals(1,service.importItems(new ObjectMapper().readTree(FEED),"ANY",new HashSet<>(),1),"budget caps imports");
+  assertEquals("QA & Automation Engineer",saved.getFirst().title);
+  assertEquals("Velocix R&D",saved.getFirst().company);
+  assertEquals("Join the R&D team",saved.getFirst().description);
+ }
  @Test void rejectsUnsafeURLs(){
   assertFalse(AutomaticDiscoveryService.safeUrl("http://himalayas.app/jobs/test"));
   assertFalse(AutomaticDiscoveryService.safeUrl("https://127.0.0.1/jobs/test"));

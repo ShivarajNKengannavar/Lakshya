@@ -62,6 +62,8 @@ public class AutomaticDiscoveryService {
   if(shouldSkip(state,searchKey,Instant.now()))return DiscoverResult.skipped(state.lastSuccess);
   int received=0,imported=0;
   String error=null;
+  // The same listing often matches several target roles; import and count it once per run.
+  Set<String> seen=new HashSet<>();
   try {
    for(String term:terms) {
     String query=URLEncoder.encode(term,StandardCharsets.UTF_8);
@@ -77,43 +79,7 @@ public class AutomaticDiscoveryService {
     JsonNode results=root.path("jobs");
     if(!results.isArray())throw new IllegalStateException("Unexpected feed format");
     received+=results.size();
-    for(JsonNode item:results) {
-     if(imported>=120)break;
-     String external=DiscoveryService.trim(item.path("guid").asText(""),200);
-     String title=DiscoveryService.trim(item.path("title").asText(""),250);
-     String company=DiscoveryService.trim(item.path("companyName").asText(""),180);
-     String url=item.path("applicationLink").asText("");
-     if(external.isBlank()||title.isBlank()||company.isBlank()||!safeUrl(url))continue;
-     // Hide expired listings; expiryDate is a Unix timestamp in seconds.
-     long expires=item.path("expiryDate").asLong(0);
-     if(expires>0&&expires<Instant.now().getEpochSecond())continue;
-     // Keep listings that match the owner's experience level (untagged listings are kept).
-     List<String> tags=new ArrayList<>();
-     for(JsonNode tag:item.path("seniority"))tags.add(tag.asText(""));
-     if(!levelMatches(level,tags))continue;
-     // Preserve existing saved/application-linked records when refreshing.
-     JobListing job=jobs.findBySourceAndExternalId("HIMALAYAS",external).orElseGet(JobListing::new);
-     job.source="HIMALAYAS";
-     job.externalId=external;
-     job.title=title;
-     job.company=company;
-     job.url=url;
-     JsonNode countries=item.path("locationRestrictions");
-     String location="Remote";
-     if(countries.isArray()&&countries.size()>0) {
-      List<String> places=new ArrayList<>();
-      for(JsonNode place:countries) {
-       String name=place.isTextual()?place.asText(""):place.path("name").asText("");
-       if(!name.isBlank()&&places.size()<5)places.add(name);
-      }
-      if(!places.isEmpty())location="Remote / "+String.join(", ",places);
-     }
-     job.location=DiscoveryService.trim(location,200);
-     String description=item.path("description").asText(item.path("excerpt").asText(""));
-     job.description=DiscoveryService.trim(description.replaceAll("<[^>]*>"," ").replaceAll("\\s+"," "),20000);
-     job.updatedAt=Instant.now();
-     jobs.save(job);imported++;
-    }
+    imported+=importItems(results,level,seen,MAX_IMPORT_PER_RUN-imported);
    }
    state.lastSuccess=Instant.now();state.lastImported=imported;state.lastQuery=searchKey;
   }catch(InterruptedException e){Thread.currentThread().interrupt();error="Discovery interrupted";}
@@ -122,6 +88,52 @@ public class AutomaticDiscoveryService {
   states.save(state);
   return new DiscoverResult(received,imported,"Himalayas",state.lastSuccess,error,false,
     error==null?"Imported "+imported+" listings.":null);
+ }
+ static final int MAX_IMPORT_PER_RUN=120;
+ /**
+  * Saves feed items that pass the filters and were not already handled in this run (tracked in {@code seen}).
+  * Returns how many distinct listings were saved, never more than {@code budget}.
+  */
+ int importItems(JsonNode results,String level,Set<String> seen,int budget){
+  int saved=0;
+  for(JsonNode item:results) {
+   if(saved>=budget)break;
+   String external=DiscoveryService.trim(item.path("guid").asText(""),200);
+   String title=DiscoveryService.trim(TextCleaner.inline(item.path("title").asText("")),250);
+   String company=DiscoveryService.trim(TextCleaner.inline(item.path("companyName").asText("")),180);
+   String url=item.path("applicationLink").asText("");
+   if(external.isBlank()||title.isBlank()||company.isBlank()||!safeUrl(url))continue;
+   // Hide expired listings; expiryDate is a Unix timestamp in seconds.
+   long expires=item.path("expiryDate").asLong(0);
+   if(expires>0&&expires<Instant.now().getEpochSecond())continue;
+   // Keep listings that match the owner's experience level (untagged listings are kept).
+   List<String> tags=new ArrayList<>();
+   for(JsonNode tag:item.path("seniority"))tags.add(tag.asText(""));
+   if(!levelMatches(level,tags))continue;
+   if(!seen.add(external))continue;
+   // Preserve existing saved/application-linked records when refreshing.
+   JobListing job=jobs.findBySourceAndExternalId("HIMALAYAS",external).orElseGet(JobListing::new);
+   job.source="HIMALAYAS";
+   job.externalId=external;
+   job.title=title;
+   job.company=company;
+   job.url=url;
+   JsonNode countries=item.path("locationRestrictions");
+   String location="Remote";
+   if(countries.isArray()&&countries.size()>0) {
+    List<String> places=new ArrayList<>();
+    for(JsonNode place:countries) {
+     String name=place.isTextual()?place.asText(""):place.path("name").asText("");
+     if(!name.isBlank()&&places.size()<5)places.add(name);
+    }
+    if(!places.isEmpty())location="Remote / "+String.join(", ",places);
+   }
+   job.location=DiscoveryService.trim(location,200);
+   job.description=DiscoveryService.trim(TextCleaner.html(item.path("description").asText(item.path("excerpt").asText(""))),20000);
+   job.updatedAt=Instant.now();
+   jobs.save(job);saved++;
+  }
+  return saved;
  }
  /** Up to three target roles from the profile; empty when the owner has not set any. */
  static List<String> keywords(String roles){
