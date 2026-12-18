@@ -25,8 +25,10 @@ export default function GoogleSignIn({ onCredential, busy }: Props) {
         client_id: clientId, auto_select: false,
         callback: response => {
           if (!response.credential) { setError('Google did not return a credential.'); return }
-          void onCredential(response.credential).catch(err => {
-            setError(err instanceof Error ? err.message : 'Unable to sign in.')
+          setError('')
+          void onCredential(response.credential).catch(() => {
+            // The parent login form displays backend authentication failures.
+            // Avoid showing the same error twice.
           })
         },
       })
