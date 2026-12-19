@@ -120,7 +120,7 @@ public class WorkspaceController {
   return t.substring(0,cut>120?cut:200)+"\u2026";
  }
  public record ApplicationInput(@NotBlank String status,@Size(max=3000) String notes,@Size(max=1800) String evidence){}
- private static final Set<String> STATES=Set.of("DRAFT","READY_FOR_REVIEW","APPROVED","OPENED_EXTERNALLY","SUBMITTED_SELF_REPORTED","INTERVIEW","REJECTED","WITHDRAWN");
+ private static final Set<String> STATES=Set.of("DRAFT","READY_FOR_REVIEW","APPROVED","OPENED_EXTERNALLY","SUBMITTED_SELF_REPORTED","INTERVIEW","REJECTED","WITHDRAWN","SKIPPED");
  @GetMapping("/applications") public List<ApplicationRecord> listApplications(){return apps.findAllByOrderByUpdatedAtDesc();}
  @PostMapping("/applications/jobs/{id}") public ApplicationRecord createApplication(@PathVariable Long id){
   if(!jobs.existsById(id))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Job not found");
