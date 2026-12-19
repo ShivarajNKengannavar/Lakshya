@@ -3,6 +3,12 @@ import type { ReactNode, ErrorInfo } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 
+// Google sign-in only accepts registered origins, and Google does not allow raw IP addresses.
+// Opening the dev server as 127.0.0.1 would fail with origin_mismatch, so use localhost instead.
+if (import.meta.env.VITE_GOOGLE_CLIENT_ID && location.hostname === '127.0.0.1') {
+  location.replace(location.href.replace('//127.0.0.1', '//localhost'))
+}
+
 type BoundaryProps = { children: ReactNode }
 type BoundaryState = { error: string | null }
 
