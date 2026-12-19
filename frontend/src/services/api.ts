@@ -25,6 +25,14 @@ export type AIHealth = { connected: boolean; model: string; local: boolean }
 export type Assessment = { jobTitle: string; company: string; model: string; result: string; aiGenerated: boolean }
 export type SyncReport = { sourceId: number; received: number; saved: number; error: string | null }
 export type SystemHealth = { backend: string; database: string }
+/** Autopilot approval item: an auto-shortlisted (or approved) application with its job. */
+export type Approval = {
+  id: number; status: 'READY_FOR_REVIEW' | 'APPROVED'; origin: 'AUTO' | 'MANUAL'; matchReasons: string
+  createdAt: string; updatedAt: string; job: Job | null
+}
+export type AppNotification = { id: number; type: string; title: string; body: string | null; link: string | null; createdAt: string; readAt: string | null }
+export type NotificationFeed = { items: AppNotification[]; unread: number }
+export type ScanResult = { checked: number; shortlisted: number; message: string }
 
 const KEY = 'jobpilot-access-key'
 export function getAccessKey(): string {

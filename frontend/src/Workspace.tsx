@@ -2,17 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
-  Activity, ArrowRight, ArrowUpRight, Bell, Bookmark, BookmarkCheck, BriefcaseBusiness,
+  Activity, ArrowRight, ArrowUpRight, Bookmark, BookmarkCheck, BriefcaseBusiness,
   Check, CheckCircle2, ChevronDown, CircleHelp, ClipboardCheck, Compass,
   FileText, GitBranch, LayoutDashboard, Menu, Moon, Plus, Radar,
-  RefreshCw, Search, Settings2, ShieldCheck, Sparkles, Sun, Trash2, Upload, X, Zap,
+  Inbox, RefreshCw, Search, Settings2, ShieldCheck, Sparkles, Sun, Trash2, Upload, X, Zap,
 } from 'lucide-react'
 import { api, json, put, getAccessKey, setAccessKey, AuthError } from './services/api'
-import type { Candidate, Source, Job, JobDetail, Application, Stats, AIHealth, Assessment, SyncReport, SystemHealth } from './services/api'
+import type { Candidate, Source, Job, JobDetail, Application, Stats, AIHealth, Assessment, SyncReport, SystemHealth, Approval, NotificationFeed, ScanResult } from './services/api'
+import ApprovalsPage from './components/ApprovalsPage'
+import NotificationBell from './components/NotificationBell'
 import './workspace.css'
 import AuthScreen from './components/AuthScreen'
 
-type Page = 'Overview' | 'Discover' | 'Saved jobs' | 'Applications' | 'AI Pilot' | 'Profile' | 'Settings'
+type Page = 'Overview' | 'Discover' | 'Saved jobs' | 'Approvals' | 'Applications' | 'AI Pilot' | 'Profile' | 'Settings'
 type Theme = 'dark' | 'light'
 type Notification = { kind: 'ok' | 'error'; text: string }
 type IconComponent = typeof LayoutDashboard
@@ -21,6 +23,7 @@ const navigation: { label: Page; icon: IconComponent; caption: string }[] = [
   { label: 'Overview', icon: LayoutDashboard, caption: 'Command centre' },
   { label: 'Discover', icon: Compass, caption: 'Find real openings' },
   { label: 'Saved jobs', icon: Bookmark, caption: 'Your shortlist' },
+  { label: 'Approvals', icon: Inbox, caption: 'Matches waiting for your OK' },
   { label: 'Applications', icon: ClipboardCheck, caption: 'Track each move' },
   { label: 'AI Pilot', icon: Sparkles, caption: 'Resume intelligence' },
   { label: 'Profile', icon: FileText, caption: 'Your verified details' },
@@ -35,7 +38,7 @@ const EXPERIENCE_LEVELS: { value: Candidate['experienceLevel']; label: string }[
 const STATUS_LABELS: Record<string, string> = {
   DRAFT: 'Draft', READY_FOR_REVIEW: 'Ready for review', APPROVED: 'Approved',
   OPENED_EXTERNALLY: 'Opened application', SUBMITTED_SELF_REPORTED: 'Submitted (self-reported)',
-  INTERVIEW: 'Interview', REJECTED: 'Rejected', WITHDRAWN: 'Withdrawn',
+  INTERVIEW: 'Interview', REJECTED: 'Rejected', WITHDRAWN: 'Withdrawn', SKIPPED: 'Skipped',
 }
 const statusValues = Object.keys(STATUS_LABELS)
 function initialTheme(): Theme {
@@ -73,6 +76,8 @@ function Workspace() {
   const [sources, setSources] = useState<Source[]>([])
   const [jobs, setJobs] = useState<Job[]>([])
   const [applications, setApplications] = useState<Application[]>([])
+  const [approvals, setApprovals] = useState<Approval[]>([])
+  const [feed, setFeed] = useState<NotificationFeed | null>(null)
   const [stats, setStats] = useState<Stats>(emptyStats)
   const [ai, setAi] = useState<AIHealth | null>(null)
   const [autoStatus, setAutoStatus] = useState<{lastSuccess:string|null;lastImported:number;lastError:string|null;provider:string}|null>(null)
@@ -108,8 +113,9 @@ function Workspace() {
       api<Job[]>('/jobs'), api<Application[]>('/applications'),
       api<Stats>('/stats'), api<AIHealth>('/ai/health'), api<SystemHealth>('/system/status'),
       api<{lastSuccess:string|null;lastImported:number;lastError:string|null;provider:string}>('/auto-discovery/status'),
+      api<Approval[]>('/approvals'), api<NotificationFeed>('/notifications'),
     ])
-    const [p, s, j, a, n, h, sys, auto] = outcomes
+    const [p, s, j, a, n, h, sys, auto, ap, nf] = outcomes
     if (p.status === 'rejected' && p.reason instanceof AuthError) {
       setAccessKey('');setAccess('');setAccessError('The saved access key is invalid. Sign in again.');setLoading(false);return
     }
@@ -120,6 +126,8 @@ function Workspace() {
     if (n.status === 'fulfilled') setStats(n.value)
     if (h.status === 'fulfilled') setAi(h.value)
     if (auto.status === 'fulfilled') setAutoStatus(auto.value)
+    if (ap.status === 'fulfilled') setApprovals(ap.value)
+    if (nf.status === 'fulfilled') setFeed(nf.value)
     if (sys.status === 'fulfilled') setSystem(sys.value)
     else setSystem(null)
     setLoading(false)
@@ -204,6 +212,31 @@ function Workspace() {
     finally { setBusy(null) }
   }
 
+  // ---------- Autopilot approvals ----------
+  const waitingCount = approvals.filter(item => item.status === 'READY_FOR_REVIEW').length
+  const profileReady = Boolean(profile.roles?.trim() && profile.skills?.trim())
+  const approveItem = (item: Approval) => void run('approve-' + item.id, () => api<Approval>('/approvals/' + item.id + '/approve', { method: 'POST' }),
+    'Approved. It is waiting under "Ready to apply" whenever you are.')
+  const skipItem = (item: Approval) => void run('skip-' + item.id, () => api<Approval>('/approvals/' + item.id + '/skip', { method: 'POST' }),
+    'Skipped. JobPilot will not suggest this job again.')
+  const applyItem = (item: Approval) => {
+    if (!item.job) return
+    openListing(item.job) // open synchronously so the browser does not block the new tab
+    void run('apply-' + item.id, () => api<Approval>('/approvals/' + item.id + '/opened', { method: 'POST' }),
+      'Application opened. Mark it submitted in Applications once you have sent it.')
+  }
+  const scanMatches = (rescan: boolean) => void run(rescan ? 'rescan' : 'scan',
+    () => api<ScanResult>('/approvals/scan' + (rescan ? '?rescan=true' : ''), { method: 'POST' }), result => result.message)
+  const markNotificationsRead = () => {
+    void api<void>('/notifications/read-all', { method: 'POST' })
+      .then(() => setFeed(current => current ? { unread: 0, items: current.items.map(n => n.readAt ? n : { ...n, readAt: new Date().toISOString() }) } : current))
+      .catch(() => { /* the badge simply stays until the next refresh */ })
+  }
+  const openFromNotification = (link: string) => {
+    const target = navigation.find(item => item.label === link)
+    if (target) navigate(target.label)
+  }
+
   const openListing = (job: Job) => {
     if (!validExternalJobUrl(job.url)) {
       setNotice({ kind: 'error', text: 'The application URL was not recognized as a supported provider URL.' })
@@ -256,6 +289,7 @@ function Workspace() {
             <button type="button" key={label} className={'jp-nav-item ' + (page === label ? 'active' : '')} onClick={() => navigate(label)} aria-current={page === label ? 'page' : undefined}>
               {page === label && <motion.span layoutId="jp-active" className="jp-nav-back" transition={{ type: 'spring', stiffness: 340, damping: 34 }} />}
               <Icon size={19} /> <span>{label}</span>
+              {label === 'Approvals' && waitingCount > 0 && <span className="jp-nav-badge" aria-label={waitingCount + ' waiting'}>{waitingCount}</span>}
               {page === label && <span className="jp-active-dot" />}
             </button>
           ))}
@@ -287,8 +321,8 @@ function Workspace() {
             <button type="button" className="jp-search-trigger" onClick={() => setSearchOpen(true)}><Search size={17}/> <span>Jump to page</span><kbd>Ctrl K</kbd></button>
             <button type="button" className="jp-icon" title="Refresh workspace" aria-label="Refresh workspace" onClick={() => void refresh()}><RefreshCw size={18}/></button>
             <button type="button" className="jp-icon" title="Switch theme" aria-label="Switch theme" onClick={() => setTheme(old => old === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={20}/> : <Moon size={20}/>}</button>
-            <button type="button" className="jp-icon" title="Lock private workspace" aria-label="Lock private workspace" onClick={() => {setAccessKey('');setAccess('');setProfile(emptyProfile);setJobs([]);setApplications([])}}><ShieldCheck size={19}/></button>
-            <button type="button" className="jp-icon" title="Notifications" aria-label="Notifications" onClick={() => setNotice({ kind: 'ok', text: 'No notifications yet. You will only see confirmed events here.' })}><Bell size={19}/></button>
+            <button type="button" className="jp-icon" title="Lock private workspace" aria-label="Lock private workspace" onClick={() => {setAccessKey('');setAccess('');setProfile(emptyProfile);setJobs([]);setApplications([]);setApprovals([]);setFeed(null)}}><ShieldCheck size={19}/></button>
+            <NotificationBell feed={feed} onMarkRead={markNotificationsRead} onSelect={openFromNotification}/>
           </div>
         </header>
         <main className="jp-main">
@@ -338,8 +372,13 @@ function Workspace() {
                 {filteredJobs.length===0 && !searching ? <EmptyState icon={Compass} title={query?'No matches found.':'Your opportunity radar is clear.'} subtitle={query?'Try a different keyword.':'Choose Find jobs automatically. JobPilot searches public remote listings using your preferred roles.'} action="Set job preferences" onAction={()=>navigate('Profile')}/> :
                   <div className="jp-jobs">{filteredJobs.map(job=><JobCard key={job.id} job={job} busy={busy} tracked={hasJob(job.id)} onView={()=>{setSelectedJob(job);setAssessment(null)}} onBookmark={()=>void run('save-'+job.id,()=>api<Job>('/jobs/'+job.id+'/saved',put({saved:!job.saved})),job.saved?'Removed from saved jobs.':'Saved to shortlist.')}/>)}</div>}
               </>}
+              {page === 'Approvals' && <>
+                <PageHeading index="004" eyebrow="AUTOPILOT / APPROVALS" title="Approve your next move." subtitle="JobPilot shortlists new openings that match your profile. Nothing is sent until you approve it and submit the application yourself."/>
+                <ApprovalsPage items={approvals} busy={busy} profileReady={profileReady} onApprove={approveItem} onSkip={skipItem} onApply={applyItem}
+                  onScan={scanMatches} onView={job=>{setSelectedJob(job);setAssessment(null)}} onProfile={()=>navigate('Profile')}/>
+              </>}
               {page === 'Applications' && <>
-                <PageHeading index="004" eyebrow="THE PIPELINE" title="Track every move." subtitle="Your application records are persistent. A submission is only self-reported after you add evidence."/>
+                <PageHeading index="005" eyebrow="THE PIPELINE" title="Track every move." subtitle="Your application records are persistent. A submission is only self-reported after you add evidence."/>
                 <div className="jp-application-summary"><span className="featured"><strong>{applications.length}</strong> tracked records</span><span><strong>{stats.approvals}</strong> ready for review</span><span><strong>{stats.interviews}</strong> interviews</span></div>
                 {applications.length===0 ? <EmptyState icon={ClipboardCheck} title="No applications recorded yet." subtitle="Open a real listing, create a draft and track the process. JobPilot does not secretly send applications." action="Discover jobs" onAction={()=>navigate('Discover')}/> :
                 <div className="jp-application-list">
@@ -352,7 +391,7 @@ function Workspace() {
                 </div>}
               </>}
               {page === 'AI Pilot' && <>
-                <PageHeading index="005" eyebrow="INTELLIGENCE, NOT INVENTION" title="Think before you apply." subtitle="Model reasoning grounded in your profile and the job description."/>
+                <PageHeading index="006" eyebrow="INTELLIGENCE, NOT INVENTION" title="Think before you apply." subtitle="Model reasoning grounded in your profile and the job description."/>
                 <div className="jp-ai-banner"><Sparkles size={35}/><div><strong>{ai?.model || 'Ollama model'}</strong><p>{aiHint(ai)} JobPilot never fabricates your experience or guarantees an ATS score.</p></div><span className={'jp-status '+(ai?.connected?'jp-green':'')}>{ai?.connected?'Model available':'Model unavailable'}</span></div>
                 <div className="jp-ai-grid">
                   <div className="jp-panel"><div className="jp-eyebrow">HOW TO USE</div><h3>Grounded job assessments</h3><p>Pick an imported job, open its details and choose "Analyze with AI". JobPilot compares the role with your actual skills and resume text, identifying evidence gaps rather than inventing percentages.</p><button type="button" className="jp-cta" onClick={()=>navigate('Discover')}>Explore jobs <ArrowUpRight size={16}/></button></div>
@@ -360,7 +399,7 @@ function Workspace() {
                 </div>
               </>}
               {page === 'Profile' && <>
-                <PageHeading index="006" eyebrow="YOUR REAL EXPERIENCE" title="Your story, in detail." subtitle="These local details help AI match jobs accurately. Never include credentials or secrets."/>
+                <PageHeading index="007" eyebrow="YOUR REAL EXPERIENCE" title="Your story, in detail." subtitle="These local details help AI match jobs accurately. Never include credentials or secrets."/>
                 <div className="jp-profile-grid">
                   <form className="jp-panel jp-form" onSubmit={e=>{e.preventDefault();void run('profile',()=>api<Candidate>('/profile',put({name:profile.name,email:profile.email,phone:profile.phone,location:profile.location,skills:profile.skills,roles:profile.roles,locations:profile.locations,summary:profile.summary,discoveryCountry:profile.discoveryCountry,experienceLevel:profile.experienceLevel})),'Profile saved.')}}>
                     <div className="jp-eyebrow">CANDIDATE PROFILE</div><h3>Make it accurate.</h3>
@@ -394,7 +433,7 @@ function Workspace() {
                 </div>
               </>}
               {page === 'Settings' && <>
-                <PageHeading index="007" eyebrow="CONTROL THE SYSTEM" title="Your workspace. Your rules." subtitle="Design preferences, job board sources and transparent system checks."/>
+                <PageHeading index="008" eyebrow="CONTROL THE SYSTEM" title="Your workspace. Your rules." subtitle="Design preferences, job board sources and transparent system checks."/>
                 <div className="jp-settings-grid">
                   <section className="jp-panel"><div className="jp-eyebrow">APPEARANCE</div><h3>The right atmosphere.</h3><p>Distinctive, contrast-conscious design. Your choice is saved in this browser.</p><div className="jp-theme-options"><button type="button" className={theme==='dark'?'selected':''} onClick={()=>setTheme('dark')}><Moon size={20}/> Ink edition {theme==='dark'&&<Check size={16}/>}</button><button type="button" className={theme==='light'?'selected':''} onClick={()=>setTheme('light')}><Sun size={20}/> Daylight edition {theme==='light'&&<Check size={16}/>}</button></div></section>
                   <section className="jp-panel jp-panel-cobalt"><div className="jp-eyebrow">SYSTEM STATUS</div><h3>Connections.</h3><HealthRow name="Spring Boot" value={system?.backend==='UP'?'Connected':'Unavailable'} good={system?.backend==='UP'}/><HealthRow name="PostgreSQL" value={system?.database==='UP'?'Connected':'Unverified'} good={system?.database==='UP'}/><HealthRow name="Ollama" value={ai?.connected?'Connected':'Unavailable'} good={!!ai?.connected}/><button type="button" className="jp-outline-action" onClick={()=>void refresh()}><RefreshCw size={16}/> Refresh health</button></section>
