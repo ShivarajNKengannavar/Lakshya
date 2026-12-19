@@ -33,9 +33,21 @@ public class ApiAccessFilter extends OncePerRequestFilter {
    res.setStatus(misconfigured?503:401);
    res.setHeader("Cache-Control","no-store");
    res.setContentType("application/json");
-   res.getWriter().write(misconfigured?"{\"detail\":\"Authentication not configured on the server\"}":"{\"detail\":\"Authentication required or expired\"}");
+   res.getWriter().write("{\"detail\":\""+detail(googleMode,misconfigured,provided)+"\"}");
    return;
   }
   res.setHeader("Cache-Control","no-store");chain.doFilter(req,res);
+ }
+ /** Google ID tokens are JWTs: three base64url segments, header starting with {"alg"... = "eyJ". */
+ private static final java.util.regex.Pattern JWT=java.util.regex.Pattern.compile("^eyJ[\\w-]+\\.[\\w-]+\\.[\\w-]+$");
+ /** Explains a rejection, including the common case of the browser and server using different sign-in modes. */
+ static String detail(boolean googleMode,boolean misconfigured,String provided){
+  boolean googleToken=JWT.matcher(provided).matches()||GoogleOwnerVerifier.ACCESS_TOKEN.matcher(provided).matches();
+  if(!googleMode&&googleToken)
+   return "This server is not set up for Google sign-in. Restart it with JOBPILOT_GOOGLE_CLIENT_ID and JOBPILOT_GOOGLE_OWNER_EMAIL (backend/start-backend.ps1 does this).";
+  if(misconfigured)return "Authentication not configured on the server";
+  if(googleMode&&!provided.isBlank()&&!googleToken)return "This server uses Google sign-in; access keys are not accepted.";
+  if(googleMode&&googleToken)return "This Google account is not allowed here, or the sign-in expired. Sign in with the owner account.";
+  return "Authentication required or expired";
  }
 }
