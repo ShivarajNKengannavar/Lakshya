@@ -9,6 +9,11 @@ public class ApplicationRecord {
  @Column(length=3000) public String notes="";
  @Column(length=1800) public String evidence="";
  public Instant updatedAt=Instant.now();
+ /** AUTO when JobPilot shortlisted it for approval, MANUAL when the owner created it. */
+ @Column(length=10) public String origin="MANUAL";
+ /** Plain-language reasons the listing matched the profile (auto-shortlisted records only). */
+ @Column(length=600) public String matchReasons="";
+ public Instant createdAt=Instant.now();
  public ApplicationRecord(){}
  public ApplicationRecord(Long id){jobId=id;}
 }

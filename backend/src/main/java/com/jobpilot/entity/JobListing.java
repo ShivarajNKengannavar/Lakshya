@@ -12,6 +12,8 @@ public class JobListing {
  @Column(nullable=false,length=1800) public String url;
  @Column(columnDefinition="text") public String description;
  public boolean saved=false;
+ /** True once the autopilot has checked this listing against the profile. */
+ public boolean evaluated=false;
  public Instant createdAt=Instant.now();
  public Instant updatedAt=Instant.now();
 }
