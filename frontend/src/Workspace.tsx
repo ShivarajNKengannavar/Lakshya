@@ -11,6 +11,7 @@ import { api, json, put, getAccessKey, setAccessKey, AuthError } from './service
 import type { Candidate, Source, Job, JobDetail, Application, Stats, AIHealth, Assessment, SyncReport, SystemHealth, Approval, NotificationFeed, ScanResult } from './services/api'
 import ApprovalsPage from './components/ApprovalsPage'
 import NotificationBell from './components/NotificationBell'
+import DevicesPanel from './components/DevicesPanel'
 import './workspace.css'
 import AuthScreen from './components/AuthScreen'
 
@@ -438,6 +439,7 @@ function Workspace() {
                   <section className="jp-panel"><div className="jp-eyebrow">APPEARANCE</div><h3>The right atmosphere.</h3><p>Distinctive, contrast-conscious design. Your choice is saved in this browser.</p><div className="jp-theme-options"><button type="button" className={theme==='dark'?'selected':''} onClick={()=>setTheme('dark')}><Moon size={20}/> Ink edition {theme==='dark'&&<Check size={16}/>}</button><button type="button" className={theme==='light'?'selected':''} onClick={()=>setTheme('light')}><Sun size={20}/> Daylight edition {theme==='light'&&<Check size={16}/>}</button></div></section>
                   <section className="jp-panel jp-panel-cobalt"><div className="jp-eyebrow">SYSTEM STATUS</div><h3>Connections.</h3><HealthRow name="Spring Boot" value={system?.backend==='UP'?'Connected':'Unavailable'} good={system?.backend==='UP'}/><HealthRow name="PostgreSQL" value={system?.database==='UP'?'Connected':'Unverified'} good={system?.database==='UP'}/><HealthRow name="Ollama" value={ai?.connected?'Connected':'Unavailable'} good={!!ai?.connected}/><button type="button" className="jp-outline-action" onClick={()=>void refresh()}><RefreshCw size={16}/> Refresh health</button></section>
                 </div>
+                <DevicesPanel/>
                 <section className="jp-panel jp-sources-panel"><div className="jp-panel-heading"><div><div className="jp-eyebrow">OFFICIAL JOB BOARDS</div><h3>Discover from your chosen companies.</h3></div><span className="jp-soft-tag">{sourceCount} CONNECTED</span></div>
                   <p>Enter a company board slug from Greenhouse or Lever. Only their published public endpoints are queried, and unsupported domains are rejected.</p>
                   <form className="jp-source-form" onSubmit={e=>{e.preventDefault();void run('add-source',async()=>{
