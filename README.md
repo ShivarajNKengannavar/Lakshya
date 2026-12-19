@@ -23,9 +23,24 @@ Java 21, PostgreSQL 17+, Node.js 24+, a local database `jobpilot_db` owned by `j
 
 ## Run locally
 
-In the *same terminal* that runs Spring Boot, set `JOBPILOT_DB_PASSWORD` to the local database password and `JOBPILOT_ACCESS_TOKEN` to a random secret of 32+ characters. You will enter that token on the unlock screen. Never commit credentials.
+Backend settings live in `backend/.env.local.ps1`. It's git-ignored, so never commit it. Create it with whichever sign-in you use:
 
-Backend (Windows PowerShell):
+```powershell
+# backend/.env.local.ps1
+$env:JOBPILOT_GOOGLE_CLIENT_ID   = "xxxx.apps.googleusercontent.com"   # Google sign-in (recommended)
+$env:JOBPILOT_GOOGLE_OWNER_EMAIL = "you@gmail.com"
+# $env:JOBPILOT_ACCESS_TOKEN     = "<random 32+ chars>"                 # or: access-key sign-in instead of Google
+# $env:JOBPILOT_EXTENSION_KEY    = "<random 32+ chars>"                 # only if you use the browser extension
+# $env:JOBPILOT_DB_PASSWORD      = "..."                                # optional; otherwise you are asked at start
+```
+
+Then start the backend with one command. It loads that file, asks for the database password if it isn't set, and says which sign-in mode is active:
+
+```powershell
+.ackend\start-backend.ps1
+```
+
+Manual alternative (Windows PowerShell), using access-key sign-in:
 
 ```powershell
 cd backend
@@ -43,7 +58,9 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5173 . Vite proxies `/api` and `/actuator` to `127.0.0.1:8080`.
+For Google sign-in, also create `frontend/.env.local` (git-ignored) containing `VITE_GOOGLE_CLIENT_ID=<the same client ID>`, and restart `npm run dev`.
+
+Open http://localhost:5173 . Vite proxies `/api` and `/actuator` to `127.0.0.1:8080`. With Google sign-in enabled, the app switches `127.0.0.1` to `localhost` automatically, because Google doesn't accept IP addresses as sign-in origins.
 
 To discover jobs, open Discover and click Find jobs automatically, or allow the scheduled backend refresh to run. No company slugs are required. Additional Greenhouse / Lever boards can optionally be configured in Settings. An invalid board may report HTTP 404. Company slugs are chosen by the user; no imaginary jobs or providers are prepopulated.
 
@@ -124,6 +141,7 @@ Required secrets/settings:
 Optional:
 - `JOBPILOT_AI_BASE_URL`: URL of a compatible, secured Ollama server; defaults to local Ollama and will not work on Render without a hosted inference service. **Do not expose an unsecured Ollama server on the public internet.**
 - `JOBPILOT_AI_MODEL`: Ollama model identifier.
+- `JOBPILOT_AI_TIMEOUT_SECONDS`: how long to wait for one AI assessment (default 180, allowed 10–900). Small local models on modest hardware can take a minute or more. Health checks always use a 5-second limit.
 - `JOBPILOT_AI_API_KEY`: sent as `Authorization: Bearer …` to the AI endpoint. Use it when the hosted Ollama sits behind an authenticating proxy. When the AI endpoint is unreachable, the UI disables "Analyze with AI" and explains which setting to fix.
 
 API requests to `/api/**` require `Authorization: Bearer <JOBPILOT_ACCESS_TOKEN>`. Missing server token fails closed with HTTP 503. Invalid token returns HTTP 401. `/actuator/health` is public for hosting health checks. The site is **single-user**; do not share the access token or give unknown users access. For future multi-user functionality, replace this with per-user accounts/OIDC and strictly tenant-isolated database queries.
@@ -153,12 +171,18 @@ A free Render web service can sleep while inactive; scheduled refresh in the Spr
 
 ## Google Sign-In (single-owner SSO)
 
-JobPilot supports **Google Identity Services** on the React website with **server-side Google ID-token verification** in Spring Boot. This replaces the manual access-key screen when Google SSO is configured. This is **not** Google Drive/Gmail permission access; only basic identity is requested.
+JobPilot uses **Google Identity Services** with **server-side verification** in Spring Boot. When Google SSO is configured, it replaces the access-key screen. It is **not** Google Drive or Gmail access: only the `openid email` scopes are requested.
 
-1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), configure the OAuth consent/branding screen and create an OAuth **Web application** client ID. Add the exact frontend origins under **Authorized JavaScript origins** (e.g. `https://your-site.pages.dev`, and `http://127.0.0.1:5173` for local testing). No OAuth redirect URI is needed for the GIS token callback flow.
+**How it works:**
+1. **Account chooser:** the sign-in screen's own "Continue with Google" button uses Google's OAuth *token client*, which opens Google's account chooser in a popup. `prompt=select_account` is always sent, so another signed-in Google account is never used by accident.
+2. **Token:** Google returns a short-lived access token, at most one hour.
+3. **Verification:** for each new token, the backend asks Google's `tokeninfo` endpoint who it belongs to. It accepts the token only if it was issued to this client ID, for a verified email equal to `JOBPILOT_GOOGLE_OWNER_EMAIL`, and it hasn't expired. A verified token is cached in memory by its SHA-256 hash until it expires, so Google is called once per sign-in.
+4. **ID tokens:** Google ID tokens (JWTs) are still accepted and verified locally (signature, issuer, audience, expiry).
+
+1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), configure the OAuth consent/branding screen and create an OAuth **Web application** client ID. Add the exact frontend origins under **Authorized JavaScript origins**: your deployed site, e.g. `https://your-site.pages.dev`, plus `http://localhost` and `http://localhost:5173` for local testing. Google rejects IP addresses such as `127.0.0.1` here. No redirect URI or client secret is needed. While the consent screen is in *Testing* mode, add the owner's Gmail under **Test users**. An `Error 400: origin_mismatch` page from Google means the page's origin is missing from this list. Changes can take 5–10 minutes to apply.
 2. On **Cloudflare Pages build settings** set `VITE_GOOGLE_CLIENT_ID` to the **public** Web client ID (ending `.apps.googleusercontent.com`). Keep `VITE_API_BASE_URL` as the Render API HTTPS origin.
 3. On **Render** set `JOBPILOT_GOOGLE_CLIENT_ID` to **the same client ID** and `JOBPILOT_GOOGLE_OWNER_EMAIL` to the exact Google account email allowed to enter. Its email-verified claim must be true. The API also validates Google's signature, issuer, expiration and audience. Never substitute a frontend-provided email for verification.
-4. Once both sides are configured and deployed, sign in using the **Sign in with Google** button. Google credentials are short-lived and kept in browser session storage, cleared on lock or authentication expiry. Sign-in must be repeated when tokens expire. This is a **private single-owner application**, NOT multi-user identity with row-level data access.
+4. Once both sides are configured and deployed, sign in with **Continue with Google**. Google credentials are short-lived and kept in browser session storage, cleared on lock or authentication expiry. Sign-in must be repeated when tokens expire. This is a **private single-owner application**, NOT multi-user identity with row-level data access.
 
 **Security warning:** Google mode is enabled on the backend whenever `JOBPILOT_GOOGLE_CLIENT_ID` is nonempty and only grants access to the configured owner email. Configure `JOBPILOT_GOOGLE_OWNER_EMAIL` alongside it or all API requests fail closed. A manual legacy access-key login remains available for local development when Google SSO is not configured; the cloud frontend should use Google SSO. Do **not** put a Google OAuth client secret in the frontend. The Web client ID is public, but owner email and all service keys belong in backend settings.
 
