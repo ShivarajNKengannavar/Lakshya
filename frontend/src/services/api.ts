@@ -29,7 +29,10 @@ export type SystemHealth = { backend: string; database: string }
 export type Approval = {
   id: number; status: 'READY_FOR_REVIEW' | 'APPROVED'; origin: 'AUTO' | 'MANUAL'; matchReasons: string
   createdAt: string; updatedAt: string; job: Job | null
+  /** Auto-apply progress: null (queued), FILLING, REVIEW, NEEDS_YOU, FAILED, SUBMITTED */
+  applyState: string | null; applyNote: string | null; applyAttempts: number; autoApplySupported: boolean
 }
+export type AutoApplyMode = 'OFF' | 'PRACTICE' | 'AUTO_SUBMIT'
 export type AppNotification = { id: number; type: string; title: string; body: string | null; link: string | null; createdAt: string; readAt: string | null }
 export type NotificationFeed = { items: AppNotification[]; unread: number }
 export type ScanResult = { checked: number; shortlisted: number; message: string }

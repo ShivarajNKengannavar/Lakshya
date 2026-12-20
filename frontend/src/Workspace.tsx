@@ -8,7 +8,7 @@ import {
   Inbox, RefreshCw, Search, Settings2, ShieldCheck, Sparkles, Sun, Trash2, Upload, X, Zap,
 } from 'lucide-react'
 import { api, json, put, getAccessKey, setAccessKey, AuthError } from './services/api'
-import type { Candidate, Source, Job, JobDetail, Application, Stats, AIHealth, Assessment, SyncReport, SystemHealth, Approval, NotificationFeed, ScanResult } from './services/api'
+import type { Candidate, Source, Job, JobDetail, Application, Stats, AIHealth, Assessment, SyncReport, SystemHealth, Approval, NotificationFeed, ScanResult, AutoApplyMode } from './services/api'
 import ApprovalsPage from './components/ApprovalsPage'
 import NotificationBell from './components/NotificationBell'
 import DevicesPanel from './components/DevicesPanel'
@@ -40,7 +40,7 @@ const EXPERIENCE_LEVELS: { value: Candidate['experienceLevel']; label: string }[
 const STATUS_LABELS: Record<string, string> = {
   DRAFT: 'Draft', READY_FOR_REVIEW: 'Ready for review', APPROVED: 'Approved',
   OPENED_EXTERNALLY: 'Opened application', SUBMITTED_SELF_REPORTED: 'Submitted (self-reported)',
-  INTERVIEW: 'Interview', REJECTED: 'Rejected', WITHDRAWN: 'Withdrawn', SKIPPED: 'Skipped',
+  INTERVIEW: 'Interview', REJECTED: 'Rejected', WITHDRAWN: 'Withdrawn', SKIPPED: 'Skipped', SUBMITTED_AUTO: 'Submitted automatically',
 }
 const statusValues = Object.keys(STATUS_LABELS)
 function initialTheme(): Theme {
@@ -80,6 +80,7 @@ function Workspace() {
   const [applications, setApplications] = useState<Application[]>([])
   const [approvals, setApprovals] = useState<Approval[]>([])
   const [feed, setFeed] = useState<NotificationFeed | null>(null)
+  const [autoMode, setAutoMode] = useState<AutoApplyMode | null>(null)
   const [stats, setStats] = useState<Stats>(emptyStats)
   const [ai, setAi] = useState<AIHealth | null>(null)
   const [autoStatus, setAutoStatus] = useState<{lastSuccess:string|null;lastImported:number;lastError:string|null;provider:string}|null>(null)
@@ -115,9 +116,9 @@ function Workspace() {
       api<Job[]>('/jobs'), api<Application[]>('/applications'),
       api<Stats>('/stats'), api<AIHealth>('/ai/health'), api<SystemHealth>('/system/status'),
       api<{lastSuccess:string|null;lastImported:number;lastError:string|null;provider:string}>('/auto-discovery/status'),
-      api<Approval[]>('/approvals'), api<NotificationFeed>('/notifications'),
+      api<Approval[]>('/approvals'), api<NotificationFeed>('/notifications'), api<{ mode: AutoApplyMode }>('/autoapply/mode'),
     ])
-    const [p, s, j, a, n, h, sys, auto, ap, nf] = outcomes
+    const [p, s, j, a, n, h, sys, auto, ap, nf, am] = outcomes
     if (p.status === 'rejected' && p.reason instanceof AuthError) {
       setAccessKey('');setAccess('');setAccessError('The saved access key is invalid. Sign in again.');setLoading(false);return
     }
@@ -130,6 +131,7 @@ function Workspace() {
     if (auto.status === 'fulfilled') setAutoStatus(auto.value)
     if (ap.status === 'fulfilled') setApprovals(ap.value)
     if (nf.status === 'fulfilled') setFeed(nf.value)
+    if (am.status === 'fulfilled') setAutoMode(am.value.mode)
     if (sys.status === 'fulfilled') setSystem(sys.value)
     else setSystem(null)
     setLoading(false)
@@ -229,6 +231,9 @@ function Workspace() {
   }
   const scanMatches = (rescan: boolean) => void run(rescan ? 'rescan' : 'scan',
     () => api<ScanResult>('/approvals/scan' + (rescan ? '?rescan=true' : ''), { method: 'POST' }), result => result.message)
+  const changeAutoMode = (mode: AutoApplyMode) => void run('mode', () => api<{ mode: AutoApplyMode }>('/autoapply/mode', put({ mode })),
+    mode === 'OFF' ? 'Auto-apply is off.' : mode === 'PRACTICE' ? 'Practice mode: forms are filled, never submitted.' : 'Auto-submit is on for approved jobs.')
+  const retryAutoApply = (item: Approval) => void run('retry-' + item.id, () => api('/autoapply/' + item.id + '/retry', { method: 'POST' }), 'Queued again for auto-apply.')
   const markNotificationsRead = () => {
     void api<void>('/notifications/read-all', { method: 'POST' })
       .then(() => setFeed(current => current ? { unread: 0, items: current.items.map(n => n.readAt ? n : { ...n, readAt: new Date().toISOString() }) } : current))
@@ -377,7 +382,8 @@ function Workspace() {
               {page === 'Approvals' && <>
                 <PageHeading index="004" eyebrow="AUTOPILOT / APPROVALS" title="Approve your next move." subtitle="JobPilot shortlists new openings that match your profile. Nothing is sent until you approve it and submit the application yourself."/>
                 <ApprovalsPage items={approvals} busy={busy} profileReady={profileReady} onApprove={approveItem} onSkip={skipItem} onApply={applyItem}
-                  onScan={scanMatches} onView={job=>{setSelectedJob(job);setAssessment(null)}} onProfile={()=>navigate('Profile')}/>
+                  onScan={scanMatches} onView={job=>{setSelectedJob(job);setAssessment(null)}} onProfile={()=>navigate('Profile')}
+                  mode={autoMode} onMode={changeAutoMode} onRetry={retryAutoApply}/>
               </>}
               {page === 'Applications' && <>
                 <PageHeading index="005" eyebrow="THE PIPELINE" title="Track every move." subtitle="Your application records are persistent. A submission is only self-reported after you add evidence."/>
@@ -419,7 +425,7 @@ function Workspace() {
                     <label className="jp-field"><span>Professional summary</span><textarea rows={4} maxLength={3000} value={profile.summary} onChange={e=>changeProfile('summary',e.target.value)} placeholder="Describe work you've actually done, projects, and career direction..."/></label>
                     <button type="submit" className="jp-cta" disabled={busy!==null}>{busy==='profile'?'Saving...':'Save profile'} <Check size={17}/></button>
                   </form>
-                  <section className="jp-panel jp-panel-cobalt jp-resume-card"><div className="jp-eyebrow">YOUR RESUME</div><h3>Bring the real evidence.</h3><p>Upload a text-based PDF. Only extracted resume text and filename are stored in your local PostgreSQL database, not the binary PDF.</p>
+                  <section className="jp-panel jp-panel-cobalt jp-resume-card"><div className="jp-eyebrow">YOUR RESUME</div><h3>Bring the real evidence.</h3><p>Upload a text-based PDF. The PDF and its text are stored only in your own JobPilot database, so auto-apply can attach it to jobs you approve. Upload it again if you added it before this change.</p>
                     <input ref={fileRef} type="file" accept="application/pdf,.pdf" hidden onChange={e=>{
                       const file=e.target.files?.[0];if(!file)return;
                       if(file.size>10_000_000){setNotice({kind:'error',text:'PDF must be smaller than 10 MB'});return}

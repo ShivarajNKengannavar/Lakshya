@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowUpRight, Check, Inbox, RefreshCw, ScanSearch, Sparkles, UserRound, X } from 'lucide-react'
-import type { Approval, Job } from '../services/api'
+import type { Approval, AutoApplyMode, Job } from '../services/api'
 import { timeAgo } from './time'
 import './autopilot.css'
 
@@ -14,6 +14,28 @@ type Props = {
   onScan: (rescan: boolean) => void
   onView: (job: Job) => void
   onProfile: () => void
+  mode: AutoApplyMode | null
+  onMode: (mode: AutoApplyMode) => void
+  onRetry: (item: Approval) => void
+}
+
+const MODES: { value: AutoApplyMode; label: string; hint: string }[] = [
+  { value: 'OFF', label: 'Off', hint: 'Approved jobs wait for you to apply yourself.' },
+  { value: 'PRACTICE', label: 'Practice', hint: 'The extension fills each approved form and stops. You check it and press Submit.' },
+  { value: 'AUTO_SUBMIT', label: 'Auto-submit', hint: 'The extension submits when nothing needs you, and saves the confirmation.' },
+]
+/** Where an approved application stands, in plain words. */
+function applyStatus(item: Approval, mode: AutoApplyMode | null): { tone: string; text: string } {
+  if (!item.autoApplySupported) return { tone: 'muted', text: 'Apply yourself: this site is not supported by auto-apply' }
+  switch (item.applyState) {
+    case 'FILLING': return { tone: 'busy', text: 'Filling the application now…' }
+    case 'REVIEW': return { tone: 'lime', text: 'Filled. Check the open tab and press Submit' }
+    case 'NEEDS_YOU': return { tone: 'warn', text: item.applyNote || 'Needs you' }
+    case 'FAILED': return item.applyAttempts >= 3
+      ? { tone: 'warn', text: (item.applyNote || 'Auto-apply could not finish') + ' Apply yourself.' }
+      : { tone: 'muted', text: 'Will retry (' + item.applyAttempts + '/3): ' + (item.applyNote || '') }
+    default: return mode === 'OFF' || !mode ? { tone: 'muted', text: 'Auto-apply is off' } : { tone: 'blue', text: 'Queued for auto-apply on your computer' }
+  }
 }
 
 /** "Role: X · Skills: a, b · Level: entry" -> structured chips. */
@@ -29,7 +51,7 @@ function parseReasons(reasons: string) {
   }
 }
 
-export default function ApprovalsPage({ items, busy, profileReady, onApprove, onSkip, onApply, onScan, onView, onProfile }: Props) {
+export default function ApprovalsPage({ items, busy, profileReady, onApprove, onSkip, onApply, onScan, onView, onProfile, mode, onMode, onRetry }: Props) {
   const reduced = useReducedMotion()
   const waiting = items.filter(i => i.status === 'READY_FOR_REVIEW')
   const approved = items.filter(i => i.status === 'APPROVED')
@@ -45,6 +67,15 @@ export default function ApprovalsPage({ items, busy, profileReady, onApprove, on
         <RefreshCw size={16} className={busy === 'rescan' ? 'jp-spin' : ''} /> Re-check with my profile
       </button>
       <span className="jp-ap-pill"><Sparkles size={14} /> Checks new jobs every 5 minutes · up to 10 a day</span>
+    </div>
+
+    <div className="jp-ap-mode" role="radiogroup" aria-label="Auto-apply mode">
+      <span className="jp-ap-mode-label">Auto-apply</span>
+      <div className="jp-ap-mode-options">
+        {MODES.map(m => <button key={m.value} type="button" role="radio" aria-checked={mode === m.value}
+          className={mode === m.value ? 'on ' + m.value.toLowerCase() : ''} disabled={busy !== null || !mode} onClick={() => onMode(m.value)}>{m.label}</button>)}
+      </div>
+      <span className="jp-ap-mode-hint">{MODES.find(m => m.value === mode)?.hint || 'Loading…'} Works on Greenhouse and Lever pages through the JobPilot extension on your computer.</span>
     </div>
 
     {!profileReady && <div className="jp-ap-setup">
@@ -112,8 +143,10 @@ export default function ApprovalsPage({ items, busy, profileReady, onApprove, on
             initial={reduced ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <span className="jp-company-monogram">{(item.job?.company || '?').slice(0, 1).toUpperCase()}</span>
             <div><strong>{item.job?.title || 'Listing no longer available'}</strong><small>{item.job?.company || 'Unknown company'} · approved {timeAgo(item.updatedAt)}</small></div>
-            <span className="jp-ap-hint">Opens the official application. You review and submit it.</span>
-            <button type="button" className="jp-cta" disabled={busy !== null || !item.job} onClick={() => onApply(item)}>Apply now <ArrowUpRight size={16} /></button>
+            <span className={'jp-ap-state ' + applyStatus(item, mode).tone}>{applyStatus(item, mode).text}</span>
+            {['NEEDS_YOU', 'FAILED', 'REVIEW'].includes(item.applyState || '') &&
+              <button type="button" className="jp-outline-action" disabled={busy !== null} onClick={() => onRetry(item)}><RefreshCw size={14} /> Try again</button>}
+            <button type="button" className="jp-cta" disabled={busy !== null || !item.job} onClick={() => onApply(item)}>Apply myself <ArrowUpRight size={16} /></button>
           </motion.div>)}
         </AnimatePresence>
       </div>
