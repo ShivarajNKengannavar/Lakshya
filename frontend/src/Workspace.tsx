@@ -12,6 +12,7 @@ import type { Candidate, Source, Job, JobDetail, Application, Stats, AIHealth, A
 import ApprovalsPage from './components/ApprovalsPage'
 import NotificationBell from './components/NotificationBell'
 import DevicesPanel from './components/DevicesPanel'
+import AnswerBank from './components/AnswerBank'
 import './workspace.css'
 import AuthScreen from './components/AuthScreen'
 
@@ -432,6 +433,7 @@ function Workspace() {
                     <div className="jp-privacy-note"><ShieldCheck size={17}/> Only the signed-in owner can read this workspace. Resume text is stored in your PostgreSQL database; never include passwords or secrets.</div>
                   </section>
                 </div>
+                <AnswerBank/>
               </>}
               {page === 'Settings' && <>
                 <PageHeading index="008" eyebrow="CONTROL THE SYSTEM" title="Your workspace. Your rules." subtitle="Design preferences, job board sources and transparent system checks."/>
