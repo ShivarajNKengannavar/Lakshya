@@ -1,15 +1,20 @@
 {
   "manifest_version": 3,
   "name": "JobPilot AI — Assisted Apply",
-  "version": "0.2.0",
-  "description": "User-triggered application form fill for supported Greenhouse and Lever pages. Works with a local or deployed JobPilot backend. Never automatically submits.",
+  "version": "0.3.0",
+  "description": "Fills approved job applications on Greenhouse and Lever from your JobPilot answer bank. Practice mode never submits.",
   "permissions": [
     "activeTab",
+    "alarms",
     "scripting",
     "storage"
   ],
   "host_permissions": [
-    "http://127.0.0.1:8080/*"
+    "http://127.0.0.1:8080/*",
+    "https://boards.greenhouse.io/*",
+    "https://job-boards.greenhouse.io/*",
+    "https://jobs.eu.lever.co/*",
+    "https://jobs.lever.co/*"
   ],
   "action": {
     "default_popup": "popup.html",
@@ -19,5 +24,8 @@
     "https://*/*",
     "http://127.0.0.1/*",
     "http://localhost/*"
-  ]
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
 }

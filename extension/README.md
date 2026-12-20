@@ -32,3 +32,15 @@ How it works:
 The extension works with simple provider forms. Forms inside cross-origin iframes and unusual custom widgets are not handled; unrecognized fields are left empty. Always review the resulting application before any manual submission.
 
 This is **assisted filling**, not hands-off auto-apply. The application website may change its markup at any time.
+
+## Auto-apply (approved jobs, Greenhouse and Lever)
+
+1. In JobPilot, upload your resume PDF (Profile) and fill in the Answer bank.
+2. In JobPilot Settings, Connected devices, create a key of type "Browser extension".
+3. In this popup, paste the key under "Auto-apply on this computer", tick "Run auto-apply while Chrome is open" and press Save.
+4. Choose the mode on the JobPilot Approvals page:
+   - Practice (default): every approved job's form is filled in a background tab and left for you to check and submit.
+   - Auto-submit: the form is submitted only when nothing needs you; the employer's confirmation is saved as proof.
+
+The extension checks every 2 minutes while Chrome is open. It never answers demographic or consent questions, never guesses dropdowns or yes/no questions, never solves CAPTCHAs, and once Submit has been pressed it never retries on its own. Anything it cannot answer becomes a "Needs you" notification listing the questions.
+
