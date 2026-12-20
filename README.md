@@ -40,6 +40,22 @@ Then start the backend with one command. It loads that file, asks for the databa
 .\backend\start-backend.ps1
 ```
 
+### Run automatically at Windows logon
+
+Run `backend/install-autostart.ps1` once (add `-DryRun` to preview). It:
+
+- saves your database password, encrypted with Windows DPAPI so only your Windows account can read it
+- builds the website and the backend
+- registers a hidden "JobPilot Backend" task that starts at logon and restarts if it stops
+- optionally starts Chrome without a window at logon, so extension auto-apply keeps running
+
+After that, JobPilot runs by itself at http://localhost:8080. The backend serves the website, so `npm run dev` is only needed for live editing.
+
+- Logs: `backend/logs/backend.log`.
+- After pulling code changes, run the installer again to rebuild.
+- Undo with `backend/uninstall-autostart.ps1`.
+- For Google sign-in, add `http://localhost:8080` to the OAuth client's Authorized JavaScript origins.
+
 Manual alternative (Windows PowerShell), using access-key sign-in:
 
 ```powershell
