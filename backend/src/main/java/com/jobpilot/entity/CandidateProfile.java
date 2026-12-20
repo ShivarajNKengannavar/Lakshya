@@ -16,6 +16,20 @@ import jakarta.persistence.*;
  @Column(columnDefinition="text") public String resumeText="";
  /** ISO 3166 alpha-2 country for automatic discovery; blank = worldwide. */
  @Column(length=2) public String discoveryCountry="IN";
+ // ---- Application details (answer bank), filled into forms by auto-apply ----
+ @Column(length=200) public String linkedinUrl="";
+ @Column(length=200) public String githubUrl="";
+ @Column(length=200) public String portfolioUrl="";
+ /** e.g. "Indian citizen; no sponsorship needed". */
+ @Column(length=200) public String workAuthorization="";
+ /** e.g. "Immediate" or "30 days". */
+ @Column(length=100) public String noticePeriod="";
+ /** e.g. "6-8 LPA" (free text; only filled when a form asks). */
+ @Column(length=100) public String expectedSalary="";
+ /** e.g. "Open to relocating to Bengaluru or Pune". */
+ @Column(length=200) public String relocation="";
+ /** e.g. "0 (fresher)" or "2". */
+ @Column(length=50) public String yearsExperience="";
  /** ENTRY, MID, SENIOR or ANY. */
  @Column(length=10) public String experienceLevel="ENTRY";
 }
