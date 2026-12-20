@@ -37,7 +37,7 @@ $env:JOBPILOT_GOOGLE_OWNER_EMAIL = "you@gmail.com"
 Then start the backend with one command. It loads that file, asks for the database password if it isn't set, and says which sign-in mode is active:
 
 ```powershell
-.ackend\start-backend.ps1
+.\backend\start-backend.ps1
 ```
 
 Manual alternative (Windows PowerShell), using access-key sign-in:
