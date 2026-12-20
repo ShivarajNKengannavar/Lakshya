@@ -24,7 +24,8 @@ public class ApprovalController {
  public ApprovalController(ApplicationRepository apps,JobRepository jobs,ShortlistService shortlist){
   this.apps=apps;this.jobs=jobs;this.shortlist=shortlist;
  }
- public record ApprovalItem(Long id,String status,String origin,String matchReasons,Instant createdAt,Instant updatedAt,JobSummary job){}
+ public record ApprovalItem(Long id,String status,String origin,String matchReasons,Instant createdAt,Instant updatedAt,JobSummary job,
+   String applyState,String applyNote,int applyAttempts,boolean autoApplySupported){}
 
  @GetMapping public List<ApprovalItem> list(){
   List<ApplicationRecord> records=apps.findByStatusInOrderByUpdatedAtDesc(List.of("READY_FOR_REVIEW","APPROVED"));
@@ -34,7 +35,8 @@ public class ApprovalController {
    JobListing j=byId.get(r.jobId);
    JobSummary summary=j==null?null:new JobSummary(j.id,j.source,j.title,j.company,j.location,j.url,
      WorkspaceController.snippet(j.description),j.saved,j.createdAt);
-   return new ApprovalItem(r.id,r.status,r.origin,r.matchReasons,r.createdAt,r.updatedAt,summary);
+   return new ApprovalItem(r.id,r.status,r.origin,r.matchReasons,r.createdAt,r.updatedAt,summary,
+     r.applyState,r.applyNote,r.applyAttempts,j!=null&&com.jobpilot.service.AutoApplyService.supported(j.url));
   }).toList();
  }
  @PostMapping("/{id}/approve") public ApprovalItem approve(@PathVariable Long id){return move(id,"READY_FOR_REVIEW","APPROVED");}
@@ -48,6 +50,6 @@ public class ApprovalController {
   if(!from.equals(r.status))throw new ResponseStatusException(HttpStatus.CONFLICT,"This item is no longer "+from.toLowerCase(Locale.ROOT).replace('_',' ')+".");
   r.status=to;r.updatedAt=Instant.now();
   apps.save(r);
-  return new ApprovalItem(r.id,r.status,r.origin,r.matchReasons,r.createdAt,r.updatedAt,null);
+  return new ApprovalItem(r.id,r.status,r.origin,r.matchReasons,r.createdAt,r.updatedAt,null,r.applyState,r.applyNote,r.applyAttempts,false);
  }
 }

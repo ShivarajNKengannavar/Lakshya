@@ -23,6 +23,8 @@ public class WorkspaceController {
  private final SourceRepository sources;
  private final ApplicationRepository apps;
  private final DiscoveryService discovery;
+ /** Optional so unit tests can construct the controller without it. */
+ @org.springframework.beans.factory.annotation.Autowired(required=false) com.jobpilot.repository.ResumeFileRepository resumeFiles;
  public WorkspaceController(ProfileRepository p,JobRepository j,SourceRepository s,ApplicationRepository a,DiscoveryService d){
   profiles=p;jobs=j;sources=s;apps=a;discovery=d;
  }
@@ -62,6 +64,8 @@ public class WorkspaceController {
     p.resumeFilename=DiscoveryService.trim(name,200);
     p.resumeText=DiscoveryService.trim(text,100000);
     profiles.save(p);
+    // Keep the original PDF too, so auto-apply can attach it (stored only in the owner's database).
+    if(resumeFiles!=null)resumeFiles.save(new com.jobpilot.entity.ResumeFile(p.resumeFilename,bytes));
     return Map.of("filename",p.resumeFilename,"characters",p.resumeText.length());
    }
   }catch(ResponseStatusException ex){throw ex;}
@@ -69,6 +73,7 @@ public class WorkspaceController {
  }
  @DeleteMapping("/profile/resume") public ResponseEntity<Void> removeResume(){
   CandidateProfile p=profile();p.resumeFilename="";p.resumeText="";profiles.save(p);
+  if(resumeFiles!=null&&resumeFiles.existsById(com.jobpilot.entity.ResumeFile.ID))resumeFiles.deleteById(com.jobpilot.entity.ResumeFile.ID);
   return ResponseEntity.noContent().build();
  }
  public record SourceInput(@NotBlank String provider,@NotBlank String slug,@Size(max=160) String label){}
@@ -120,7 +125,7 @@ public class WorkspaceController {
   return t.substring(0,cut>120?cut:200)+"\u2026";
  }
  public record ApplicationInput(@NotBlank String status,@Size(max=3000) String notes,@Size(max=1800) String evidence){}
- private static final Set<String> STATES=Set.of("DRAFT","READY_FOR_REVIEW","APPROVED","OPENED_EXTERNALLY","SUBMITTED_SELF_REPORTED","INTERVIEW","REJECTED","WITHDRAWN","SKIPPED");
+ private static final Set<String> STATES=Set.of("DRAFT","READY_FOR_REVIEW","APPROVED","OPENED_EXTERNALLY","SUBMITTED_SELF_REPORTED","INTERVIEW","REJECTED","WITHDRAWN","SKIPPED","SUBMITTED_AUTO");
  @GetMapping("/applications") public List<ApplicationRecord> listApplications(){return apps.findAllByOrderByUpdatedAtDesc();}
  @PostMapping("/applications/jobs/{id}") public ApplicationRecord createApplication(@PathVariable Long id){
   if(!jobs.existsById(id))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Job not found");
@@ -137,7 +142,7 @@ public class WorkspaceController {
  }
  @GetMapping("/stats") public Map<String,Long> stats(){
   return Map.of("discovered",jobs.count(),"saved",jobs.countBySavedTrue(),
-   "applications",apps.countByStatusIn(Set.of("SUBMITTED_SELF_REPORTED","INTERVIEW","REJECTED")),
+   "applications",apps.countByStatusIn(Set.of("SUBMITTED_SELF_REPORTED","SUBMITTED_AUTO","INTERVIEW","REJECTED")),
    "approvals",apps.countByStatus("READY_FOR_REVIEW"),
    "interviews",apps.countByStatus("INTERVIEW"));
  }

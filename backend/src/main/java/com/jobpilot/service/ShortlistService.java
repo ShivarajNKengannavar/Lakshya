@@ -27,7 +27,7 @@ import java.util.*;
  */
 @Service
 public class ShortlistService {
- public static final Set<String> ACTIVE=Set.of("READY_FOR_REVIEW","APPROVED","OPENED_EXTERNALLY","SUBMITTED_SELF_REPORTED","INTERVIEW");
+ public static final Set<String> ACTIVE=Set.of("READY_FOR_REVIEW","APPROVED","OPENED_EXTERNALLY","SUBMITTED_SELF_REPORTED","SUBMITTED_AUTO","INTERVIEW");
  static final Duration RECENT=Duration.ofDays(14);
  static final Duration COMPANY_COOLDOWN=Duration.ofDays(30);
  private static final Set<String> GENERIC=Set.of("developer","engineer","engineering","software","senior","junior","intern","internship",

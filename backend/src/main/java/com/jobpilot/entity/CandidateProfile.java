@@ -30,6 +30,8 @@ import jakarta.persistence.*;
  @Column(length=200) public String relocation="";
  /** e.g. "0 (fresher)" or "2". */
  @Column(length=50) public String yearsExperience="";
+ /** OFF, PRACTICE (fill, never submit) or AUTO_SUBMIT. */
+ @Column(length=12) public String autoApplyMode="PRACTICE";
  /** ENTRY, MID, SENIOR or ANY. */
  @Column(length=10) public String experienceLevel="ENTRY";
 }

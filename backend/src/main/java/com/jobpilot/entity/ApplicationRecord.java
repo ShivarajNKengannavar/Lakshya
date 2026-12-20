@@ -14,6 +14,11 @@ public class ApplicationRecord {
  /** Plain-language reasons the listing matched the profile (auto-shortlisted records only). */
  @Column(length=600) public String matchReasons="";
  public Instant createdAt=Instant.now();
+ // ---- Auto-apply progress: null (queued), FILLING, REVIEW, NEEDS_YOU, FAILED, SUBMITTED ----
+ @Column(length=20) public String applyState;
+ public int applyAttempts=0;
+ @Column(length=1000) public String applyNote;
+ public Instant leaseUntil;
  public ApplicationRecord(){}
  public ApplicationRecord(Long id){jobId=id;}
 }

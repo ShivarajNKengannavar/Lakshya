@@ -44,7 +44,7 @@ class WorkspaceControllerTest {
   assertThrows(ResponseStatusException.class,()->api.createApplication(42L));
  }
  @Test void countsOnlyRecordedStatusesInTheDatabase() {
-  when(apps.countByStatusIn(Set.of("SUBMITTED_SELF_REPORTED","INTERVIEW","REJECTED"))).thenReturn(2L);
+  when(apps.countByStatusIn(Set.of("SUBMITTED_SELF_REPORTED","SUBMITTED_AUTO","INTERVIEW","REJECTED"))).thenReturn(2L);
   when(apps.countByStatus("READY_FOR_REVIEW")).thenReturn(1L);
   when(apps.countByStatus("INTERVIEW")).thenReturn(1L);
   when(jobs.countBySavedTrue()).thenReturn(3L);
