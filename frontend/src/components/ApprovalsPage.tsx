@@ -75,7 +75,7 @@ export default function ApprovalsPage({ items, busy, profileReady, onApprove, on
         {MODES.map(m => <button key={m.value} type="button" role="radio" aria-checked={mode === m.value}
           className={mode === m.value ? 'on ' + m.value.toLowerCase() : ''} disabled={busy !== null || !mode} onClick={() => onMode(m.value)}>{m.label}</button>)}
       </div>
-      <span className="jp-ap-mode-hint">{MODES.find(m => m.value === mode)?.hint || 'Loading…'} Works on Greenhouse and Lever pages through the JobPilot extension on your computer.</span>
+      <span className="jp-ap-mode-hint">{MODES.find(m => m.value === mode)?.hint || 'Loading…'} Works on Greenhouse and Lever pages through the Sarathi extension on your computer.</span>
     </div>
 
     {!profileReady && <div className="jp-ap-setup">
@@ -94,7 +94,7 @@ export default function ApprovalsPage({ items, busy, profileReady, onApprove, on
             <span className="jp-ap-empty-icon"><Inbox size={34} /></span>
             <div>
               <h3>{scanning ? 'Checking new listings…' : 'Nothing waiting for you.'}</h3>
-              <p>JobPilot checks every new listing against your roles, skills and level, and brings only the closest matches here. You decide what happens next.</p>
+              <p>Sarathi checks every new listing against your roles, skills and level, and brings only the closest matches here. You decide what happens next.</p>
             </div>
             <button type="button" className="jp-cta" disabled={busy !== null} onClick={() => onScan(false)}>Scan now <ScanSearch size={16} /></button>
           </div>

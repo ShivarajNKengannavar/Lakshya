@@ -52,7 +52,7 @@ export default function DevicesPanel() {
       <div><div className="jp-eyebrow">CONNECTED DEVICES</div><h3>Your phone and extension.</h3></div>
       <span className="jp-soft-tag">{active.length} ACTIVE</span>
     </div>
-    <p>Pair the JobPilot phone app or the browser extension with a device key. Each key can be revoked at any time and can never create other keys.</p>
+    <p>Pair the Sarathi phone app or the browser extension with a device key. Each key can be revoked at any time and can never create other keys.</p>
 
     <div className="jp-devices-form">
       <label className="jp-field"><span>Device name</span><input value={name} maxLength={60} onChange={e => setName(e.target.value)} placeholder="My phone" /></label>
@@ -61,7 +61,7 @@ export default function DevicesPanel() {
     </div>
 
     {fresh && <div className="jp-devices-key" role="status">
-      <div><strong>Key for "{fresh.device.name}"</strong><span>Shown only once. Paste it into the app or extension now; JobPilot keeps only a fingerprint of it.</span></div>
+      <div><strong>Key for "{fresh.device.name}"</strong><span>Shown only once. Paste it into the app or extension now; Sarathi keeps only a fingerprint of it.</span></div>
       <code>{fresh.token}</code>
       <div className="jp-devices-key-actions">
         <button type="button" className="jp-cta" onClick={() => void copy()}>{copied ? <><Check size={15} /> Copied</> : <><Copy size={15} /> Copy key</>}</button>

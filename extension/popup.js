@@ -1,4 +1,4 @@
-/* JobPilot Assisted Apply. Runs on user click only. No submission code. */
+/* Sarathi Assisted Apply. Runs on user click only. No submission code. */
 const site = document.getElementById('site')
 const fillButton = document.getElementById('fill')
 const result = document.getElementById('result')
@@ -51,7 +51,7 @@ fillButton.addEventListener('click', async () => {
     if (!granted) throw new Error('Permission to reach ' + origin + ' was not granted.')
     await chrome.storage.local.set({ backendUrl: origin })
     await chrome.storage.session.set({ extensionKey })
-    result.textContent = 'Reading your JobPilot profile...'
+    result.textContent = 'Reading your Sarathi profile...'
     const latest = await chrome.tabs.get(targetTab.id)
     const url = new URL(latest.url)
     if (url.protocol !== 'https:' || !allowed(url.hostname)) throw new Error('The tab changed to an unsupported site.')
@@ -60,7 +60,7 @@ fillButton.addEventListener('click', async () => {
       profileResponse = await fetch(origin + '/api/extension/profile', {
         cache: 'no-store', credentials: 'omit', headers: { 'X-JobPilot-Extension-Key': extensionKey },
       })
-    } catch { throw new Error('JobPilot backend at ' + origin + ' is not reachable. A sleeping free Render service can take a minute to wake; try again.') }
+    } catch { throw new Error('Sarathi backend at ' + origin + ' is not reachable. A sleeping free Render service can take a minute to wake; try again.') }
     if (!profileResponse.ok) {
       if (profileResponse.status === 401) throw new Error('Invalid extension key.')
       if (profileResponse.status === 503) throw new Error('JOBPILOT_EXTENSION_KEY is not configured on the backend.')
@@ -73,7 +73,7 @@ fillButton.addEventListener('click', async () => {
       phone: String(profile.phone || '').slice(0, 40),
       location: String(profile.location || '').slice(0, 200),
     }
-    if (!safeProfile.name && !safeProfile.email && !safeProfile.phone) throw new Error('Add your real details to the JobPilot profile first.')
+    if (!safeProfile.name && !safeProfile.email && !safeProfile.phone) throw new Error('Add your real details to the Sarathi profile first.')
     const results = await chrome.scripting.executeScript({
       target: { tabId: targetTab.id },
       func: function fillOnlyKnownFields(data) {

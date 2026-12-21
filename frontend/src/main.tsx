@@ -19,7 +19,7 @@ class AppBoundary extends Component<BoundaryProps, BoundaryState> {
     return { error: error.message || 'Unknown rendering error' }
   }
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('JobPilot render failure', error, info.componentStack)
+    console.error('Sarathi render failure', error, info.componentStack)
   }
   render() {
     return this.state.error
@@ -34,20 +34,20 @@ function StartupProblem({ message }: { message: string }) {
   }, createElement('section', {
     style: { width: 'min(100%, 620px)', border: '1px solid #d4ff3a66', borderRadius: 19, padding: 32, background: '#141e34' },
   }, [
-    createElement('h1', { key: 'brand', style: { fontSize: 29, margin: '0 0 20px' } }, 'jobpilot.'),
+    createElement('h1', { key: 'brand', style: { fontSize: 29, margin: '0 0 20px' } }, 'sarathi.'),
     createElement('h2', { key: 'title', style: { fontSize: 20 } }, 'The frontend could not start.'),
     createElement('p', { key: 'desc', style: { color: '#b7c7e7', lineHeight: 1.7 } },
       'The module loader returned an error. This is a frontend issue; it does not mean your database was deleted.'),
     createElement('pre', { key: 'error', style: { background: '#091528', padding: 18, borderRadius: 12, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 12 } }, message),
     createElement('button', { key: 'reload', type: 'button', onClick: () => location.reload(),
-      style: { background: '#d4ff3a', border: 0, borderRadius: 25, padding: '12px 18px', fontWeight: 800, cursor: 'pointer' } }, 'Retry opening JobPilot'),
+      style: { background: '#d4ff3a', border: 0, borderRadius: 25, padding: '12px 18px', fontWeight: 800, cursor: 'pointer' } }, 'Retry opening Sarathi'),
   ]))
 }
 
 const target = document.getElementById('root')
 if (!target) throw new Error('Missing React root')
 const root = createRoot(target)
-root.render(createElement(StartupProblem, { message: 'Loading your JobPilot workspace…' }))
+root.render(createElement(StartupProblem, { message: 'Loading your Sarathi workspace…' }))
 
 // Import the application AFTER the boot screen is mounted. Static imports would
 // prevent any diagnostic UI from running if a child module failed to compile.
@@ -58,7 +58,7 @@ import('./App')
   })
   .catch((error: unknown) => {
     const message = error instanceof Error ? error.message : String(error)
-    console.error('JobPilot module import failed:', error)
+    console.error('Sarathi module import failed:', error)
     root.render(createElement(StartupProblem, { message }))
   })
 

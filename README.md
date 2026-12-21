@@ -1,4 +1,4 @@
-# JobPilot AI
+# Sarathi AI
 
 Local-first, single-user career intelligence workspace. Java 21 Spring Boot + PostgreSQL backend; React 19 + TypeScript + Vite frontend; optional Ollama / Qwen 2.5 1.5B.
 
@@ -13,7 +13,7 @@ Local-first, single-user career intelligence workspace. Java 21 Spring Boot + Po
 - Optional user-triggered Chrome/Edge extension in `extension/` to fill known personal fields on supported provider pages (never submits). Works with a local or deployed backend, in either auth mode, using its own read-only key.
 - Health endpoints and periodic job source synchronization.
 
-## What JobPilot does NOT do
+## What Sarathi does NOT do
 
 It can fill known personal fields using the optional extension, but does not automatically submit third-party applications, bypass CAPTCHAs, answer screening assessments, fabricate ATS scores, or verify self-reported submissions. No provider account automation is connected yet. Application status `SUBMITTED_SELF_REPORTED` requires a reference entered by the user, and is never an automated claim.
 
@@ -49,7 +49,7 @@ Run `backend/install-autostart.ps1` once (add `-DryRun` to preview). It:
 - registers a hidden "JobPilot Backend" task that starts at logon and restarts if it stops
 - optionally starts Chrome without a window at logon, so extension auto-apply keeps running
 
-After that, JobPilot runs by itself at http://localhost:8080. The backend serves the website, so `npm run dev` is only needed for live editing.
+After that, Sarathi runs by itself at http://localhost:8080. The backend serves the website, so `npm run dev` is only needed for live editing.
 
 - Logs: `backend/logs/backend.log`.
 - After pulling code changes, run the installer again to rebuild.
@@ -98,7 +98,7 @@ To discover jobs, open Discover and click Find jobs automatically, or allow the 
 
 ## Security and limitations
 
-JobPilot is a **private, single-owner app**, not a multi-user service. There is one profile and no per-user data separation.
+Sarathi is a **private, single-owner app**, not a multi-user service. There is one profile and no per-user data separation.
 
 - **Every `/api/**` route requires authentication**, and fails closed (HTTP 503) if the server is not configured:
   - **Google sign-in mode** (when `JOBPILOT_GOOGLE_CLIENT_ID` is set): the backend verifies the Google ID token's signature, audience, issuer and expiry, and admits only the verified `JOBPILOT_GOOGLE_OWNER_EMAIL`. Recommended for any deployment.
@@ -134,7 +134,7 @@ Changing any of these triggers a fresh search straight away instead of waiting f
 
 ## Cloud-ready single-user deployment (free-first)
 
-**Status:** Source configuration and the PWA are committed. The application is **not yet deployed**. A live URL requires the owner's Cloudflare, Render and hosted PostgreSQL projects. Hosting credentials must never be committed to GitHub. **JobPilot is a private, single-owner prototype, not a multi-user service.**
+**Status:** Source configuration and the PWA are committed. The application is **not yet deployed**. A live URL requires the owner's Cloudflare, Render and hosted PostgreSQL projects. Hosting credentials must never be committed to GitHub. **Sarathi is a private, single-owner prototype, not a multi-user service.**
 
 ### 1. Database — managed PostgreSQL
 
@@ -187,7 +187,7 @@ A free Render web service can sleep while inactive; scheduled refresh in the Spr
 
 ## Google Sign-In (single-owner SSO)
 
-JobPilot uses **Google Identity Services** with **server-side verification** in Spring Boot. When Google SSO is configured, it replaces the access-key screen. It is **not** Google Drive or Gmail access: only the `openid email` scopes are requested.
+Sarathi uses **Google Identity Services** with **server-side verification** in Spring Boot. When Google SSO is configured, it replaces the access-key screen. It is **not** Google Drive or Gmail access: only the `openid email` scopes are requested.
 
 **How it works:**
 1. **Account chooser:** the sign-in screen's own "Continue with Google" button uses Google's OAuth *token client*, which opens Google's account chooser in a popup. `prompt=select_account` is always sent, so another signed-in Google account is never used by accident.
@@ -212,7 +212,7 @@ Configuration:
 - In **GitHub repository → Settings → Secrets and variables → Actions**, create:
   - `JOBPILOT_BACKEND_URL`: full HTTPS origin of your deployed Render backend (no extra path).
   - `JOBPILOT_CRON_SECRET`: same machine-to-machine secret as Render, **not** the Google credential or user access key.
-- Ensure repository GitHub Actions are enabled. Manually run **Actions → Daily JobPilot discovery → Run workflow** once to verify it. The workflow has **not been verified to run** in this repository.
+- Ensure repository GitHub Actions are enabled. Manually run **Actions → Daily Sarathi discovery → Run workflow** once to verify it. The workflow has **not been verified to run** in this repository.
 - The endpoint `POST /api/cron/discover` enforces the independent cron secret in the `X-JobPilot-Cron-Key` header. Browser credentials cannot invoke it. The existing discovery service throttles repeated successful runs.
 
 If you later choose a **paid Render Cron Job**, configure a native scheduled command equivalent to `scripts/trigger-discovery.sh` with the same URL/secret environment variables. Do **not** enable both schedules unless you want redundant executions. Avoid an unauthenticated URL ping or 24/7 keep-alive trick: those are not proper substitutes for a scheduled job and may run into free-plan limits.

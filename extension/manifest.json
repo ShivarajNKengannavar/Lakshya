@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "JobPilot AI — Assisted Apply",
+  "name": "Sarathi AI — Assisted Apply",
   "version": "0.3.0",
-  "description": "Fills approved job applications on Greenhouse and Lever from your JobPilot answer bank. Practice mode never submits.",
+  "description": "Fills approved job applications on Greenhouse and Lever from your Sarathi answer bank. Practice mode never submits.",
   "permissions": [
     "activeTab",
     "alarms",
@@ -18,7 +18,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "JobPilot assisted application"
+    "default_title": "Sarathi assisted application"
   },
   "optional_host_permissions": [
     "https://*/*",

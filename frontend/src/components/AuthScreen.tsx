@@ -34,10 +34,10 @@ export default function AuthScreen({ google, busy, error, accessInput, onAccessI
 
   return (
     <main className="jp-auth">
-      <section className="jp-auth-poster" aria-label="About JobPilot">
+      <section className="jp-auth-poster" aria-label="About Sarathi">
         <header className="jp-auth-brand">
           <span className="jp-mark"><Zap size={21} fill="currentColor" /></span>
-          <span>jobpilot<span>.</span></span>
+          <span>sarathi<span>.</span></span>
         </header>
 
         <div className="jp-auth-copy">
@@ -72,7 +72,7 @@ export default function AuthScreen({ google, busy, error, accessInput, onAccessI
       <section className="jp-auth-panel">
         <div className="jp-auth-form">
           <div className="jp-auth-step">Sign in</div>
-          <h2>{google ? 'Welcome back.' : 'Unlock JobPilot.'}</h2>
+          <h2>{google ? 'Welcome back.' : 'Unlock Sarathi.'}</h2>
           <p className="jp-auth-lede">{google
             ? 'Continue with the Google account that owns this workspace.'
             : 'Enter the access key your backend was started with.'}</p>
@@ -98,7 +98,7 @@ export default function AuthScreen({ google, busy, error, accessInput, onAccessI
             ))}
           </ul>
         </div>
-        <footer className="jp-auth-foot">JobPilot · Single-owner workspace · Data stays in your database</footer>
+        <footer className="jp-auth-foot">Sarathi · Single-owner workspace · Data stays in your database</footer>
       </section>
     </main>
   )
