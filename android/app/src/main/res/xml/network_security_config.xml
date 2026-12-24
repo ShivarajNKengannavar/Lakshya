@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lakshya talks to your own computer on your own network (plain http, e.g. over your phone's hotspot).
+     Use an https address when Lakshya is hosted online. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

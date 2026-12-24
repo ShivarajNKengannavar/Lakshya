@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Lakshya mark (brand kit favicon version, clear at small sizes), inside the adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="160" android:viewportHeight="160">
+    <group android:pivotX="80" android:pivotY="80" android:scaleX="0.72" android:scaleY="0.72">
+        <path android:strokeColor="#FF00135C" android:strokeWidth="22" android:fillColor="#00000000"
+            android:pathData="M50,120 C74,130 88,98 112,106" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M31,56h20a3,3 0 0 1 3,3v68a3,3 0 0 1 -3,3h-20a3,3 0 0 1 -3,-3v-68a3,3 0 0 1 3,-3z" />
+        <path android:fillColor="#FFFFFFFF" android:strokeColor="#FF060A1F" android:strokeWidth="5"
+            android:pathData="M21,46a20,20 0 1,0 40,0a20,20 0 1,0 -40,0z" />
+        <path android:fillColor="#FF060A1F" android:pathData="M38,51a8,8 0 1,0 16,0a8,8 0 1,0 -16,0z" />
+        <path android:fillColor="#FFD4FF3A" android:pathData="M110,106a16,16 0 1,0 32,0a16,16 0 1,0 -32,0z" />
+    </group>
+</vector>

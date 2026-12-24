@@ -16,6 +16,7 @@ Your profile, résumé and applications stay in your own database. There is no L
 - **Fills applications** (optional). The Chrome or Edge extension opens approved Greenhouse and Lever jobs and fills them from your profile and saved answers:
   - **Practice mode** (the default) fills the form and stops, so you check it and press Submit yourself.
   - **Auto-submit mode** submits only when every required question has a known answer. Otherwise it stops and asks you.
+- **Approve from your phone** (optional). The Android app lets you swipe to approve or skip, follow auto-apply, and get notifications. It talks only to your own computer.
 - **Tracks your applications**, including the employer's confirmation when there is one.
 - **Matches with local AI** (optional). [Ollama](https://ollama.com) on your own machine can write a match assessment based only on your real experience.
 
@@ -73,6 +74,7 @@ Lakshya restarts by itself when Docker starts, so after the first setup it is al
 ## Optional extras
 
 - **Google sign-in instead of an access key:** set `LAKSHYA_GOOGLE_CLIENT_ID` and `LAKSHYA_GOOGLE_OWNER_EMAIL` in `.env`, then run `docker compose up -d --build`. See [Google sign-in](docs/SELF-HOSTING.md#google-sign-in-single-owner-sso).
+- **Android app:** see [android/README.md](android/README.md).
 - **Local AI:** install Ollama, run `ollama pull qwen2.5:1.5b`, and Lakshya finds it automatically.
 - **Phone access on your Wi-Fi:** see [Using Lakshya from your phone](docs/SELF-HOSTING.md#using-lakshya-from-your-phone-on-the-same-wi-fi).
 - **Without Docker, Windows autostart, or cloud hosting:** see [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md).
@@ -88,6 +90,7 @@ Lakshya restarts by itself when Docker starts, so after the first setup it is al
 backend/     Spring Boot API, database migrations, Windows autostart scripts
 frontend/    React website (served by the backend in production)
 extension/   Chrome/Edge extension: fill and auto-apply
+android/     Android companion app (Kotlin, Jetpack Compose)
 docs/        self-hosting guide, brand guide, screenshots
 ```
 
