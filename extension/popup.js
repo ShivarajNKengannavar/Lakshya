@@ -58,12 +58,12 @@ fillButton.addEventListener('click', async () => {
     let profileResponse
     try {
       profileResponse = await fetch(origin + '/api/extension/profile', {
-        cache: 'no-store', credentials: 'omit', headers: { 'X-JobPilot-Extension-Key': extensionKey },
+        cache: 'no-store', credentials: 'omit', headers: { 'X-Lakshya-Extension-Key': extensionKey },
       })
     } catch { throw new Error('Lakshya backend at ' + origin + ' is not reachable. A sleeping free Render service can take a minute to wake; try again.') }
     if (!profileResponse.ok) {
       if (profileResponse.status === 401) throw new Error('Invalid extension key.')
-      if (profileResponse.status === 503) throw new Error('JOBPILOT_EXTENSION_KEY is not configured on the backend.')
+      if (profileResponse.status === 503) throw new Error('LAKSHYA_EXTENSION_KEY is not configured on the backend.')
       throw new Error('Backend returned HTTP ' + profileResponse.status + '.')
     }
     const profile = await profileResponse.json()

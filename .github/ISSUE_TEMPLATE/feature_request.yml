@@ -1,0 +1,17 @@
+name: Idea or feature request
+description: Suggest something new or better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to happen?
+  - type: markdown
+    attributes:
+      value: "Note: Lakshya won't automate sites that forbid it (LinkedIn, Naukri, Indeed and similar). See CONTRIBUTING.md."

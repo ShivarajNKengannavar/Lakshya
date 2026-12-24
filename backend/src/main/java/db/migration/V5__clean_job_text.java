@@ -1,6 +1,6 @@
 package db.migration;
 
-import com.jobpilot.service.TextCleaner;
+import com.lakshya.service.TextCleaner;
 import org.flywaydb.core.api.migration.BaseJavaMigration;
 import org.flywaydb.core.api.migration.Context;
 import java.sql.Connection;

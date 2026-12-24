@@ -1,16 +1,18 @@
-# Lakshya — Assisted Apply (Chrome/Edge MV3)
+# Lakshya extension (Chrome and Edge)
 
-A **user-triggered** helper for official Greenhouse / Lever job application forms.
+Two features for official Greenhouse and Lever application forms:
 
-## Safety guarantees
+- **Auto-apply** works only on jobs you approved in Lakshya. In Practice mode (the default) it fills the form and leaves it for you to check and submit. In Auto-submit mode it submits only when every required question has a known answer.
+- **Fill** is a button you press yourself on an open form. It fills your name, email, phone and location, and never submits.
 
-- Never visits or submits an application autonomously.
-- No scripted clicks on Submit, Next, CAPTCHA, consent or screening answers.
-- Does not overwrite any pre-filled inputs.
-- Restricts use to exact supported hosts.
-- Reads only name, email, phone and location from your Lakshya profile, after the user presses Fill.
-- Does not fill or answer immigration, demographic, compensation, experience, assessment, or free-text questions.
-- Does not mark an application submitted; the user remains responsible for verifying any submission and logging it in Lakshya.
+## Safety rules (both features)
+
+- It works only on exact Greenhouse and Lever application sites, and only on jobs you approved.
+- It never guesses. It skips demographic, consent and assessment questions, unknown dropdowns and yes/no questions, and leaves them for you.
+- It never solves CAPTCHAs.
+- Once Submit has been pressed, it never retries by itself, so you won't get duplicate applications.
+- It doesn't overwrite fields that are already filled.
+- Anything it cannot answer becomes a "Needs you" notification in Lakshya.
 
 ## Install in Chrome or Edge
 
@@ -18,7 +20,7 @@ Use developer extension loading of this folder, **only after reviewing its sourc
 
 ## Connect it to Lakshya
 
-1. On the backend, set `JOBPILOT_EXTENSION_KEY` to a random secret of 32+ characters. Keep it separate from the access token, the cron secret and Google sign-in. On Render, add it as a secret environment variable.
+1. On the backend, set `LAKSHYA_EXTENSION_KEY` to a random secret of 32+ characters. Keep it separate from the access token, the cron secret and Google sign-in. On Render, add it as a secret environment variable.
 2. In the popup, enter the backend URL and that key:
    - Local: `http://127.0.0.1:8080`.
    - Deployed: your HTTPS Render URL.
@@ -31,7 +33,7 @@ How it works:
 
 The extension works with simple provider forms. Forms inside cross-origin iframes and unusual custom widgets are not handled; unrecognized fields are left empty. Always review the resulting application before any manual submission.
 
-This is **assisted filling**, not hands-off auto-apply. The application website may change its markup at any time.
+Application websites can change their forms at any time, so always check a filled form before it is submitted.
 
 ## Auto-apply (approved jobs, Greenhouse and Lever)
 

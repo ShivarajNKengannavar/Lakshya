@@ -9,34 +9,39 @@ Set-Location $PSScriptRoot
 
 $local = Join-Path $PSScriptRoot '.env.local.ps1'
 if (Test-Path $local) { . $local }
+# Old setting names (JOBPILOT_*) still work: copy them to the new LAKSHYA_* names when those are not set.
+Get-ChildItem Env: | Where-Object { $_.Name -like 'JOBPILOT_*' } | ForEach-Object {
+  $new = 'LAKSHYA_' + $_.Name.Substring(9)
+  if (-not [Environment]::GetEnvironmentVariable($new)) { Set-Item "Env:$new" $_.Value }
+}
 elseif (-not $Background) { Write-Warning 'No backend\.env.local.ps1 found: Google sign-in and the extension key are not configured.' }
 
 # Database password: environment, then the encrypted copy saved by install-autostart.ps1, then ask.
 $stored = Join-Path $PSScriptRoot '.env.dbpass.secure'
-if (-not $env:JOBPILOT_DB_PASSWORD -and -not $env:DB_PASSWORD -and (Test-Path $stored)) {
+if (-not $env:LAKSHYA_DB_PASSWORD -and -not $env:DB_PASSWORD -and (Test-Path $stored)) {
   $secure = Get-Content $stored -Raw | ConvertTo-SecureString   # Windows DPAPI: only this Windows user can decrypt it
-  $env:JOBPILOT_DB_PASSWORD = [System.Net.NetworkCredential]::new('', $secure).Password
+  $env:LAKSHYA_DB_PASSWORD = [System.Net.NetworkCredential]::new('', $secure).Password
 }
-if (-not $env:JOBPILOT_DB_PASSWORD -and -not $env:DB_PASSWORD) {
+if (-not $env:LAKSHYA_DB_PASSWORD -and -not $env:DB_PASSWORD) {
   if ($Background) { throw 'No stored database password. Run backend\install-autostart.ps1 again.' }
   $secure = Read-Host 'PostgreSQL password for jobpilot_user' -AsSecureString
-  $env:JOBPILOT_DB_PASSWORD = [System.Net.NetworkCredential]::new('', $secure).Password
+  $env:LAKSHYA_DB_PASSWORD = [System.Net.NetworkCredential]::new('', $secure).Password
 }
 
 # Serve the built website from the backend, so `npm run dev` is not needed.
 $dist = Join-Path (Split-Path $PSScriptRoot -Parent) 'frontend\dist'
-if (Test-Path (Join-Path $dist 'index.html')) { $env:JOBPILOT_FRONTEND_DIST = ($dist.Replace([char]92, [char]47)) + '/' }
+if (Test-Path (Join-Path $dist 'index.html')) { $env:LAKSHYA_FRONTEND_DIST = ($dist.Replace([char]92, [char]47)) + '/' }
 
 if (-not $Background) {
-  if ($env:JOBPILOT_GOOGLE_CLIENT_ID) {
-    if (-not $env:JOBPILOT_GOOGLE_OWNER_EMAIL) { throw 'JOBPILOT_GOOGLE_CLIENT_ID is set but JOBPILOT_GOOGLE_OWNER_EMAIL is not; every request would be refused.' }
-    Write-Host "Website sign-in: Google, owner $($env:JOBPILOT_GOOGLE_OWNER_EMAIL)." -ForegroundColor Green
-  } elseif ($env:JOBPILOT_ACCESS_TOKEN) {
-    Write-Host 'Website sign-in: access key (JOBPILOT_ACCESS_TOKEN).' -ForegroundColor Green
+  if ($env:LAKSHYA_GOOGLE_CLIENT_ID) {
+    if (-not $env:LAKSHYA_GOOGLE_OWNER_EMAIL) { throw 'LAKSHYA_GOOGLE_CLIENT_ID is set but LAKSHYA_GOOGLE_OWNER_EMAIL is not; every request would be refused.' }
+    Write-Host "Website sign-in: Google, owner $($env:LAKSHYA_GOOGLE_OWNER_EMAIL)." -ForegroundColor Green
+  } elseif ($env:LAKSHYA_ACCESS_TOKEN) {
+    Write-Host 'Website sign-in: access key (LAKSHYA_ACCESS_TOKEN).' -ForegroundColor Green
   } else {
     Write-Warning 'No website sign-in configured: the API will refuse requests (HTTP 503).'
   }
-  if ($env:JOBPILOT_FRONTEND_DIST) { Write-Host 'Website: http://localhost:8080 (built version). For live editing use npm run dev on port 5173.' -ForegroundColor Green }
+  if ($env:LAKSHYA_FRONTEND_DIST) { Write-Host 'Website: http://localhost:8080 (built version). For live editing use npm run dev on port 5173.' -ForegroundColor Green }
   else { Write-Host 'Website not built yet: run npm run build in frontend, or use npm run dev on port 5173.' }
   & .\mvnw.cmd spring-boot:run
   return

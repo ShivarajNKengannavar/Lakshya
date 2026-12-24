@@ -3,7 +3,7 @@
 # Do not also enable GitHub Actions scheduled discovery unless redundancy is intentional.
 services:
   - type: cron
-    name: jobpilot-daily-discovery
+    name: lakshya-daily-discovery
     runtime: node
     plan: 0.5c-512mb
     rootDir: scripts
@@ -11,7 +11,7 @@ services:
     buildCommand: echo "No dependencies"
     startCommand: node trigger-discovery.mjs
     envVars:
-      - key: JOBPILOT_BACKEND_URL
+      - key: LAKSHYA_BACKEND_URL
         sync: false
-      - key: JOBPILOT_CRON_SECRET
+      - key: LAKSHYA_CRON_SECRET
         sync: false

@@ -1,14 +1,14 @@
 // Optional paid Render Cron Job command. Requires Node.js 20+; no npm dependencies.
-const origin = process.env.JOBPILOT_BACKEND_URL || '';
-const key = process.env.JOBPILOT_CRON_SECRET || '';
+const origin = process.env.LAKSHYA_BACKEND_URL || '';
+const key = process.env.LAKSHYA_CRON_SECRET || '';
 if (!/^https:\/\/[^/]+\.[^/]+\/?$/.test(origin) || key.length < 32) {
-  console.error('Set HTTPS JOBPILOT_BACKEND_URL and 32+ character JOBPILOT_CRON_SECRET');
+  console.error('Set HTTPS LAKSHYA_BACKEND_URL and 32+ character LAKSHYA_CRON_SECRET');
   process.exit(1);
 }
 try {
   const response = await fetch(origin.replace(/\/$/, '') + '/api/cron/discover', {
     method: 'POST',
-    headers: { 'X-JobPilot-Cron-Key': key },
+    headers: { 'X-Lakshya-Cron-Key': key },
     signal: AbortSignal.timeout(240_000),
   });
   const body = await response.text();

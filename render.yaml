@@ -1,13 +1,13 @@
 services:
   - type: web
-    name: jobpilot-api
+    name: lakshya-api
     runtime: docker
     plan: free
     rootDir: backend
     dockerfilePath: ./Dockerfile
     healthCheckPath: /actuator/health
     envVars:
-      - key: JOBPILOT_BIND_ADDRESS
+      - key: LAKSHYA_BIND_ADDRESS
         value: 0.0.0.0
       - key: JDBC_DATABASE_URL
         sync: false
@@ -15,19 +15,19 @@ services:
         sync: false
       - key: DB_PASSWORD
         sync: false
-      - key: JOBPILOT_ACCESS_TOKEN
+      - key: LAKSHYA_ACCESS_TOKEN
         sync: false
-      - key: JOBPILOT_ALLOWED_ORIGINS
+      - key: LAKSHYA_ALLOWED_ORIGINS
         sync: false
-      - key: JOBPILOT_AI_BASE_URL
+      - key: LAKSHYA_AI_BASE_URL
         sync: false
-      - key: JOBPILOT_AI_API_KEY
+      - key: LAKSHYA_AI_API_KEY
         sync: false
-      - key: JOBPILOT_GOOGLE_CLIENT_ID
+      - key: LAKSHYA_GOOGLE_CLIENT_ID
         sync: false
-      - key: JOBPILOT_GOOGLE_OWNER_EMAIL
+      - key: LAKSHYA_GOOGLE_OWNER_EMAIL
         sync: false
-      - key: JOBPILOT_CRON_SECRET
+      - key: LAKSHYA_CRON_SECRET
         sync: false
-      - key: JOBPILOT_EXTENSION_KEY
+      - key: LAKSHYA_EXTENSION_KEY
         sync: false

@@ -9,9 +9,9 @@ RUN mvn -B -q -DskipTests package
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-RUN useradd --system --uid 10001 jobpilot
-COPY --from=build /build/target/*.jar /app/jobpilot.jar
+RUN useradd --system --uid 10001 lakshya
+COPY --from=build /build/target/*.jar /app/lakshya.jar
 USER 10001
 EXPOSE 8080
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC"
-ENTRYPOINT ["java","-jar","/app/jobpilot.jar"]
+ENTRYPOINT ["java","-jar","/app/lakshya.jar"]

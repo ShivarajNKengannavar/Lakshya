@@ -1,0 +1,17 @@
+# Keep secrets, local builds and personal files out of the image.
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+**/dist
+**/target
+**/logs
+**/*.log
+**/.vite
+.git
+.github
+.simple-workflow
+.ruff_cache
+extension
+docs
+scripts

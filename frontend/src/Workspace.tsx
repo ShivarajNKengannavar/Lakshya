@@ -551,7 +551,7 @@ function Field({name,value,onChange,placeholder,inputType='text',required=false}
 /** Why AI analysis is (un)available, in words the owner can act on. */
 function aiHint(ai: AIHealth | null): string {
   if (ai?.connected) return 'Runs through your configured Ollama endpoint.'
-  if (!ai || ai.local) return 'AI is offline: the backend expects Ollama on its own machine. Start Ollama locally, or on a hosted backend set JOBPILOT_AI_BASE_URL to a secured Ollama endpoint.'
-  return 'AI is offline: the configured Ollama endpoint is not reachable. Check JOBPILOT_AI_BASE_URL and JOBPILOT_AI_API_KEY.'
+  if (!ai || ai.local) return 'AI is offline: the backend expects Ollama on its own machine. Start Ollama locally, or on a hosted backend set LAKSHYA_AI_BASE_URL to a secured Ollama endpoint.'
+  return 'AI is offline: the configured Ollama endpoint is not reachable. Check LAKSHYA_AI_BASE_URL and LAKSHYA_AI_API_KEY.'
 }
 export default Workspace

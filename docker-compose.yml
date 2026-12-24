@@ -1,0 +1,51 @@
+# Run Lakshya on your own computer or server:
+#   1. cp .env.example .env    (Windows: copy .env.example .env) and fill it in
+#   2. docker compose up -d
+#   3. open http://localhost:8080
+# Your data lives in the "lakshya-db" Docker volume. Back it up with:
+#   docker compose exec db pg_dump -U lakshya lakshya > lakshya-backup.sql
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lakshya
+      POSTGRES_USER: lakshya
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - lakshya-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lakshya -d lakshya"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${LAKSHYA_GOOGLE_CLIENT_ID:-}
+    image: lakshya:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      JDBC_DATABASE_URL: jdbc:postgresql://db:5432/lakshya
+      DB_USERNAME: lakshya
+      DB_PASSWORD: ${DB_PASSWORD}
+      LAKSHYA_ACCESS_TOKEN: ${LAKSHYA_ACCESS_TOKEN:-}
+      LAKSHYA_GOOGLE_CLIENT_ID: ${LAKSHYA_GOOGLE_CLIENT_ID:-}
+      LAKSHYA_GOOGLE_OWNER_EMAIL: ${LAKSHYA_GOOGLE_OWNER_EMAIL:-}
+      LAKSHYA_EXTENSION_KEY: ${LAKSHYA_EXTENSION_KEY:-}
+      LAKSHYA_AI_BASE_URL: ${LAKSHYA_AI_BASE_URL:-http://host.docker.internal:11434}
+      LAKSHYA_AI_MODEL: ${LAKSHYA_AI_MODEL:-qwen2.5:1.5b}
+      LAKSHYA_AUTOPILOT_MAX_PER_DAY: ${LAKSHYA_MAX_SHORTLIST_PER_DAY:-10}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach Ollama running on the host
+    ports:
+      # Only this computer can open it. To use it from your phone on the same Wi-Fi, see docs/SELF-HOSTING.md.
+      - "127.0.0.1:${LAKSHYA_PORT:-8080}:8080"
+
+volumes:
+  lakshya-db:

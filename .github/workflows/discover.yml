@@ -7,25 +7,25 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: jobpilot-daily-discovery
+  group: lakshya-daily-discovery
   cancel-in-progress: false
 jobs:
   discover:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
-      JOBPILOT_BACKEND_URL: ${{ secrets.JOBPILOT_BACKEND_URL }}
-      JOBPILOT_CRON_SECRET: ${{ secrets.JOBPILOT_CRON_SECRET }}
+      LAKSHYA_BACKEND_URL: ${{ secrets.LAKSHYA_BACKEND_URL || secrets.JOBPILOT_BACKEND_URL }}
+      LAKSHYA_CRON_SECRET: ${{ secrets.LAKSHYA_CRON_SECRET || secrets.JOBPILOT_CRON_SECRET }}
     steps:
       - name: Trigger authenticated discovery on Render
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "$JOBPILOT_BACKEND_URL" || -z "$JOBPILOT_CRON_SECRET" ]]; then
-            echo "::error::Configure JOBPILOT_BACKEND_URL and JOBPILOT_CRON_SECRET in GitHub Actions secrets."
+          if [[ -z "$LAKSHYA_BACKEND_URL" || -z "$LAKSHYA_CRON_SECRET" ]]; then
+            echo "::error::Configure LAKSHYA_BACKEND_URL and LAKSHYA_CRON_SECRET in GitHub Actions secrets."
             exit 1
           fi
-          if [[ "$JOBPILOT_BACKEND_URL" != https://* ]]; then
+          if [[ "$LAKSHYA_BACKEND_URL" != https://* ]]; then
             echo "::error::Backend URL must use HTTPS."
             exit 1
           fi
@@ -33,6 +33,6 @@ jobs:
             --retry 2 --retry-delay 20 --retry-all-errors \
             --connect-timeout 25 --max-time 210 \
             --request POST \
-            -H "X-JobPilot-Cron-Key: $JOBPILOT_CRON_SECRET" \
+            -H "X-Lakshya-Cron-Key: $LAKSHYA_CRON_SECRET" \
             -H "Content-Type: application/json" \
-            "${JOBPILOT_BACKEND_URL%/}/api/cron/discover"
+            "${LAKSHYA_BACKEND_URL%/}/api/cron/discover"

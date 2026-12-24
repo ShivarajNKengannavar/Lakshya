@@ -2,7 +2,7 @@
  * Fills only from the owner's saved profile and answer bank. Never answers demographic or consent questions,
  * never guesses dropdowns or radio buttons, never solves CAPTCHAs. Safe to inject more than once. */
 (() => {
-  if (globalThis.__jobpilot) return
+  if (globalThis.__lakshya) return
   const DEMOGRAPHIC = /\b(gender|sex|race|racial|ethnic\w*|hispanic|latin[oax]|veteran|disabilit\w*|pronouns?|sexual orientation|transgender|religion|caste|date of birth|age range)\b/i
   const CONSENT = /\b(consent|privacy (policy|notice)|i agree|i acknowledge|terms|gdpr|data (processing|retention))\b/i
   const norm = s => (s || '').toLowerCase().replace(/[^a-z0-9+#.]+/g, ' ').replace(/\s+/g, ' ').trim()
@@ -199,5 +199,5 @@
              errors, captcha: captchaVisible() }
   }
   // _label/_rule are exposed for the automated filler tests only.
-  globalThis.__jobpilot = { fill, submit, status, _label: labelOf, _rule: ruleValue, _answer: answerFor }
+  globalThis.__lakshya = { fill, submit, status, _label: labelOf, _rule: ruleValue, _answer: answerFor }
 })()

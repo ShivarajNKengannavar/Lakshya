@@ -37,7 +37,7 @@ export type AppNotification = { id: number; type: string; title: string; body: s
 export type NotificationFeed = { items: AppNotification[]; unread: number }
 export type ScanResult = { checked: number; shortlisted: number; message: string }
 
-const KEY = 'jobpilot-access-key'
+const KEY = 'lakshya-access-key'
 export function getAccessKey(): string {
   try { return sessionStorage.getItem(KEY) || '' } catch { return '' }
 }

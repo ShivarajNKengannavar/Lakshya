@@ -66,14 +66,14 @@ export default function GoogleSignIn({ onCredential, busy }: Props) {
       })
       setReady(true)
     }
-    let script = document.getElementById('jobpilot-google-identity') as HTMLScriptElement | null
+    let script = document.getElementById('lakshya-google-identity') as HTMLScriptElement | null
     if (window.google?.accounts?.oauth2) {
       const timer = window.setTimeout(setup, 0)
       return () => { active = false; window.clearTimeout(timer) }
     }
     if (!script) {
       script = document.createElement('script')
-      script.id = 'jobpilot-google-identity'
+      script.id = 'lakshya-google-identity'
       script.src = 'https://accounts.google.com/gsi/client'
       script.async = true
       script.defer = true
