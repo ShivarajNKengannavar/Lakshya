@@ -35,8 +35,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          # pg_dump from the official PostgreSQL 17 image, so its version matches the database.
-          docker run --rm -e DB_URL postgres:17 sh -c 'pg_dump --no-owner --no-privileges --format=custom "$DB_URL"' > lakshya.dump
+          # pg_dump from the official PostgreSQL 18 image (Neon runs PostgreSQL 18; pg_dump must not be older than the server), so its version matches the database.
+          docker run --rm -e DB_URL postgres:18 sh -c 'pg_dump --no-owner --no-privileges --format=custom "$DB_URL"' > lakshya.dump
           test -s lakshya.dump
           gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 \
             --output lakshya-backup.dump.gpg lakshya.dump <<< "$PASSPHRASE"

@@ -24,7 +24,7 @@ It takes about 15 minutes. You need a GitHub account with your own copy of this 
 1. Go to [neon.tech](https://neon.tech) and sign up with GitHub. No card is needed.
 2. Create a project:
    - Name: `lakshya`
-   - Postgres version: 17
+   - Postgres version: the default (Lakshya works with 17 or 18)
    - Region: the one closest to you, for example **AWS Asia Pacific (Singapore)**
 3. On the project dashboard, press **Connect**.
 4. Turn **Connection pooling off**. Lakshya's database migrations need a direct connection.
