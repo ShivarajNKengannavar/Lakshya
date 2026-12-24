@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import LakshyaLogo from './components/LakshyaLogo'
+import IntroSettings from './components/IntroSettings'
+import { readIntroMode } from './components/introMode'
 import type { FormEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
@@ -72,6 +74,7 @@ function Workspace() {
   const [unlocking, setUnlocking] = useState(false)
   const [page, setPage] = useState<Page>('Overview')
   const [theme, setTheme] = useState<Theme>(initialTheme)
+  const [introMode, setIntroMode] = useState(readIntroMode)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [notice, setNotice] = useState<Notification | null>(null)
   const [loading, setLoading] = useState(true)
@@ -444,7 +447,7 @@ function Workspace() {
               {page === 'Settings' && <>
                 <PageHeading index="008" eyebrow="CONTROL THE SYSTEM" title="Your workspace. Your rules." subtitle="Design preferences, job board sources and transparent system checks."/>
                 <div className="jp-settings-grid">
-                  <section className="jp-panel"><div className="jp-eyebrow">APPEARANCE</div><h3>The right atmosphere.</h3><p>Distinctive, contrast-conscious design. Your choice is saved in this browser.</p><div className="jp-theme-options"><button type="button" className={theme==='dark'?'selected':''} onClick={()=>setTheme('dark')}><Moon size={20}/> Ink edition {theme==='dark'&&<Check size={16}/>}</button><button type="button" className={theme==='light'?'selected':''} onClick={()=>setTheme('light')}><Sun size={20}/> Daylight edition {theme==='light'&&<Check size={16}/>}</button></div></section>
+                  <section className="jp-panel"><div className="jp-eyebrow">APPEARANCE</div><h3>The right atmosphere.</h3><p>Distinctive, contrast-conscious design. Your choice is saved in this browser.</p><div className="jp-theme-options"><button type="button" className={theme==='dark'?'selected':''} onClick={()=>setTheme('dark')}><Moon size={20}/> Ink edition {theme==='dark'&&<Check size={16}/>}</button><button type="button" className={theme==='light'?'selected':''} onClick={()=>setTheme('light')}><Sun size={20}/> Daylight edition {theme==='light'&&<Check size={16}/>}</button></div><IntroSettings mode={introMode} onChange={setIntroMode}/></section>
                   <section className="jp-panel jp-panel-cobalt"><div className="jp-eyebrow">SYSTEM STATUS</div><h3>Connections.</h3><HealthRow name="Spring Boot" value={system?.backend==='UP'?'Connected':'Unavailable'} good={system?.backend==='UP'}/><HealthRow name="PostgreSQL" value={system?.database==='UP'?'Connected':'Unverified'} good={system?.database==='UP'}/><HealthRow name="Ollama" value={ai?.connected?'Connected':'Unavailable'} good={!!ai?.connected}/><button type="button" className="jp-outline-action" onClick={()=>void refresh()}><RefreshCw size={16}/> Refresh health</button></section>
                 </div>
                 <DevicesPanel/>
@@ -507,7 +510,7 @@ function Workspace() {
   )
 }
 function Stat({ icon: Icon, name, value, subtitle, featured=false }: { icon: IconComponent; name: string; value: number; subtitle: string; featured?: boolean }) {
-  return <motion.article className={'jp-stat '+(featured?'featured':'')} whileHover={{y:-4}} transition={{duration:.2}}><div className="jp-stat-top"><Icon size={22}/><ArrowUpRight size={17}/></div><strong>{value.toLocaleString()}<span>.</span></strong><h3>{name}</h3><small>{subtitle}</small></motion.article>
+  return <motion.article className={'jp-stat '+(featured?'featured':'')} whileHover={{y:-4}} transition={{duration:.2}}><div className="jp-stat-top"><Icon size={22}/><ArrowUpRight size={17}/></div><strong>{(value ?? 0).toLocaleString()}<span>.</span></strong><h3>{name}</h3><small>{subtitle}</small></motion.article>
 }
 function Onboarding({profileDone,rolesDone,scanDone,busy,onProfile,onScan}:{profileDone:boolean;rolesDone:boolean;scanDone:boolean;busy:boolean;onProfile:()=>void;onScan:()=>void}){
   const steps=[

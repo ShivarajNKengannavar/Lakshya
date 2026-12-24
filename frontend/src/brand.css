@@ -82,3 +82,16 @@
   .jp-onboard li .jp-cta,.jp-onboard li .jp-outline-action{width:100%;justify-content:center}
 }
 .jp-stat.featured svg,.jp-stat.featured>strong>span{color:#e3eaff}
+
+/* ---- intro film settings (Settings > Appearance) ---- */
+.jp-intro-settings{margin-top:22px;padding-top:18px;border-top:1px solid var(--border)}
+.jp-intro-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.jp-intro-head strong{font-size:15px}
+.jp-intro-head .jp-outline-action{text-decoration:none;margin:0}
+.jp-intro-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.jp-intro-options button{text-align:left;align-items:flex-start}
+.jp-intro-options button>span{display:flex;flex-direction:column;gap:4px;flex:1}
+.jp-intro-options small{font-size:12px;color:var(--muted);font-weight:400;line-height:1.4}
+.jp-intro-note{font-size:12px;color:var(--muted);margin:10px 0 0}
+.jp-auth-foot a{color:inherit;text-decoration:underline}
+@media(max-width:700px){.jp-intro-options{grid-template-columns:1fr}}

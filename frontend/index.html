@@ -11,13 +11,15 @@
   <title>Lakshya: only the jobs that fit you</title>
   <meta name="description" content="Lakshya: a private job search that brings you only the jobs that fit you."/>
   <script>
-    // Intro: the full film on the very first visit, then a 2-second version once per browser tab.
-    // Never with reduced motion. Skip with the button, Esc or Enter.
+    // Intro, once per browser tab. Settings > Appearance chooses: auto (full film on the first visit, then the
+    // 2-second version), full, short or off. Never with reduced motion. Skip with the button, Esc or Enter.
     try {
-      if (location.pathname === '/' && !location.search && !location.hash && !sessionStorage.getItem('lakshya-intro-tab')
+      var mode = localStorage.getItem('lakshya-intro-mode') || 'auto'
+      if (mode !== 'off' && location.pathname === '/' && !location.search && !location.hash && !sessionStorage.getItem('lakshya-intro-tab')
           && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         sessionStorage.setItem('lakshya-intro-tab', '1')
-        if (localStorage.getItem('lakshya-intro-full')) location.replace('/intro.html?app&short')
+        var seenFull = localStorage.getItem('lakshya-intro-full')
+        if (mode === 'short' || (mode === 'auto' && seenFull)) location.replace('/intro.html?app&short')
         else { localStorage.setItem('lakshya-intro-full', String(Date.now())); location.replace('/intro.html?app') }
       }
     } catch (e) { /* storage blocked: just open the app */ }

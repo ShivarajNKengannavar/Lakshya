@@ -99,7 +99,7 @@ export default function AuthScreen({ google, busy, error, accessInput, onAccessI
             ))}
           </ul>
         </div>
-        <footer className="jp-auth-foot">Lakshya · Single-owner workspace · Data stays in your database</footer>
+        <footer className="jp-auth-foot">Lakshya · Single-owner workspace · Data stays in your database · <a href="/intro.html?app">Watch the intro</a></footer>
       </section>
     </main>
   )
