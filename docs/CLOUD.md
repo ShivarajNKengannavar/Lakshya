@@ -34,14 +34,7 @@ It takes about 15 minutes. You need a GitHub account with your own copy of this 
    postgresql://neondb_owner:AbC123xyz@ep-cool-name-123456.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
    ```
 
-From that string, write down four values:
-
-| Value | From the example |
-|---|---|
-| **Username** | `neondb_owner` |
-| **Password** | `AbC123xyz` |
-| **Host** | `ep-cool-name-123456.ap-southeast-1.aws.neon.tech` |
-| **Database** | `neondb` |
+You will paste this whole string into Render in the next step. Remove `-pooler` from the address if it is there.
 
 Keep the whole string too: the weekly backup uses it.
 
@@ -53,9 +46,8 @@ Keep the whole string too: the weekly backup uses it.
 
 | Name | Value |
 |---|---|
-| `JDBC_DATABASE_URL` | `jdbc:postgresql://` + **Host** + `/` + **Database** + `?sslmode=require`<br>Example: `jdbc:postgresql://ep-cool-name-123456.ap-southeast-1.aws.neon.tech/neondb?sslmode=require` |
-| `DB_USERNAME` | **Username** from step 1 |
-| `DB_PASSWORD` | **Password** from step 1 |
+| `JDBC_DATABASE_URL` | The whole Neon connection string from step 1, exactly as Neon shows it (it starts with `postgresql://`). Lakshya reads the username and password from it. |
+| `DB_USERNAME`, `DB_PASSWORD` | Leave empty. (Only needed if you write the address in the `jdbc:postgresql://host/database` form instead.) |
 | `LAKSHYA_ACCESS_TOKEN` | A random secret, 32 or more characters. This is the key you type to unlock Lakshya. `.env.example` shows a command that makes one. |
 
 Leave the others empty for now. `LAKSHYA_GOOGLE_CLIENT_ID` and `LAKSHYA_GOOGLE_OWNER_EMAIL` are only needed for Google sign-in (see below).

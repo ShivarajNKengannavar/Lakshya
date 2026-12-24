@@ -13,9 +13,9 @@ services:
     autoDeploy: true
     envVars:
       # --- Database (from Neon; see docs/CLOUD.md) ---
-      - key: JDBC_DATABASE_URL        # jdbc:postgresql://<host>/<database>?sslmode=require
+      - key: JDBC_DATABASE_URL        # paste Neon's connection string as shown (postgresql://user:password@host/db?sslmode=require)
         sync: false
-      - key: DB_USERNAME
+      - key: DB_USERNAME              # optional: only for the jdbc:postgresql://host/db form
         sync: false
       - key: DB_PASSWORD
         sync: false
