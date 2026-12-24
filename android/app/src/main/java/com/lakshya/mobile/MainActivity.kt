@@ -321,6 +321,10 @@ fun SwipeCard(item: Approval, onApprove: () -> Unit, onSkip: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Text(job!!.snippet, color = Muted, fontSize = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
             }
+            item.resumeLabel?.let { label ->
+                Spacer(Modifier.height(8.dp))
+                Text("Résumé: $label" + if (item.resumeAuto) " · best match" else "", color = Muted, fontSize = 13.sp)
+            }
             Spacer(Modifier.height(16.dp))
             Row {
                 OutlinedButton(onClick = onSkip, modifier = Modifier.weight(1f), shape = RoundedCornerShape(24.dp)) { Text("Skip", color = TextMain) }
@@ -353,6 +357,7 @@ fun ApplyingCard(a: Approval, mode: String?, onRetry: () -> Unit) {
         Text(a.job?.company ?: "", color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(10.dp))
         Text(status, color = color, fontSize = 14.sp, lineHeight = 19.sp)
+        a.resumeLabel?.let { Text("Résumé: $it", color = Muted, fontSize = 13.sp) }
         Spacer(Modifier.height(12.dp))
         Row {
             if (a.applyState in listOf("NEEDS_YOU", "FAILED", "REVIEW")) {

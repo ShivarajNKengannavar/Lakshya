@@ -37,7 +37,7 @@ export default function AuthScreen({ google, busy, error, accessInput, onAccessI
     <main className="jp-auth">
       <section className="jp-auth-poster" aria-label="About Lakshya">
         <header className="jp-auth-brand">
-          <LakshyaLogo size={40} animated decorative />
+          <LakshyaLogo size={40} tile={false} theme="dark" animated decorative />
           <span className="jp-wordmark">lakshya</span>
         </header>
 

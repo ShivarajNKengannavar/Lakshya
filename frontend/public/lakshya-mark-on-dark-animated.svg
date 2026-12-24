@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 30 120 105" role="img" aria-label="Lakshya">
+  <style>
+    .lane { animation: lk-road 1.8s linear infinite; }
+    .eye { animation: lk-blink 5.5s infinite; transform-origin: 41px 48px; }
+    .pulse { animation: lk-ring 2.2s ease-out infinite; transform-origin: 125px 106px; }
+    @keyframes lk-road { to { stroke-dashoffset: -26; } }
+    @keyframes lk-blink { 0%, 88%, 100% { transform: scaleY(1); } 92% { transform: scaleY(.08); } }
+    @keyframes lk-ring { 0% { transform: scale(.8); opacity: .9; } 100% { transform: scale(1.55); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .lane, .eye, .pulse { animation: none; } .pulse { display: none; } }
+  </style>
+  <path d="M53.4,109.7 C70.5,121.4 85.3,93.2 114.2,102.2 L111.8,109.8 C90.7,102.8 77.5,134.6 46.6,126.3 Z" fill="#A9B8FF"/>
+  <path class="lane" d="M56 119 C 75 126.5, 88 100, 109 105.4" fill="none" stroke="#002FA7" stroke-width="2.2" stroke-dasharray="7 5 6 5 5 5 4 5 3 5 2 5" stroke-linecap="round"/>
+  <rect x="32.5" y="54" width="17" height="72.5" rx="2" fill="#FFFFFF"/>
+  <g class="eye">
+    <circle cx="41" cy="48" r="13.5" fill="#FFFFFF" stroke="#060A1F" stroke-width="3"/>
+    <circle cx="44.6" cy="51.4" r="5.4" fill="#060A1F"/>
+    <circle cx="43.2" cy="49.8" r="1.5" fill="#FFFFFF"/>
+  </g>
+  <circle class="pulse" cx="125" cy="106" r="12.5" fill="none" stroke="#D4FF3A" stroke-width="1.6"/>
+  <circle cx="125" cy="106" r="12.5" fill="none" stroke="#D4FF3A" stroke-width="1.6"/>
+  <circle cx="125" cy="106" r="7.5" fill="#D4FF3A"/>
+</svg>

@@ -47,7 +47,8 @@ function StartupProblem({ message }: { message: string }) {
 const target = document.getElementById('root')
 if (!target) throw new Error('Missing React root')
 const root = createRoot(target)
-root.render(createElement(StartupProblem, { message: 'Loading your Lakshya workspace…' }))
+const fromIntro = document.documentElement.classList.contains('from-intro')
+if (!fromIntro) root.render(createElement(StartupProblem, { message: 'Loading your Lakshya workspace…' }))
 
 // Import the application AFTER the boot screen is mounted. Static imports would
 // prevent any diagnostic UI from running if a child module failed to compile.
@@ -55,6 +56,7 @@ import('./App')
   .then(({ default: App }) => {
     root.render(createElement(StrictMode, null,
       createElement(AppBoundary, null, createElement(App))))
+    requestAnimationFrame(() => document.documentElement.classList.remove('from-intro'))
   })
   .catch((error: unknown) => {
     const message = error instanceof Error ? error.message : String(error)

@@ -24,6 +24,12 @@
         else { localStorage.setItem('lakshya-intro-full', String(Date.now())); location.replace('/intro.html?app') }
       }
     } catch (e) { /* storage blocked: just open the app */ }
+    try {
+      if (sessionStorage.getItem('lakshya-from-intro')) {
+        sessionStorage.removeItem('lakshya-from-intro')
+        document.documentElement.classList.add('from-intro')
+      }
+    } catch (e) { /* ignore */ }
   </script>
   <style>
     html,body{margin:0;min-height:100%;background:#090e1a;color:#f4f6ff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
@@ -32,6 +38,16 @@
     #startup h1{font-size:27px;letter-spacing:-1px;margin:0 0 12px}
     #startup p{color:#aebddd;line-height:1.7;font-size:14px}
     #startup small{color:#8494b5}
+    /* Arriving from the intro film: show its last frame (blue, "lakshya", tagline) until the app is ready. */
+    @font-face{font-family:Unbounded;font-weight:900;font-display:block;src:url(/fonts/unbounded-latin-900-normal.woff2) format("woff2")}
+    @font-face{font-family:Unbounded;font-weight:500;font-display:block;src:url(/fonts/unbounded-latin-500-normal.woff2) format("woff2")}
+    html.from-intro,html.from-intro body{background:#002FA7}
+    html.from-intro #startup{padding:0;display:block;position:fixed;inset:0;background:#002FA7}
+    html.from-intro #startup>div{display:none}
+    html.from-intro #startup:before{content:"lakshya";position:absolute;left:50%;top:50%;transform:translate(-50%,-58%);white-space:nowrap;
+      font:900 clamp(42px,12.5vw,220px)/1 Unbounded,sans-serif;letter-spacing:-.04em;color:#fff;text-shadow:.045em .055em 0 #001768}
+    html.from-intro #startup:after{content:"Only the jobs that fit you.";position:absolute;left:50%;top:calc(50% + clamp(42px,12.5vw,220px)*.62);
+      transform:translateX(-50%);white-space:nowrap;font:500 clamp(13px,1.6vw,22px) Unbounded,sans-serif;color:#fff}
   </style>
 </head>
 <body>

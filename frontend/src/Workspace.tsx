@@ -300,7 +300,7 @@ function Workspace() {
       {mobileOpen && <button type="button" className="jp-mobile-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
       <aside className={'jp-sidebar ' + (mobileOpen ? 'open' : '')}>
         <button type="button" className="jp-logo" onClick={() => navigate('Overview')}>
-          <LakshyaLogo size={38} animated decorative />
+          <LakshyaLogo size={36} tile={false} theme="dark" animated decorative />
           <span className="jp-wordmark">lakshya</span>
           <small>V0.3</small>
         </button>
@@ -368,7 +368,7 @@ function Workspace() {
                   <section className="jp-panel"><div className="jp-panel-heading"><div><div className="jp-eyebrow">SYSTEM PULSE</div><h3>Under the hood</h3></div><Activity size={20} className="jp-lime"/></div>
                     <HealthRow name="Spring Boot API" value={system?.backend === 'UP' ? 'Connected' : 'Unavailable'} good={system?.backend === 'UP'}/>
                     <HealthRow name="PostgreSQL database" value={system?.database === 'UP' ? 'Connected' : 'Unverified'} good={system?.database === 'UP'}/>
-                    <HealthRow name={'Ollama · '+(ai?.model || 'qwen2.5:1.5b')} value={ai?.connected ? 'Available' : 'Offline'} good={!!ai?.connected}/>
+                    <HealthRow name={'Local AI (Ollama) · '+(ai?.model || 'qwen2.5:1.5b')} value={ai?.connected ? 'Available' : 'Not set up · optional'} good={!!ai?.connected} optional/>
                     <div className="jp-footnote"><CircleHelp size={15}/> Connectivity is checked locally and refreshed periodically.</div>
                   </section>
                 </div>
@@ -452,7 +452,7 @@ function Workspace() {
                 <PageHeading index="008" eyebrow="CONTROL THE SYSTEM" title="Your workspace. Your rules." subtitle="Design preferences, job board sources and transparent system checks."/>
                 <div className="jp-settings-grid">
                   <section className="jp-panel"><div className="jp-eyebrow">APPEARANCE</div><h3>The right atmosphere.</h3><p>Distinctive, contrast-conscious design. Your choice is saved in this browser.</p><div className="jp-theme-options"><button type="button" className={theme==='dark'?'selected':''} onClick={()=>setTheme('dark')}><Moon size={20}/> Ink edition {theme==='dark'&&<Check size={16}/>}</button><button type="button" className={theme==='light'?'selected':''} onClick={()=>setTheme('light')}><Sun size={20}/> Daylight edition {theme==='light'&&<Check size={16}/>}</button></div><IntroSettings mode={introMode} onChange={setIntroMode}/></section>
-                  <section className="jp-panel jp-panel-cobalt"><div className="jp-eyebrow">SYSTEM STATUS</div><h3>Connections.</h3><HealthRow name="Spring Boot" value={system?.backend==='UP'?'Connected':'Unavailable'} good={system?.backend==='UP'}/><HealthRow name="PostgreSQL" value={system?.database==='UP'?'Connected':'Unverified'} good={system?.database==='UP'}/><HealthRow name="Ollama" value={ai?.connected?'Connected':'Unavailable'} good={!!ai?.connected}/><button type="button" className="jp-outline-action" onClick={()=>void refresh()}><RefreshCw size={16}/> Refresh health</button></section>
+                  <section className="jp-panel jp-panel-cobalt"><div className="jp-eyebrow">SYSTEM STATUS</div><h3>Connections.</h3><HealthRow name="Spring Boot" value={system?.backend==='UP'?'Connected':'Unavailable'} good={system?.backend==='UP'}/><HealthRow name="PostgreSQL" value={system?.database==='UP'?'Connected':'Unverified'} good={system?.database==='UP'}/><HealthRow name="Local AI (Ollama)" value={ai?.connected?'Connected':'Not set up · optional'} good={!!ai?.connected} optional/><button type="button" className="jp-outline-action" onClick={()=>void refresh()}><RefreshCw size={16}/> Refresh health</button></section>
                 </div>
                 <DevicesPanel/>
                 <section className="jp-panel jp-sources-panel"><div className="jp-panel-heading"><div><div className="jp-eyebrow">OFFICIAL JOB BOARDS</div><h3>Discover from your chosen companies.</h3></div><span className="jp-soft-tag">{sourceCount} CONNECTED</span></div>
@@ -546,8 +546,9 @@ function EmptyState({icon:Icon,title,subtitle,action,onAction}:{icon:IconCompone
 function JobCard({job,busy,tracked,onView,onBookmark}:{job:Job;busy:string|null;tracked:boolean;onView:()=>void;onBookmark:()=>void}){
   return <article className="jp-job-card"><div className="jp-job-company"><span className="jp-company-monogram">{job.company.slice(0,1).toUpperCase()}</span><div><strong>{job.company}</strong><small>{job.location || 'Location unspecified'}</small></div><button type="button" className="jp-bookmark" onClick={onBookmark} disabled={busy!==null} aria-label={job.saved?'Remove saved job':'Save job'}>{job.saved?<BookmarkCheck size={21}/>:<Bookmark size={21}/>}</button></div><h3>{job.title}</h3><p>{job.snippet||'Open listing for more information.'}</p><div className="jp-job-footer"><span>{job.source==='HIMALAYAS'?<a href="https://himalayas.app/jobs" target="_blank" rel="noopener noreferrer" title="Himalayas original jobs source">Himalayas ↗</a>:job.source.split(':')[0]} {tracked?'· In pipeline':''}</span><button type="button" onClick={onView}>View details <ArrowUpRight size={16}/></button></div></article>
 }
-function HealthRow({name,value,good}:{name:string;value:string;good:boolean}){
-  return <div className="jp-health-row"><span className={'jp-health-dot '+(good?'on':'off')}/><span>{name}</span><strong className={good?'good':''}>{value}</strong></div>
+/** optional: a feature that is fine to leave off (shown grey, not red, when it isn't set up). */
+function HealthRow({name,value,good,optional=false}:{name:string;value:string;good:boolean;optional?:boolean}){
+  return <div className="jp-health-row"><span className={'jp-health-dot '+(good?'on':optional?'idle':'off')}/><span>{name}</span><strong className={good?'good':optional?'idle':''}>{value}</strong></div>
 }
 function ActionStep({icon:Icon,title,body,action}:{icon:IconComponent;title:string;body:string;action:()=>void}){
   return <button type="button" className="jp-action-step" onClick={action}><span className="jp-step-icon"><Icon size={18}/></span><span><strong>{title}</strong><small>{body}</small></span><ArrowRight size={16}/></button>
@@ -558,7 +559,7 @@ function Field({name,value,onChange,placeholder,inputType='text',required=false}
 /** Why AI analysis is (un)available, in words the owner can act on. */
 function aiHint(ai: AIHealth | null): string {
   if (ai?.connected) return 'Runs through your configured Ollama endpoint.'
-  if (!ai || ai.local) return 'AI is offline: the backend expects Ollama on its own machine. Start Ollama locally, or on a hosted backend set LAKSHYA_AI_BASE_URL to a secured Ollama endpoint.'
+  if (!ai || ai.local) return 'Local AI is optional and not set up. Everything else in Lakshya works without it. To use AI match assessments, install Ollama (ollama.com) on the computer running Lakshya and run: ollama pull qwen2.5:1.5b. Cloud copies on free servers are too small to run it.'
   return 'AI is offline: the configured Ollama endpoint is not reachable. Check LAKSHYA_AI_BASE_URL and LAKSHYA_AI_API_KEY.'
 }
 export default Workspace

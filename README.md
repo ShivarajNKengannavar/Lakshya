@@ -1,4 +1,7 @@
-<img src="frontend/public/lakshya-logo-on-light.svg" alt="Lakshya" height="56">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/lakshya-logo-on-dark.svg">
+  <img src="frontend/public/lakshya-logo-on-light.svg" alt="Lakshya" height="56">
+</picture>
 
 **Only the jobs that fit you.**
 

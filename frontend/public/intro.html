@@ -306,18 +306,18 @@ function buildShort() {
   gsap.set(arrow, { display: "block", opacity: 1, width: M.lw, height: M.lh, left: M.lx - M.lw / 2, top: M.ly - M.lh * .68,
                     rotation: 90, scaleX: 1, transformOrigin: "50% 50%", y: (M.ty - M.ly) + M.lh * .09, x: -(M.lx + F * 1.5) });
   tl = gsap.timeline();
-  tl.add(() => { speedDashes(M.lx - F * .4, M.ty, 1, F * .5); sfx("whoosh"); }, .15)
-    .to(arrow, { x: (M.tx - M.lx) - M.lh / 2 + F * .05, duration: .42, ease: "power2.in" }, .1)
+  tl.add(() => { speedDashes(M.lx - F * .4, M.ty, 1, F * .5); sfx("whoosh"); }, .55)
+    .to(arrow, { x: (M.tx - M.lx) - M.lh / 2 + F * .05, duration: .8, ease: "power3.inOut" }, .25)
     .addLabel("hit")
     .add(() => { targetFlash(M.tx, M.ty); starburst(M.tx, M.ty, F * .55); wobblyRings(M.tx, M.ty, F * .2); sfx("thwack"); }, "hit")
     .to(stage, { x: "random(-10,10)", y: "random(-8,8)", duration: .04, repeat: 5, yoyo: true, ease: "none" }, "hit")
     .set(stage, { x: 0, y: 0 }, "hit+=.24")
     .to(last, { x: F * .06, rotation: 9, duration: .06 }, "hit")
-    .to(last, { x: 0, rotation: 0, duration: .6, ease: "elastic.out(1.5,.3)" }, "hit+=.06")
-    .to(arrow, { opacity: 0, duration: .2 }, "hit+=.3")
-    .fromTo(first, { opacity: 1, scaleY: .2 }, { scaleY: 1, duration: .5, ease: "elastic.out(1.3,.35)" }, "hit+=.32")
-    .fromTo("#tag", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .5, ease: "expo.out" }, "hit+=.4")
-    .add(() => { gsap.set(arrow, { display: "none", opacity: 1 }); if (APP) setTimeout(enter, 650); }, "hit+=.95");
+    .to(last, { x: 0, rotation: 0, duration: .9, ease: "elastic.out(1.4,.3)" }, "hit+=.06")
+    .to(arrow, { opacity: 0, duration: .35 }, "hit+=.5")
+    .fromTo(first, { opacity: 1, scaleY: .2 }, { scaleY: 1, duration: .75, ease: "elastic.out(1.2,.4)" }, "hit+=.55")
+    .fromTo("#tag", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .6, ease: "expo.out" }, "hit+=.75")
+    .add(() => { gsap.set(arrow, { display: "none", opacity: 1 }); if (APP) setTimeout(enter, 700); }, "hit+=1.3");
 }
 
 /* ---------- the film ---------- */
@@ -484,7 +484,20 @@ L.forEach((l, i) => l.addEventListener("mouseenter", () => {
 // ?short plays the 2-second version.
 const APP = new URLSearchParams(location.search).has("app");
 const SHORT = new URLSearchParams(location.search).has("short");
-function enter() { location.replace("/"); }
+function enter() {
+  try { sessionStorage.setItem("lakshya-from-intro", "1"); } catch (e) {}
+  location.replace("/");
+}
+// While the film plays, download the app's code so it is ready the moment the film ends.
+if (APP) fetch("/", { cache: "no-store" }).then(r => r.text()).then(html => {
+  const seen = new Set();
+  const add = href => { if (seen.has(href)) return; seen.add(href); const l = document.createElement("link"); l.rel = "prefetch"; l.href = href; document.head.appendChild(l); };
+  const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)].map(m => m[1]);
+  assets.forEach(add);
+  // the main script loads the rest of the app on demand: fetch those files too
+  assets.filter(a => a.endsWith(".js")).forEach(js => fetch(js).then(r => r.text()).then(code =>
+    [...code.matchAll(/assets\/[\w.-]+\.(?:js|css)/g)].forEach(m => add("/" + m[0]))).catch(() => {}));
+}).catch(() => {});
 if (APP) {
   $("skip").hidden = false; $("skip").onclick = enter; $("replay").style.display = "none";
   addEventListener("keydown", e => { if (e.key === "Escape" || e.key === "Enter") enter(); });

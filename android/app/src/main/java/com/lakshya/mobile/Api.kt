@@ -19,7 +19,7 @@ class ApiException(val code: Int, message: String) : Exception(message)
 data class JobBrief(val title: String, val company: String, val location: String, val url: String, val snippet: String)
 data class Approval(
     val id: Long, val status: String, val matchReasons: String, val applyState: String?, val applyNote: String?,
-    val applyAttempts: Int, val supported: Boolean, val job: JobBrief?
+    val applyAttempts: Int, val supported: Boolean, val job: JobBrief?, val resumeLabel: String?, val resumeAuto: Boolean
 )
 data class Alert(val id: Long, val title: String, val body: String, val createdAt: String, val read: Boolean)
 
@@ -69,7 +69,8 @@ class Api(private val baseUrl: String, private val key: String) {
         fun parseApproval(o: JSONObject) = Approval(
             o.getLong("id"), str(o, "status"), str(o, "matchReasons"), opt(o, "applyState"), opt(o, "applyNote"),
             o.optInt("applyAttempts"), o.optBoolean("autoApplySupported"),
-            o.optJSONObject("job")?.let { j -> JobBrief(str(j, "title"), str(j, "company"), str(j, "location"), str(j, "url"), str(j, "snippet")) }
+            o.optJSONObject("job")?.let { j -> JobBrief(str(j, "title"), str(j, "company"), str(j, "location"), str(j, "url"), str(j, "snippet")) },
+            o.optJSONObject("resume")?.let { r -> str(r, "label").ifBlank { null } }, o.optJSONObject("resume")?.optBoolean("auto") ?: true
         )
         fun parseAlert(o: JSONObject) = Alert(o.getLong("id"), str(o, "title"), str(o, "body"), str(o, "createdAt"), !o.isNull("readAt"))
 

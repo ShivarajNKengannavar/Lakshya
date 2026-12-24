@@ -122,3 +122,6 @@
 .jp-ap-row>div{flex:1 1 240px}
 .jp-ap-resume.compact{order:10;flex-basis:100%;padding-left:52px}
 @media(max-width:560px){.jp-ap-resume.compact{padding-left:0}}
+/* optional features that aren't set up: grey, not red */
+.jp-health-dot.idle{background:var(--muted);opacity:.6;box-shadow:none}
+.jp-health-row strong.idle{color:var(--muted)}
