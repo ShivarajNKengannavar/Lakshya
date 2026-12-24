@@ -1,6 +1,8 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowUpRight, Check, Inbox, RefreshCw, ScanSearch, Sparkles, UserRound, X } from 'lucide-react'
-import type { Approval, AutoApplyMode, Job } from '../services/api'
+import { useEffect, useState } from 'react'
+import { api } from '../services/api'
+import type { Approval, AutoApplyMode, Job, ResumeItem } from '../services/api'
 import { timeAgo } from './time'
 import './autopilot.css'
 
@@ -17,6 +19,7 @@ type Props = {
   mode: AutoApplyMode | null
   onMode: (mode: AutoApplyMode) => void
   onRetry: (item: Approval) => void
+  onResume: (item: Approval, resumeId: number | null) => void
 }
 
 const MODES: { value: AutoApplyMode; label: string; hint: string }[] = [
@@ -51,7 +54,9 @@ function parseReasons(reasons: string) {
   }
 }
 
-export default function ApprovalsPage({ items, busy, profileReady, onApprove, onSkip, onApply, onScan, onView, onProfile, mode, onMode, onRetry }: Props) {
+export default function ApprovalsPage({ items, busy, profileReady, onApprove, onSkip, onApply, onScan, onView, onProfile, mode, onMode, onRetry, onResume }: Props) {
+  const [resumes, setResumes] = useState<ResumeItem[]>([])
+  useEffect(() => { api<ResumeItem[]>('/resumes').then(setResumes).catch(() => setResumes([])) }, [items.length])
   const reduced = useReducedMotion()
   const waiting = items.filter(i => i.status === 'READY_FOR_REVIEW')
   const approved = items.filter(i => i.status === 'APPROVED')
@@ -119,6 +124,7 @@ export default function ApprovalsPage({ items, busy, profileReady, onApprove, on
                     {reasons.level && <span className="level">Level: {reasons.level}</span>}
                   </div>
                   {job?.snippet && <p>{job.snippet}</p>}
+                  <ResumePick item={item} resumes={resumes} busy={busy} onResume={onResume} />
                   <footer>
                     {job && <button type="button" className="jp-ap-link" onClick={() => onView(job)}>Details <ArrowUpRight size={14} /></button>}
                     <button type="button" className="jp-outline-action" disabled={busy !== null} onClick={() => onSkip(item)}><X size={15} /> Skip</button>
@@ -144,6 +150,7 @@ export default function ApprovalsPage({ items, busy, profileReady, onApprove, on
             <span className="jp-company-monogram">{(item.job?.company || '?').slice(0, 1).toUpperCase()}</span>
             <div><strong>{item.job?.title || 'Listing no longer available'}</strong><small>{item.job?.company || 'Unknown company'} · approved {timeAgo(item.updatedAt)}</small></div>
             <span className={'jp-ap-state ' + applyStatus(item, mode).tone}>{applyStatus(item, mode).text}</span>
+            <ResumePick item={item} resumes={resumes} busy={busy} onResume={onResume} compact />
             {['NEEDS_YOU', 'FAILED', 'REVIEW'].includes(item.applyState || '') &&
               <button type="button" className="jp-outline-action" disabled={busy !== null} onClick={() => onRetry(item)}><RefreshCw size={14} /> Try again</button>}
             <button type="button" className="jp-cta" disabled={busy !== null || !item.job} onClick={() => onApply(item)}>Apply myself <ArrowUpRight size={16} /></button>
@@ -152,4 +159,19 @@ export default function ApprovalsPage({ items, busy, profileReady, onApprove, on
       </div>
     </section>}
   </div>
+}
+
+/** Which résumé auto-apply will send for this job, with a menu to change it (only when there is more than one). */
+function ResumePick({ item, resumes, busy, onResume, compact = false }: { item: Approval; resumes: ResumeItem[]; busy: string | null; onResume: (item: Approval, resumeId: number | null) => void; compact?: boolean }) {
+  if (!item.resume) return null
+  const label = item.resume.label + (item.resume.auto ? ' · best match' : '')
+  if (resumes.length < 2) return compact ? null : <div className="jp-ap-resume"><span>Résumé:</span> <strong>{label}</strong></div>
+  return <label className={'jp-ap-resume' + (compact ? ' compact' : '')}>
+    <span>Résumé:</span>
+    <select value={item.resume.auto ? 'auto' : String(item.resume.id)} disabled={busy !== null}
+      onChange={e => onResume(item, e.target.value === 'auto' ? null : Number(e.target.value))}>
+      <option value="auto">{item.resume.auto ? 'Best match: ' + item.resume.label : 'Best match (let Lakshya pick)'}</option>
+      {resumes.map(r => <option key={r.id} value={String(r.id)}>{r.label}</option>)}
+    </select>
+  </label>
 }

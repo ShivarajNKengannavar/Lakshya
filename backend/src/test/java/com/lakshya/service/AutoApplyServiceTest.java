@@ -18,7 +18,8 @@ class AutoApplyServiceTest {
  private final SavedAnswerRepository answers=mock(SavedAnswerRepository.class);
  private final ResumeFileRepository resumes=mock(ResumeFileRepository.class);
  private final NotificationRepository notes=mock(NotificationRepository.class);
- private final AutoApplyService service=new AutoApplyService(apps,jobs,profiles,answers,resumes,notes);
+ private final com.lakshya.repository.ResumeVersionRepository versions=mock(com.lakshya.repository.ResumeVersionRepository.class);
+ private final AutoApplyService service=new AutoApplyService(apps,jobs,profiles,answers,new ResumeService(resumes,versions,profiles),notes);
  private final CandidateProfile profile=new CandidateProfile();
 
  AutoApplyServiceTest(){

@@ -75,7 +75,7 @@ async function applyOne(browser, task) {
 
   let resume = null
   if (task.resumeAvailable) {
-    const r = await api('/autoapply/resume')
+    const r = await api('/autoapply/resume?applicationId=' + encodeURIComponent(task.applicationId))
     if (r.ok) resume = { filename: task.resumeFilename || 'resume.pdf', base64: Buffer.from(await r.arrayBuffer()).toString('base64') }
   }
 
@@ -91,7 +91,7 @@ async function applyOne(browser, task) {
       await report(task.applicationId, { outcome: 'FAILED', message: 'Could not find the application form on the page.' }); counts.failed++; return
     }
     const summary = `Filled ${result.filled.length} field${result.filled.length === 1 ? '' : 's'}` +
-      (result.resumeAttached ? ' and attached your resume' : '') +
+      (result.resumeAttached ? ' and attached your résumé' + (task.resumeLabel ? ' "' + task.resumeLabel + '"' : '') : '') +
       (result.unanswered.length ? `. Still needs you: ${result.unanswered.join('; ')}` : '.')
 
     if (task.mode !== 'AUTO_SUBMIT') {

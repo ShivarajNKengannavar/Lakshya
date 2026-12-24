@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import LakshyaLogo from './components/LakshyaLogo'
 import IntroSettings from './components/IntroSettings'
+import ResumeVersions from './components/ResumeVersions'
 import { readIntroMode } from './components/introMode'
 import type { FormEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
@@ -244,6 +245,8 @@ function Workspace() {
     () => api<ScanResult>('/approvals/scan' + (rescan ? '?rescan=true' : ''), { method: 'POST' }), result => result.message)
   const changeAutoMode = (mode: AutoApplyMode) => void run('mode', () => api<{ mode: AutoApplyMode }>('/autoapply/mode', put({ mode })),
     mode === 'OFF' ? 'Auto-apply is off.' : mode === 'PRACTICE' ? 'Practice mode: forms are filled, never submitted.' : 'Auto-submit is on for approved jobs.')
+  const chooseResume = (item: Approval, resumeId: number | null) => void run('resume-' + item.id,
+    () => api('/approvals/' + item.id + '/resume', json({ resumeId })), resumeId === null ? 'Lakshya will pick the best-matching résumé.' : 'Résumé chosen for this job.')
   const retryAutoApply = (item: Approval) => void run('retry-' + item.id, () => api('/autoapply/' + item.id + '/retry', { method: 'POST' }), 'Queued again for auto-apply.')
   const markNotificationsRead = () => {
     void api<void>('/notifications/read-all', { method: 'POST' })
@@ -386,7 +389,7 @@ function Workspace() {
                 <PageHeading index="004" eyebrow="SHORTLIST / APPROVALS" title="Approve your next move." subtitle="Lakshya shortlists new openings that match your profile. Nothing is sent until you approve it and submit the application yourself."/>
                 <ApprovalsPage items={approvals} busy={busy} profileReady={profileReady} onApprove={approveItem} onSkip={skipItem} onApply={applyItem}
                   onScan={scanMatches} onView={job=>{setSelectedJob(job);setAssessment(null)}} onProfile={()=>navigate('Profile')}
-                  mode={autoMode} onMode={changeAutoMode} onRetry={retryAutoApply}/>
+                  mode={autoMode} onMode={changeAutoMode} onRetry={retryAutoApply} onResume={chooseResume}/>
               </>}
               {page === 'Applications' && <>
                 <PageHeading index="005" eyebrow="THE PIPELINE" title="Track every move." subtitle="Your application records are persistent. A submission is only self-reported after you add evidence."/>
@@ -442,6 +445,7 @@ function Workspace() {
                     <div className="jp-privacy-note"><ShieldCheck size={17}/> Only the signed-in owner can read this workspace. Resume text is stored in your PostgreSQL database; never include passwords or secrets.</div>
                   </section>
                 </div>
+                <ResumeVersions onChanged={() => void refresh()}/>
                 <AnswerBank/>
               </>}
               {page === 'Settings' && <>

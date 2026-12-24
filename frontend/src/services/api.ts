@@ -31,7 +31,11 @@ export type Approval = {
   createdAt: string; updatedAt: string; job: Job | null
   /** Auto-apply progress: null (queued), FILLING, REVIEW, NEEDS_YOU, FAILED, SUBMITTED */
   applyState: string | null; applyNote: string | null; applyAttempts: number; autoApplySupported: boolean
+  /** The résumé auto-apply will send: the owner's choice, or the best match (auto = true). */
+  resume: { id: number; label: string; auto: boolean } | null
 }
+/** A résumé: the main one (id 0) or a named version. */
+export type ResumeItem = { id: number; label: string; filename: string; main: boolean; uploadedAt: string }
 export type AutoApplyMode = 'OFF' | 'PRACTICE' | 'AUTO_SUBMIT'
 export type AppNotification = { id: number; type: string; title: string; body: string | null; link: string | null; createdAt: string; readAt: string | null }
 export type NotificationFeed = { items: AppNotification[]; unread: number }

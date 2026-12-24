@@ -95,3 +95,30 @@
 .jp-intro-note{font-size:12px;color:var(--muted);margin:10px 0 0}
 .jp-auth-foot a{color:inherit;text-decoration:underline}
 @media(max-width:700px){.jp-intro-options{grid-template-columns:1fr}}
+
+/* ---- résumé versions (Profile) and résumé pick (Approvals) ---- */
+.jp-resumes{margin-top:22px}
+.jp-resumes>p{color:var(--muted);font-size:14px;line-height:1.6;max-width:760px}
+.jp-resumes-list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.jp-resumes-list li{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--panel-strong)}
+.jp-resumes-list li>div{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.jp-resumes-list li small{color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jp-resumes-list li>svg{color:var(--soft-icon);flex:none}
+.jp-resumes-tag{font-size:12px;color:var(--muted)}
+.jp-resumes-empty{color:var(--muted);font-size:14px}
+.jp-resumes-rename{flex:1;display:flex;gap:6px;align-items:center}
+.jp-resumes-rename input,.jp-resumes-add input[type=text],.jp-resumes-add>input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px 12px;color:var(--text);font:inherit}
+.jp-resumes-add{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:stretch}
+.jp-resumes-file{cursor:pointer;margin:0}
+.jp-resumes-file input{position:absolute;width:1px;height:1px;opacity:0}
+.jp-resumes-msg{font-size:13px;margin:10px 0 0}.jp-resumes-msg.ok{color:var(--ok-text)}.jp-resumes-msg.err{color:#ff8d6f}
+.jp-resumes-note{font-size:13px;color:var(--muted)}
+.jp-ap-resume{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin:2px 0 12px;flex-wrap:wrap}
+.jp-ap-resume strong{color:var(--text);font-weight:600}
+.jp-ap-resume select{background:var(--panel-strong);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:6px 10px;font:inherit;font-size:13px;max-width:100%}
+.jp-ap-resume.compact{margin:0;flex-basis:100%}
+@media(max-width:700px){.jp-resumes-add>*{flex-basis:100%}}
+.jp-ap-row{flex-wrap:wrap}
+.jp-ap-row>div{flex:1 1 240px}
+.jp-ap-resume.compact{order:10;flex-basis:100%;padding-left:52px}
+@media(max-width:560px){.jp-ap-resume.compact{padding-left:0}}

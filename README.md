@@ -17,6 +17,7 @@ Your profile, résumé and applications stay in your own database. There is no L
   - **Practice mode** (the default) fills the form and stops, so you check it and press Submit yourself.
   - **Auto-submit mode** submits only when every required question has a known answer. Otherwise it stops and asks you.
 - **Approve from your phone** (optional). The Android app lets you swipe to approve or skip, follow auto-apply, and get notifications. It talks only to your own computer.
+- **The right résumé for each job.** Keep up to 4 résumés (say "Backend Java" and "Full-stack"). Lakshya picks the best match for each job from your own words, with no AI, and you can change the pick.
 - **Tracks your applications**, including the employer's confirmation when there is one.
 - **Matches with local AI** (optional). [Ollama](https://ollama.com) on your own machine can write a match assessment based only on your real experience.
 

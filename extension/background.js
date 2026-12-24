@@ -67,7 +67,7 @@ async function runOnce(base, key) {
 
   let resume = null
   if (task.resumeAvailable) {
-    const r = await api(base, key, '/autoapply/resume')
+    const r = await api(base, key, '/autoapply/resume?applicationId=' + encodeURIComponent(task.applicationId))
     if (r.ok) resume = { filename: task.resumeFilename || 'resume.pdf', base64: toBase64(await r.arrayBuffer()) }
   }
   const tab = await chrome.tabs.create({ url: url.href, active: false })
@@ -83,7 +83,7 @@ async function runOnce(base, key) {
     await log('No form found for ' + what); return
   }
   const summary = `Filled ${result.filled.length} field${result.filled.length === 1 ? '' : 's'}` +
-    (result.resumeAttached ? ' and attached your resume' : '') +
+    (result.resumeAttached ? ' and attached your résumé' + (task.resumeLabel ? ' "' + task.resumeLabel + '"' : '') : '') +
     (result.unanswered.length ? `. Still needs you: ${result.unanswered.join('; ')}` : '.')
 
   if (task.mode !== 'AUTO_SUBMIT') {

@@ -19,6 +19,9 @@ public class ApplicationRecord {
  public int applyAttempts=0;
  @Column(length=1000) public String applyNote;
  public Instant leaseUntil;
+ /** null = pick automatically, 0 = main resume, otherwise ResumeVersion id. */
+ public Long resumeChoice;
+ @Column(length=80) public String resumeUsed;
  public ApplicationRecord(){}
  public ApplicationRecord(Long id){jobId=id;}
 }

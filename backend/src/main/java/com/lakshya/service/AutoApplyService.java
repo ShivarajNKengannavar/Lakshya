@@ -26,10 +26,10 @@ public class AutoApplyService {
  private final JobRepository jobs;
  private final ProfileRepository profiles;
  private final SavedAnswerRepository answers;
- private final ResumeFileRepository resumes;
+ private final ResumeService resumes;
  private final NotificationRepository notifications;
  public AutoApplyService(ApplicationRepository apps,JobRepository jobs,ProfileRepository profiles,SavedAnswerRepository answers,
-   ResumeFileRepository resumes,NotificationRepository notifications){
+   ResumeService resumes,NotificationRepository notifications){
   this.apps=apps;this.jobs=jobs;this.profiles=profiles;this.answers=answers;this.resumes=resumes;this.notifications=notifications;
  }
 
@@ -38,7 +38,7 @@ public class AutoApplyService {
    String expectedSalary,String relocation,String yearsExperience,String country){}
  public record AnswerItem(String question,String keywords,String answer){}
  public record Task(Long applicationId,String mode,String url,String title,String company,Fill fill,List<AnswerItem> answers,
-   String resumeFilename,boolean resumeAvailable){}
+   String resumeFilename,boolean resumeAvailable,Long resumeId,String resumeLabel){}
  public record Report(String outcome,String message,List<String> unanswered,String confirmation){}
 
  public static boolean supported(String url){
@@ -69,10 +69,14 @@ public class AutoApplyService {
    apps.save(r);
    JobListing j=job.get();
    CandidateProfile p=profile();
-   Optional<ResumeFile> resume=resumes.findById(ResumeFile.ID);
+   Optional<ResumeService.Choice> choice=resumes.resolve(r,j);
+   Optional<ResumeService.Download> file=choice.flatMap(c->resumes.file(c.id()));
+   r.resumeUsed=choice.map(ResumeService.Choice::label).orElse(null);
+   apps.save(r);
    return Optional.of(new Task(r.id,mode,j.url,j.title,j.company,fill(p),
      answers.findAllByOrderByUpdatedAtDesc().stream().map(a->new AnswerItem(a.question,a.keywords,a.answer)).toList(),
-     resume.map(f->f.filename).orElse(""),resume.isPresent()));
+     file.map(ResumeService.Download::filename).orElse(""),file.isPresent(),
+     choice.map(ResumeService.Choice::id).orElse(null),choice.map(ResumeService.Choice::label).orElse(null)));
   }
   return Optional.empty();
  }
@@ -100,7 +104,8 @@ public class AutoApplyService {
   switch(outcome){
    case "SUBMITTED"->{
     r.status="SUBMITTED_AUTO";r.applyState="SUBMITTED";
-    r.evidence=cap("Auto-submitted "+now+". "+(report.confirmation()==null?"":report.confirmation().strip()),1800);
+    r.evidence=cap("Auto-submitted "+now+"."+(r.resumeUsed==null?"":" Résumé sent: "+r.resumeUsed+".")+" "
+      +(report.confirmation()==null?"":report.confirmation().strip()),1800);
     r.applyNote="Submitted automatically.";
     notify("APPLIED","Applied: "+what,"The employer confirmed receipt. Proof is saved in Applications.","Applications");
    }
