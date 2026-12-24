@@ -1,4 +1,4 @@
-/* JobPilot — Klein & Acid / Ink */
+/* Lakshya — Klein & Acid / Ink */
 .app-shell{display:flex;min-height:100vh;position:relative;isolation:isolate;overflow:hidden}
 .ambient{position:fixed;pointer-events:none;z-index:-1;border-radius:50%;filter:blur(110px)}
 .ambient-one{width:490px;height:490px;top:-250px;right:9%;background:rgba(0,47,167,.22)}

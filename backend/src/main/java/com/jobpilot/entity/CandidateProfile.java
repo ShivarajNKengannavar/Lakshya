@@ -1,7 +1,7 @@
 package com.jobpilot.entity;
 import jakarta.persistence.*;
 @Entity public class CandidateProfile {
- /** JobPilot is single-owner: there is exactly one profile row. */
+ /** Lakshya is single-owner: there is exactly one profile row. */
  public static final long OWNER_ID=1L;
  @Id public Long id=OWNER_ID;
  @Column(length=120) public String name="";

@@ -1,4 +1,4 @@
-name: Verify JobPilot
+name: Verify Lakshya
 on:
   push:
     branches: [main]

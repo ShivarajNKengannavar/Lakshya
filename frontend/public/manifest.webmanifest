@@ -1,19 +1,16 @@
 {
   "id": "/",
-  "name": "Sarathi AI — Career Intelligence",
-  "short_name": "Sarathi",
-  "description": "Private AI-assisted job discovery and application tracking.",
+  "name": "Lakshya",
+  "short_name": "Lakshya",
+  "description": "Only the jobs that fit you.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#090e1a",
+  "background_color": "#002FA7",
   "theme_color": "#002FA7",
   "icons": [
-    {
-      "src": "/jobpilot-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/app-icon-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "maskable" }
   ]
 }

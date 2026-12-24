@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lakshya</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;900&display=swap" rel="stylesheet">
+<style>
+  :root { --blue:#002FA7; --navy:#060A1F; --night:#04061A; --shade:#001768; --lime:#D4FF3A; --white:#fff; --F:clamp(64px, 14vw, 220px); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; overflow:hidden; }
+  body { background:var(--night); font-family:Unbounded, sans-serif; }
+
+  .stage { position:fixed; inset:0; overflow:hidden; background:var(--night); }
+  .stars { position:absolute; inset:0; }
+  .star  { position:absolute; width:3px; height:3px; border-radius:50%; background:#fff; }
+  .wash  { position:absolute; inset:0; background:var(--blue); clip-path:circle(0px at 100% 0%); }
+  .cam   { position:absolute; inset:0; transform-origin:50% 50%; z-index:2; }
+
+  .word  { position:absolute; left:50%; top:50%; transform:translate(-50%,-58%); display:flex; white-space:nowrap;
+           font-weight:900; font-size:var(--F); line-height:1; letter-spacing:-0.04em; color:var(--white);
+           text-shadow:.045em .055em 0 var(--shade); }
+  .ch    { position:relative; display:inline-block; transform-origin:50% 100%; }
+  .bl    { display:inline-block; width:0; height:0; vertical-align:baseline; }
+
+  .eye   { position:absolute; width:calc(var(--F)*.19); height:calc(var(--F)*.19); margin:calc(var(--F)*-.095) 0 0 calc(var(--F)*-.095);
+           border-radius:50%; background:var(--white); border:calc(var(--F)*.022) solid var(--navy); overflow:hidden; text-shadow:none; }
+  .pupil { position:absolute; left:50%; top:50%; width:46%; height:46%; margin:-23% 0 0 -23%; border-radius:50%; background:var(--navy); }
+  .lid   { position:absolute; left:-5%; top:-5%; width:110%; height:110%; background:var(--white); border-bottom:calc(var(--F)*.018) solid var(--navy); }
+
+  .z     { position:absolute; font-weight:900; color:rgba(255,255,255,.75); pointer-events:none; }
+
+  .dot   { position:absolute; width:calc(var(--F)*.155); height:calc(var(--F)*.155); margin:calc(var(--F)*-.0775) 0 0 calc(var(--F)*-.0775);
+           border-radius:50%; background:var(--lime); transform:scale(0); z-index:3; }
+  .wing  { position:absolute; top:30%; width:70%; height:40%; background:var(--lime); border-radius:50% 50% 50% 50% / 100% 100% 0 0; }
+  .wing.l { right:78%; transform-origin:100% 100%; } .wing.r { left:78%; transform-origin:0 100%; }
+
+  .arrow { position:absolute; left:0; top:0; display:none; background:var(--white); border-radius:2px; z-index:4;
+           box-shadow:calc(var(--F)*.045) calc(var(--F)*.055) 0 var(--shade); }
+  .arrow::before { content:""; position:absolute; left:50%; top:0; transform:translate(-50%,-92%);
+                   border-left:calc(var(--F)*.09) solid transparent; border-right:calc(var(--F)*.09) solid transparent;
+                   border-bottom:calc(var(--F)*.14) solid var(--lime); }
+  .arrow::after  { content:""; position:absolute; left:50%; bottom:0; transform:translateX(-50%);
+                   width:0; height:0; border-left:calc(var(--F)*.08) solid transparent; border-right:calc(var(--F)*.08) solid transparent;
+                   border-top:calc(var(--F)*.12) solid var(--lime); filter:drop-shadow(0 calc(var(--F)*-.06) 0 var(--lime)); }
+
+  svg.fx { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; z-index:5; }
+  svg.flashfx { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:1; }
+  .tag   { position:absolute; left:50%; transform:translateX(-50%); font-weight:500; font-size:clamp(13px,1.6vw,22px);
+           color:var(--white); opacity:0; white-space:nowrap; }
+  .tag b { font-weight:500; color:var(--navy); background:var(--lime); padding:.05em .4em; border-radius:6px; }
+  .ui    { position:absolute; background:none; color:rgba(255,255,255,.75); border:1px solid rgba(255,255,255,.35);
+           padding:9px 16px; border-radius:40px; cursor:pointer; font:500 12px Unbounded, sans-serif; z-index:6; }
+  .replay { bottom:28px; right:28px; opacity:0; }
+  .sound  { top:24px; right:24px; }
+  .skip   { bottom:28px; right:28px; }
+  .sound.on { background:var(--lime); color:var(--navy); border-color:var(--lime); }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="stars" id="stars"></div>
+  <div class="wash" id="wash"></div>
+  <svg class="flashfx" id="flashfx"></svg>
+  <div class="cam" id="cam">
+    <h1 class="word" id="word" aria-label="Lakshya"></h1>
+    <div class="dot" id="dot"><span class="wing l"></span><span class="wing r"></span></div>
+    <div class="arrow" id="arrow"></div>
+    <svg class="fx" id="fx"></svg>
+    <p class="tag" id="tag">Only the jobs that <b>fit you.</b></p>
+  </div>
+  <button class="ui replay" id="replay">↻ Replay</button>
+  <button class="ui sound" id="sound">Sound off</button>
+  <button class="ui skip" id="skip" hidden>Skip intro &rarr;</button>
+</div>
+
+<script src="/vendor/gsap.min.js"></script>
+<script>
+/*  LAKSHYA — "Arjuna saw only the bird's eye."
+    I.   Night. The letters sleep, flat as dashes, snoring.
+    II.  A bird flies across. Dawn spreads behind it. Each letter springs awake as it passes.
+    III. The bird loops around; every eye follows it. It lands inside the last "a": the target.
+    IV.  The "l" becomes an arrow. Nerves. The camera leans in. Release; the letters duck in a wave.
+    V.   Bullseye. The whole screen becomes a target. The "a" is dizzy; the others cheer.
+    VI.  The arrow flies home and becomes the "l". Eyes close. The logo remains.            */
+
+const $ = id => document.getElementById(id);
+const stage = $("stage"), cam = $("cam"), word = $("word"), fx = $("fx"), flashfx = $("flashfx"), dot = $("dot"), arrow = $("arrow");
+const NS = "http://www.w3.org/2000/svg";
+const NAME = "lakshya";
+
+NAME.split("").forEach(c => {
+  const s = document.createElement("span");
+  s.className = "ch"; s.setAttribute("aria-hidden", "true");
+  s.innerHTML = `${c}<i class="bl"></i><span class="eye"><span class="pupil"></span><span class="lid"></span></span>`;
+  word.appendChild(s);
+});
+const L = gsap.utils.toArray(".ch");
+const eyes = L.map(l => l.querySelector(".eye"));
+const pupils = L.map(l => l.querySelector(".pupil"));
+const lids = L.map(l => l.querySelector(".lid"));
+const first = L[0], last = L[L.length - 1], mid = L.slice(1, -1);
+
+// stars for the night scene
+for (let i = 0; i < 60; i++) {
+  const s = document.createElement("i"); s.className = "star";
+  s.style.left = Math.random() * 100 + "%"; s.style.top = Math.random() * 100 + "%";
+  s.style.opacity = .2 + Math.random() * .6; s.style.transform = `scale(${.5 + Math.random()})`;
+  $("stars").appendChild(s);
+  gsap.to(s, { opacity: .1, duration: 1 + Math.random() * 2, repeat: -1, yoyo: true, delay: Math.random() * 2 });
+}
+
+/* ---------- sound: generated in the browser, no files ---------- */
+let AC = null, soundOn = false;
+function sfx(kind) {
+  if (!soundOn || !AC) return;
+  const t = AC.currentTime, out = AC.createGain(); out.connect(AC.destination);
+  const tone = (f1, f2, dur, type = "sine", vol = .25) => {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g).connect(out); o.start(t); o.stop(t + dur);
+  };
+  const noise = (dur, f1, f2, vol = .3) => {
+    const b = AC.createBuffer(1, AC.sampleRate * dur, AC.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const n = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+    n.buffer = b; f.type = "bandpass"; f.Q.value = 1.2;
+    f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    n.connect(f).connect(g).connect(out); n.start(t);
+  };
+  ({
+    snore:   () => noise(.5, 300, 180, .06),
+    chirp:   () => { tone(2200, 3200, .06, "sine", .1); setTimeout(() => sfx("chirp2"), 90); },
+    chirp2:  () => tone(2600, 3600, .05, "sine", .08),
+    flutter: () => noise(.04, 3000, 2200, .06),
+    spring:  () => tone(260, 720, .14, "triangle", .14),
+    land:    () => tone(220, 90, .12, "sine", .3),
+    stretch: () => tone(200, 420, .3, "triangle", .1),
+    creak:   () => tone(90, 70, .35, "sawtooth", .04),
+    whoosh:  () => noise(.35, 600, 4000, .35),
+    thwack:  () => { tone(160, 40, .25, "sine", .6); noise(.12, 2500, 800, .5); },
+    boing:   () => tone(300, 600, .25, "triangle", .12),
+  })[kind]?.();
+}
+
+/* ---------- measurements ---------- */
+let tl, M;
+function measure() {
+  gsap.set(cam, { scale: 1, x: 0, y: 0 });
+  gsap.set(L, { clearProps: "transform" });
+  const F = parseFloat(getComputedStyle(word).fontSize);
+  const ctx = document.createElement("canvas").getContext("2d");
+  ctx.font = `900 ${F}px Unbounded`;
+  const sr = stage.getBoundingClientRect();
+  const m = { F, letters: [] };
+  L.forEach((el, i) => {
+    const r = el.getBoundingClientRect();
+    const base = el.querySelector(".bl").getBoundingClientRect().top - r.top;
+    const c = NAME[i], asc = ctx.measureText(c).actualBoundingBoxAscent;
+    const ex = { k: .3, h: .3, y: .3 }[c] ?? .5;
+    m.letters.push({ cx: r.left - sr.left + r.width / 2, r, base, asc });
+    gsap.set(el.querySelector(".eye"), { left: r.width * ex, top: base - asc + F * .02 });
+  });
+  const la = m.letters[m.letters.length - 1];
+  m.tx = la.r.left - sr.left + la.r.width * .47;
+  m.ty = la.r.top - sr.top + la.base - la.asc * .34;
+  const fl = m.letters[0];
+  m.lw = F * .2; m.lh = fl.asc;
+  m.lx = fl.cx; m.ly = fl.r.top - sr.top + fl.base - fl.asc / 2;
+  m.wordL = fl.r.left - sr.left; m.base = fl.r.top - sr.top + fl.base;
+  gsap.set("#tag", { top: m.base + F * .34 });
+  return m;
+}
+
+/* ---------- drawn effects ---------- */
+function starburst(x, y, size) {
+  const g = document.createElementNS(NS, "g");
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + Math.random() * .2;
+    const r1 = size * (.55 + Math.random() * .15), r2 = size * (1 + Math.random() * .5);
+    const ln = document.createElementNS(NS, "line");
+    ln.setAttribute("x1", x + Math.cos(a) * r1); ln.setAttribute("y1", y + Math.sin(a) * r1);
+    ln.setAttribute("x2", x + Math.cos(a) * r2); ln.setAttribute("y2", y + Math.sin(a) * r2);
+    ln.setAttribute("stroke", i % 3 ? "#fff" : "#D4FF3A"); ln.setAttribute("stroke-width", size * .07); ln.setAttribute("stroke-linecap", "round");
+    g.appendChild(ln);
+  }
+  let d = "";
+  for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2, r = (i % 2 ? .28 : .5) * size; d += (i ? "L" : "M") + (x + Math.cos(a) * r) + "," + (y + Math.sin(a) * r); }
+  const star = document.createElementNS(NS, "path");
+  star.setAttribute("d", d + "Z"); star.setAttribute("fill", "none"); star.setAttribute("stroke", "#fff");
+  star.setAttribute("stroke-width", size * .05); star.setAttribute("stroke-linejoin", "round");
+  g.appendChild(star); fx.appendChild(g);
+  gsap.fromTo(g, { scale: .3, opacity: 1, transformOrigin: `${x}px ${y}px` }, { scale: 1.15, duration: .35, ease: "expo.out" });
+  gsap.to(g, { opacity: 0, duration: .25, delay: .3, onComplete: () => g.remove() });
+}
+function wobblyRings(x, y, size) {
+  [1, 1.5].forEach((k, i) => {
+    const c = document.createElementNS(NS, "circle");
+    c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", size * k);
+    c.setAttribute("fill", "none"); c.setAttribute("stroke", "#fff"); c.setAttribute("stroke-width", size * .06);
+    c.setAttribute("stroke-dasharray", `${size * 2.2} ${size * .25}`);
+    fx.appendChild(c);
+    gsap.fromTo(c, { scale: .4, opacity: 1, rotation: 0, transformOrigin: `${x}px ${y}px` },
+      { scale: 1.6 + i * .5, rotation: 40, opacity: 0, duration: .8, delay: i * .08, ease: "power2.out", onComplete: () => c.remove() });
+  });
+}
+function targetFlash(x, y) {                       // the whole screen becomes a bullseye for an instant
+  const maxR = Math.hypot(innerWidth, innerHeight), step = M.F * .42;
+  for (let r = Math.ceil(maxR / step) * step, k = 0; r > 0; r -= step, k++) {
+    const c = document.createElementNS(NS, "circle");
+    c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", r);
+    c.setAttribute("fill", k % 2 ? "#002FA7" : "#D4FF3A");
+    flashfx.appendChild(c);
+  }
+  gsap.fromTo(flashfx, { opacity: 1, scale: 1.08, transformOrigin: `${x}px ${y}px` }, { scale: 1, duration: .16, ease: "power2.out" });
+  gsap.to(flashfx, { opacity: 0, duration: .12, delay: .16, onComplete: () => { flashfx.innerHTML = ""; } });
+}
+function speedDashes(x, y, dir, size) {
+  for (let i = 0; i < 3; i++) {
+    const ln = document.createElementNS(NS, "line"), yy = y + (i - 1) * size * .35;
+    ln.setAttribute("x1", x); ln.setAttribute("y1", yy); ln.setAttribute("x2", x - dir * size * (.5 + i * .2)); ln.setAttribute("y2", yy);
+    ln.setAttribute("stroke", "#fff"); ln.setAttribute("stroke-width", size * .06); ln.setAttribute("stroke-linecap", "round");
+    fx.appendChild(ln);
+    gsap.fromTo(ln, { opacity: 1, x: 0 }, { opacity: 0, x: -dir * size * .6, duration: .35, delay: i * .03, onComplete: () => ln.remove() });
+  }
+}
+let zTimer;
+function snore() {                                 // little z's float up from sleeping letters
+  clearInterval(zTimer);
+  zTimer = setInterval(() => {
+    const i = [1, 3, 5][Math.floor(Math.random() * 3)], m = M.letters[i];
+    const z = document.createElement("span"); z.className = "z"; z.textContent = "z";
+    z.style.fontSize = M.F * .16 + "px"; z.style.left = m.cx + "px"; z.style.top = (m.base - M.F * .25) + "px";
+    cam.appendChild(z); sfx("snore");
+    gsap.fromTo(z, { opacity: 0, y: 0, x: 0, scale: .6 }, { opacity: 1, y: -M.F * .5, x: M.F * .15, scale: 1.2, rotation: 15, duration: 1.4, ease: "sine.out" });
+    gsap.to(z, { opacity: 0, duration: .4, delay: 1, onComplete: () => z.remove() });
+  }, 380);
+}
+
+function lookAt(px, py, dur = .2) {
+  const sr = stage.getBoundingClientRect();
+  pupils.forEach((p, i) => {
+    const e = eyes[i].getBoundingClientRect();
+    const ex = e.left + e.width / 2 - sr.left, ey = e.top + e.height / 2 - sr.top;
+    const a = Math.atan2(py - ey, px - ex), r = e.width * .2;
+    gsap.to(p, { x: Math.cos(a) * r, y: Math.sin(a) * r, duration: dur, ease: "power3.out", overwrite: true });
+  });
+}
+const birdPos = () => { const r = dot.getBoundingClientRect(), sr = stage.getBoundingClientRect(); return [r.left + r.width / 2 - sr.left, r.top + r.height / 2 - sr.top]; };
+const flap = { t: null };
+function flapping(on) {
+  if (flap.t) flap.t.kill();
+  if (on) flap.t = gsap.timeline({ repeat: -1 })
+    .to(".wing.l", { rotation: -55, duration: .07 }).to(".wing.r", { rotation: 55, duration: .07 }, "<")
+    .to(".wing.l", { rotation: 20, duration: .07 }).to(".wing.r", { rotation: -20, duration: .07 }, "<");
+  else gsap.to(".wing", { rotation: 0, scale: 0, duration: .2 });
+}
+
+/* ---------- the film ---------- */
+function build() {
+  if (tl) tl.kill();
+  clearInterval(zTimer);
+  fx.innerHTML = ""; flashfx.innerHTML = "";
+  document.querySelectorAll(".z").forEach(z => z.remove());
+  M = measure();
+  const F = M.F, W = innerWidth, H = innerHeight;
+
+  gsap.set(stage, { x: 0, y: 0 });
+  gsap.set("#wash", { clipPath: `circle(0px at ${W + 40}px ${M.ty - F}px)` });
+  gsap.set("#stars", { opacity: 1 });
+  gsap.set(word, { color: "#fff" });
+  gsap.set(L, { scaleY: .13, scaleX: 1.08, x: 0, y: 0 });              // asleep: flat as dashes
+  gsap.set(eyes, { scale: 1 }); gsap.set(pupils, { x: 0, y: 0 }); gsap.set(lids, { yPercent: 0 });
+  gsap.set(dot, { scale: 0, left: W + 60, top: M.ty - F * 1.05, backgroundColor: "#D4FF3A" });
+  gsap.set(".wing", { scale: 1, rotation: 0 });
+  gsap.set(arrow, { display: "none" });
+  gsap.set(["#tag", "#replay"], { opacity: 0, y: 0 });
+
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    gsap.set(L, { scaleY: 1, scaleX: 1 }); gsap.set(eyes, { scale: 0 });
+    gsap.set("#wash", { clipPath: `circle(${Math.hypot(W, H) * 2}px at 50% 50%)` });
+    gsap.set(dot, { scale: 1, left: M.tx, top: M.ty }); gsap.set(".wing", { scale: 0 });
+    gsap.set(["#tag", "#replay"], { opacity: 1 }); if (APP) setTimeout(enter, 1200); return;
+  }
+
+  tl = gsap.timeline();
+
+  // I. Night: the letters breathe in their sleep
+  tl.add(() => snore(), 0)
+    .to(L, { scaleY: .17, duration: .45, stagger: .08, yoyo: true, repeat: 1, ease: "sine.inOut" }, .1)
+
+  // II. The bird flies across the word; dawn spreads behind it; each letter springs awake as it passes
+    .addLabel("bird", 1.7)
+    .add(() => { clearInterval(zTimer); flapping(true); sfx("chirp"); gsap.set(dot, { scale: 1 }); }, "bird");
+
+  const bx0 = W + 60, bx1 = M.wordL - F * .7, flyDur = 1.7;
+  const by = M.ty - F * 1.05;
+  tl.to({ p: 0 }, { p: 1, duration: flyDur, ease: "none", onUpdate() {
+        const p = this.targets()[0].p, x = bx0 + (bx1 - bx0) * p, y = by + Math.sin(p * Math.PI * 6) * F * .12;
+        gsap.set(dot, { left: x, top: y });
+        if (Math.random() < .1) sfx("flutter");
+        lookAt(x, y, .06);
+      } }, "bird")
+    .to("#wash", { clipPath: `circle(${Math.hypot(W, H) * 1.2}px at ${W + 40}px ${by}px)`, duration: flyDur + .4, ease: "power2.inOut" }, "bird")
+    .to("#stars", { opacity: 0, duration: flyDur, ease: "power1.in" }, "bird");
+
+  M.letters.forEach((m, i) => {
+    const t = Math.max(0, (bx0 - m.cx) / (bx0 - bx1)) * flyDur;
+    tl.add(() => sfx("spring"), `bird+=${t}`)
+      .to(L[i], { scaleY: 1.3, scaleX: .85, duration: .14, ease: "power3.out" }, `bird+=${t}`)
+      .to(L[i], { scaleY: 1, scaleX: 1, duration: .6, ease: "elastic.out(1.3,.3)" }, ">")
+      .to(lids[i], { yPercent: -105, duration: .12, ease: "power2.out" }, `bird+=${t + .05}`);
+  });
+
+  // III. The bird loops up and around; every eye follows; it hovers... and lands inside the last "a"
+  const loop = { p: 0 };
+  const lx0 = bx1, ly0 = by, cx1 = M.wordL + (M.tx - M.wordL) * .5, cy1 = M.ty - F * 2.1;
+  tl.to(loop, { p: 1, duration: 1.2, ease: "power1.inOut", onUpdate() {
+        const p = loop.p, x = (1 - p) ** 2 * lx0 + 2 * (1 - p) * p * cx1 + p * p * M.tx;
+        const y = (1 - p) ** 2 * ly0 + 2 * (1 - p) * p * cy1 + p * p * (M.ty - F * 1.05);
+        gsap.set(dot, { left: x, top: y }); lookAt(x, y, .06);
+        if (Math.random() < .1) sfx("flutter");
+      } }, `bird+=${flyDur}`)
+    .add(() => sfx("chirp"))
+    .to(mid, { y: -F * .07, duration: .12, stagger: .02, yoyo: true, repeat: 1, ease: "power2.out" }, "<")
+    .to(dot, { y: -F * .05, duration: .18, yoyo: true, repeat: 3, ease: "sine.inOut" }, "+=.05")
+    .add(() => flapping(false))
+    .to(dot, { top: M.ty, y: 0, duration: .5, ease: "bounce.out", onUpdate: () => lookAt(...birdPos(), .05) })
+    .add(() => sfx("land"), "-=.38")
+    .to(last, { scaleY: .9, scaleX: 1.06, duration: .08, yoyo: true, repeat: 1 }, "-=.38")
+
+  // IV. The "l" stretches; everyone turns to it; it tips over and becomes the arrow
+    .add(() => { lookAt(M.lx, M.ly - F * .35, .15); sfx("stretch"); }, "+=.25")
+    .to(first, { scaleY: 1.18, scaleX: .9, duration: .3, ease: "power2.out" }, "<")
+    .add(() => {
+      gsap.set(first, { opacity: 0, scaleY: 1, scaleX: 1 });
+      gsap.set(arrow, { display: "block", width: M.lw, height: M.lh * 1.18, left: M.lx - M.lw / 2, top: M.ly - M.lh * .68,
+                        rotation: 0, x: 0, y: 0, scaleX: 1, transformOrigin: "50% 50%" });
+    }, "+=.15")
+    .to(arrow, { rotation: 90, height: M.lh, y: (M.ty - M.ly) + M.lh * .09, x: -F * .25, duration: .4, ease: "back.out(2)" })
+    .add(() => lookAt(M.lx - F * .2, M.ty, .15), "<.2")
+    .to(lids.slice(1, -1), { yPercent: -58, duration: .15 }, "<")
+
+  // the camera leans in on the target while the bow is drawn; the letters shiver
+    .add(() => sfx("creak"))
+    .to(cam, { scale: 1.12, duration: .9, ease: "power2.inOut", transformOrigin: `${M.tx}px ${M.ty}px` }, "<")
+    .to(arrow, { x: -F * .5, scaleX: .92, duration: .4, ease: "power2.out" }, "<")
+    .to(mid, { x: () => gsap.utils.random(-3, 3), duration: .035, repeat: 13, yoyo: true, ease: "none" }, "<")
+    .to(arrow, { x: -F * .47, duration: .04, repeat: 5, yoyo: true })
+    .set(mid, { x: 0 })
+    .addLabel("fire")
+    .add(() => { speedDashes(M.lx - F * .4, M.ty, 1, F * .5); sfx("whoosh"); }, "fire")
+    .to(arrow, { x: (M.tx - M.lx) - M.lh / 2 + F * .05, scaleX: 1, duration: .34, ease: "power2.in" }, "fire")
+    .addLabel("hit", "fire+=.34");
+
+  // the ducking wave
+  const x0 = M.lx - F * .47 + M.lh / 2, x1 = M.tx + F * .05;
+  mid.forEach((l, k) => {
+    const tt = Math.sqrt(Math.max(0, Math.min(1, (M.letters[k + 1].cx - x0) / (x1 - x0)))) * .34;
+    tl.to(l, { scaleY: .28, scaleX: 1.12, duration: .07, ease: "power3.in" }, `fire+=${Math.max(0, tt - .09)}`)
+      .to(lids[k + 1], { yPercent: 0, duration: .05 }, "<")
+      .to(l, { scaleY: 1, scaleX: 1, duration: .55, ease: "elastic.out(1.4,.3)" }, `fire+=${tt + .05}`)
+      .to(lids[k + 1], { yPercent: -105, duration: .1 }, "<");
+  });
+
+  // V. BULLSEYE
+  tl.add(() => { targetFlash(M.tx, M.ty); starburst(M.tx, M.ty, F * .55); wobblyRings(M.tx, M.ty, F * .2); sfx("thwack"); }, "hit")
+    .set(word, { color: "#060A1F" }, "hit")
+    .set(word, { color: "#fff" }, "hit+=.16")
+    .to(cam, { scale: 1, duration: .5, ease: "expo.out" }, "hit")
+    .to(stage, { x: "random(-14,14)", y: "random(-10,10)", duration: .04, repeat: 7, yoyo: true, ease: "none" }, "hit")
+    .set(stage, { x: 0, y: 0 }, "hit+=.32")
+    .to(last, { x: F * .06, rotation: 9, duration: .06 }, "hit")
+    .to(last, { x: 0, rotation: 0, duration: .9, ease: "elastic.out(1.5,.25)" }, ">")
+    .to(arrow, { rotation: 96, duration: .05, repeat: 7, yoyo: true, ease: "sine.inOut" }, "hit")
+    .add(() => {
+      const p = pupils[pupils.length - 1], r = F * .045, o = { a: 0 };
+      gsap.to(o, { a: Math.PI * 6, duration: 1, ease: "power1.out", onUpdate: () => gsap.set(p, { x: Math.cos(o.a) * r, y: Math.sin(o.a) * r }) });
+    }, "hit+=.05")
+    .to(mid, { y: -F * .14, duration: .18, stagger: .05, yoyo: true, repeat: 1, ease: "power2.out", onStart: () => sfx("boing") }, "hit+=.45")
+    .add(() => lookAt(M.tx, M.ty, .1), "hit+=1.05")
+
+  // VI. The arrow flies home and becomes the "l"; eyes close; the logo remains
+    .add(() => { sfx("whoosh"); lookAt(M.lx, M.ly - F * .7, .2); }, "hit+=1.15")
+    .to(arrow, { x: 0, y: -F * .7, rotation: -270, duration: .55, ease: "power2.inOut" }, "hit+=1.15")
+    .to(arrow, { y: 0, height: M.lh * 1.18, duration: .25, ease: "power3.in" })
+    .add(() => { gsap.set(arrow, { display: "none" }); gsap.set(first, { opacity: 1 }); sfx("land"); lookAt(M.lx, M.ly, .15); })
+    .to(first, { scaleY: .7, scaleX: 1.25, duration: .07 })
+    .to(first, { scaleY: 1, scaleX: 1, duration: .5, ease: "elastic.out(1.3,.35)" })
+    .to(lids, { yPercent: 0, duration: .12, stagger: .05 }, "+=.35")
+    .to(eyes, { scale: 0, duration: .2, stagger: .05, ease: "back.in(2)" }, "<.1")
+    .to(dot, { scale: 1.25, duration: .2, yoyo: true, repeat: 1, ease: "sine.inOut" })
+    .fromTo("#tag", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .6, ease: "expo.out" }, "-=.1")
+    .to("#replay", { opacity: 1, duration: .4 })
+    .add(() => { if (APP) setTimeout(enter, 1400); });
+}
+
+// After the film: hover a letter and its eye peeks open
+L.forEach((l, i) => l.addEventListener("mouseenter", () => {
+  if (tl && tl.isActive()) return;
+  gsap.timeline()
+    .set(lids[i], { yPercent: -105 }).set(pupils[i], { x: 0, y: 0 })
+    .to(eyes[i], { scale: 1, duration: .25, ease: "back.out(3)" })
+    .to(l, { y: -M.F * .08, duration: .15, yoyo: true, repeat: 1 }, "<")
+    .to(eyes[i], { scale: 0, duration: .2, ease: "back.in(2)" }, "+=.7");
+}));
+
+// Opened by the app (/intro.html?app): Skip button, Esc/Enter skip, and continue to the workspace at the end.
+const APP = new URLSearchParams(location.search).has("app");
+function enter() { location.replace("/"); }
+if (APP) {
+  $("skip").hidden = false; $("skip").onclick = enter; $("replay").style.display = "none";
+  addEventListener("keydown", e => { if (e.key === "Escape" || e.key === "Enter") enter(); });
+}
+$("replay").onclick = build;
+$("sound").onclick = () => {
+  soundOn = !soundOn;
+  $("sound").textContent = soundOn ? "Sound on" : "Sound off";
+  $("sound").classList.toggle("on", soundOn);
+  if (soundOn) { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); build(); }
+};
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(build, 300); });
+document.fonts.ready.then(() => requestAnimationFrame(build));
+</script>
+</body>
+</html>

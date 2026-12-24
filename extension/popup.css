@@ -1,6 +1,6 @@
 :root{color-scheme:dark;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
 *{box-sizing:border-box}body{width:334px;margin:0;background:#0b1425;color:#eff4ff}
-main{padding:22px}header{display:flex;gap:10px;align-items:center}.mark{height:37px;width:37px;background:#d4ff3a;color:#002fa7;border-radius:11px;display:grid;place-items:center;font-size:24px;font-weight:900}
+main{padding:22px}header{display:flex;gap:10px;align-items:center}.mark{height:37px;width:37px;display:block}
 h1{font-size:24px;letter-spacing:-1.5px;margin:0}h1 span{color:#d4ff3a}header small{font-size:9px;letter-spacing:1.6px;color:#9eaed0}
 h2{font-size:28px;letter-spacing:-1.3px;line-height:1.14;margin:30px 0 12px}h2 em{font-style:normal;color:#d4ff3a}
 p{font-size:12px;line-height:1.7;color:#b3c1dc}.target{border:1px solid #ffffff24;background:#172641;border-radius:12px;padding:12px;display:flex;gap:9px;align-items:center;font-size:11px;color:#dbe6ff;margin:18px 0}

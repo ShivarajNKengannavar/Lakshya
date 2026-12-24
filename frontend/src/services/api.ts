@@ -53,7 +53,7 @@ export class AuthError extends Error {
 const base = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const key = getAccessKey()
-  if (!key) throw new AuthError('Enter your JobPilot access key to unlock the workspace.')
+  if (!key) throw new AuthError('Enter your Lakshya access key to unlock the workspace.')
   const headers = new Headers(options.headers)
   headers.set('Authorization', 'Bearer ' + key)
   if (!(options.body instanceof FormData)) headers.set('Content-Type', 'application/json')

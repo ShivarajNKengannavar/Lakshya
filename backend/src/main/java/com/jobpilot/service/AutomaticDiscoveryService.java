@@ -53,7 +53,7 @@ public class AutomaticDiscoveryService {
  public synchronized DiscoverResult refresh(){
   CandidateProfile profile=profiles.findById(CandidateProfile.OWNER_ID).orElseGet(CandidateProfile::new);
   List<String> terms=keywords(profile.roles);
-  if(terms.isEmpty())return new DiscoverResult(0,0,"Himalayas",null,null,true,"Add your target roles in Profile so JobPilot knows what to search for.");
+  if(terms.isEmpty())return new DiscoverResult(0,0,"Himalayas",null,null,true,"Add your target roles in Profile so Lakshya knows what to search for.");
   String country=country(profile.discoveryCountry);
   String level=level(profile.experienceLevel);
   // Any change to roles, country or level re-queries immediately.
@@ -69,7 +69,7 @@ public class AutomaticDiscoveryService {
     String query=URLEncoder.encode(term,StandardCharsets.UTF_8);
     URI uri=URI.create("https://himalayas.app/jobs/api/search?q="+query+(country.isEmpty()?"":"&country="+country)+"&sort=recent&page=1");
     HttpRequest request=HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(22))
-      .header("Accept","application/json").header("User-Agent","JobPilotAI/0.4 (personal remote job search)")
+      .header("Accept","application/json").header("User-Agent","Lakshya/0.4 (personal remote job search)")
       .GET().build();
     HttpResponse<String> response=http.send(request,HttpResponse.BodyHandlers.ofString());
     if(response.statusCode()==429)throw new IllegalStateException("Himalayas rate limit reached; retry tomorrow");

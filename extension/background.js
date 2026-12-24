@@ -1,4 +1,4 @@
-/* Sarathi auto-apply worker (Manifest V3 service worker).
+/* Lakshya auto-apply worker (Manifest V3 service worker).
  * Every 2 minutes, if enabled on this computer, asks the backend for the next approved job, opens its official
  * application page in a background tab, fills it from the answer bank, and then:
  *  - PRACTICE mode: leaves the filled tab for the owner to review and submit;
@@ -32,7 +32,7 @@ async function log(text) { await chrome.storage.local.set({ lastRun: { at: Date.
 async function api(base, key, path, options = {}) {
   const res = await fetch(base + '/api' + path, { ...options, credentials: 'omit', cache: 'no-store',
     headers: { Authorization: 'Bearer ' + key, ...(options.body ? { 'Content-Type': 'application/json' } : {}) } })
-  if (res.status === 401) throw new Error('Device key rejected. Pair this computer again in Sarathi Settings.')
+  if (res.status === 401) throw new Error('Device key rejected. Pair this computer again in Lakshya Settings.')
   return res
 }
 const report = (base, key, id, body) => api(base, key, '/autoapply/' + id + '/report', { method: 'POST', body: JSON.stringify(body) })

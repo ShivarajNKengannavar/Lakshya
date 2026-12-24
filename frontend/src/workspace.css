@@ -1,8 +1,8 @@
-/* JobPilot AI / Klein & Acid design system */
+/* Lakshya / Klein & Acid design system */
 .jp-shell{min-height:100vh;display:flex;background:var(--page);color:var(--text)}
 .jp-sidebar{width:258px;flex-shrink:0;height:100vh;position:sticky;top:0;z-index:20;display:flex;flex-direction:column;padding:29px 17px 18px 22px;background:#0d1628;border-right:1px solid rgba(166,185,255,.12)}
 .jp-logo{display:flex;align-items:center;gap:10px;border:0;background:none;color:white;padding:0 5px;text-align:left;font:800 25px 'Syne',sans-serif;letter-spacing:-1.5px}
-.jp-logo>span:nth-child(2)>span{color:#d4ff3a}
+.jp-logo>.jp-wordmark,.jp-auth-brand>.jp-wordmark{font:900 22px 'Unbounded',sans-serif;letter-spacing:-.03em}.jp-logo>svg,.jp-auth-brand>svg{flex:none}
 .jp-logo small{font:600 9px 'Space Grotesk',sans-serif;letter-spacing:1px;color:#d4ff3a;padding:4px 5px;border:1px solid #d4ff3a44;border-radius:5px;margin-left:auto}
 .jp-mark{width:35px;height:35px;background:#d4ff3a;color:#071c58;border-radius:10px;display:grid;place-items:center;transform:rotate(-8deg)}
 .jp-nav-label,.jp-eyebrow{color:var(--muted);font:700 10px/1.5 'Space Grotesk',sans-serif;letter-spacing:2px}

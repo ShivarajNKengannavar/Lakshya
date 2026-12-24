@@ -1,4 +1,4 @@
-/* JobPilot sign-in. Left: Klein-blue poster (brand). Right: quiet ink panel with one clear way in. */
+/* Lakshya sign-in. Left: Klein-blue poster (brand). Right: quiet ink panel with one clear way in. */
 .jp-auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.38fr) minmax(400px,1fr);background:#070b16;color:#f4f6ff;font-family:'DM Sans',sans-serif}
 
 /* ---------- Poster ---------- */
@@ -9,7 +9,6 @@
 .jp-auth-poster:after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,transparent 0 calc(100% - 1px),#ffffff1f calc(100% - 1px))}
 
 .jp-auth-brand{display:flex;align-items:center;gap:11px;font:800 26px 'Syne',sans-serif;letter-spacing:-1.5px}
-.jp-auth-brand>span:last-child>span{color:#d4ff3a}
 .jp-auth-brand .jp-mark{box-shadow:0 10px 30px #00000040}
 
 .jp-auth-copy{position:relative;z-index:2;margin-top:clamp(36px,9vh,96px);max-width:720px}

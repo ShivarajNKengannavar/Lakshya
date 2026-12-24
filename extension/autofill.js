@@ -1,4 +1,4 @@
-/* Sarathi form filler. Injected into Greenhouse / Lever application pages by background.js.
+/* Lakshya form filler. Injected into Greenhouse / Lever application pages by background.js.
  * Fills only from the owner's saved profile and answer bank. Never answers demographic or consent questions,
  * never guesses dropdowns or radio buttons, never solves CAPTCHAs. Safe to inject more than once. */
 (() => {
@@ -180,7 +180,7 @@
           input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true }))
           out.filled.push('Resume'); out.resumeAttached = true
         } catch (e) { if (req) out.unanswered.push('Resume upload') }
-      } else if (req && !(input.files && input.files.length)) out.unanswered.push(short(isResume ? 'Resume (upload your PDF in Sarathi Profile)' : label))
+      } else if (req && !(input.files && input.files.length)) out.unanswered.push(short(isResume ? 'Resume (upload your PDF in Lakshya Profile)' : label))
     }
     out.unanswered = [...new Set(out.unanswered)]
     out.captcha = captchaVisible()

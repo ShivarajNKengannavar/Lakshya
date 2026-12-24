@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import LakshyaLogo from './components/LakshyaLogo'
 import type { FormEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   Activity, ArrowRight, ArrowUpRight, Bookmark, BookmarkCheck, BriefcaseBusiness,
   Check, CheckCircle2, ChevronDown, CircleHelp, ClipboardCheck, Compass,
   FileText, GitBranch, LayoutDashboard, Menu, Moon, Plus, Radar,
-  Inbox, RefreshCw, Search, Settings2, ShieldCheck, Sparkles, Sun, Trash2, Upload, X, Zap,
+  Inbox, RefreshCw, Search, Settings2, ShieldCheck, Sparkles, Sun, Trash2, Upload, X,
 } from 'lucide-react'
 import { api, json, put, getAccessKey, setAccessKey, AuthError } from './services/api'
 import type { Candidate, Source, Job, JobDetail, Application, Stats, AIHealth, Assessment, SyncReport, SystemHealth, Approval, NotificationFeed, ScanResult, AutoApplyMode } from './services/api'
@@ -16,7 +17,7 @@ import AnswerBank from './components/AnswerBank'
 import './workspace.css'
 import AuthScreen from './components/AuthScreen'
 
-type Page = 'Overview' | 'Discover' | 'Saved jobs' | 'Approvals' | 'Applications' | 'AI Pilot' | 'Profile' | 'Settings'
+type Page = 'Overview' | 'Discover' | 'Saved jobs' | 'Approvals' | 'Applications' | 'AI Coach' | 'Profile' | 'Settings'
 type Theme = 'dark' | 'light'
 type Notification = { kind: 'ok' | 'error'; text: string }
 type IconComponent = typeof LayoutDashboard
@@ -27,7 +28,7 @@ const navigation: { label: Page; icon: IconComponent; caption: string }[] = [
   { label: 'Saved jobs', icon: Bookmark, caption: 'Your shortlist' },
   { label: 'Approvals', icon: Inbox, caption: 'Matches waiting for your OK' },
   { label: 'Applications', icon: ClipboardCheck, caption: 'Track each move' },
-  { label: 'AI Pilot', icon: Sparkles, caption: 'Resume intelligence' },
+  { label: 'AI Coach', icon: Sparkles, caption: 'Resume intelligence' },
   { label: 'Profile', icon: FileText, caption: 'Your verified details' },
   { label: 'Settings', icon: Settings2, caption: 'Preferences & sources' },
 ]
@@ -222,7 +223,7 @@ function Workspace() {
   const approveItem = (item: Approval) => void run('approve-' + item.id, () => api<Approval>('/approvals/' + item.id + '/approve', { method: 'POST' }),
     'Approved. It is waiting under "Ready to apply" whenever you are.')
   const skipItem = (item: Approval) => void run('skip-' + item.id, () => api<Approval>('/approvals/' + item.id + '/skip', { method: 'POST' }),
-    'Skipped. Sarathi will not suggest this job again.')
+    'Skipped. Lakshya will not suggest this job again.')
   const applyItem = (item: Approval) => {
     if (!item.job) return
     openListing(item.job) // open synchronously so the browser does not block the new tab
@@ -286,8 +287,8 @@ function Workspace() {
       {mobileOpen && <button type="button" className="jp-mobile-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
       <aside className={'jp-sidebar ' + (mobileOpen ? 'open' : '')}>
         <button type="button" className="jp-logo" onClick={() => navigate('Overview')}>
-          <span className="jp-mark"><Zap size={21} fill="currentColor" /></span>
-          <span>sarathi<span>.</span></span>
+          <LakshyaLogo size={38} animated decorative />
+          <span className="jp-wordmark">lakshya</span>
           <small>V0.3</small>
         </button>
         <div className="jp-nav-label">THE WORKSPACE</div>
@@ -340,7 +341,7 @@ function Workspace() {
                 <section className="jp-hero">
                   <div className="jp-hero-copy"><div className="jp-eyebrow">LOCAL-FIRST CAREER INTELLIGENCE</div><h2>Ambition.<br/>Meet your <span>advantage.</span></h2><p>Discover real openings, match honestly, and track every step.</p><button type="button" className="jp-cta" onClick={() => navigate('Discover')}>Explore opportunities <ArrowUpRight size={19}/></button></div>
                   <div className="jp-orbit" aria-hidden="true"><div className="jp-orbit-core"/><span/><span/><span/><span/></div>
-                  <div className="jp-hero-index">SARATHI / 2026</div>
+                  <div className="jp-hero-index">LAKSHYA / 2026</div>
                 </section>
                 <div className="jp-section-title"><div><div className="jp-eyebrow">REAL NUMBERS ONLY</div><h2>Career snapshot<span>.</span></h2></div><span>Synced from your local database</span></div>
                 <div className="jp-stats">
@@ -374,13 +375,13 @@ function Workspace() {
                   }, report => report.message || 'Automatic discovery refreshed.')} disabled={busy!==null}><RefreshCw size={17} className={busy==='auto-refresh'?'jp-spin':''}/> Find jobs automatically</button>
                   <button type="button" className="jp-outline-action" onClick={() => navigate('Settings')}><Plus size={17}/> Optional sources ({sourceCount})</button>
                 </div>
-                <div className="jp-explainer"><Radar size={20}/><span>Sarathi searches public remote-job listings using your target roles. No company links are required. {autoStatus?.lastSuccess ? 'Last feed refresh: '+formatDate(autoStatus.lastSuccess) : 'Automatic discovery starts when the backend is running.'} {autoStatus?.lastError || ''}</span></div>
+                <div className="jp-explainer"><Radar size={20}/><span>Lakshya searches public remote-job listings using your target roles. No company links are required. {autoStatus?.lastSuccess ? 'Last feed refresh: '+formatDate(autoStatus.lastSuccess) : 'Automatic discovery starts when the backend is running.'} {autoStatus?.lastError || ''}</span></div>
                 <div className="jp-results-bar"><strong>{searching ? 'Searching...' : filteredJobs.length + ' opportunities'}</strong><span>{page==='Saved jobs'?'Saved by you':'Most recently discovered first'}</span></div>
-                {filteredJobs.length===0 && !searching ? <EmptyState icon={Compass} title={query?'No matches found.':'Your opportunity radar is clear.'} subtitle={query?'Try a different keyword.':'Choose Find jobs automatically. Sarathi searches public remote listings using your preferred roles.'} action="Set job preferences" onAction={()=>navigate('Profile')}/> :
+                {filteredJobs.length===0 && !searching ? <EmptyState icon={Compass} title={query?'No matches found.':'Your opportunity radar is clear.'} subtitle={query?'Try a different keyword.':'Choose Find jobs automatically. Lakshya searches public remote listings using your preferred roles.'} action="Set job preferences" onAction={()=>navigate('Profile')}/> :
                   <div className="jp-jobs">{filteredJobs.map(job=><JobCard key={job.id} job={job} busy={busy} tracked={hasJob(job.id)} onView={()=>{setSelectedJob(job);setAssessment(null)}} onBookmark={()=>void run('save-'+job.id,()=>api<Job>('/jobs/'+job.id+'/saved',put({saved:!job.saved})),job.saved?'Removed from saved jobs.':'Saved to shortlist.')}/>)}</div>}
               </>}
               {page === 'Approvals' && <>
-                <PageHeading index="004" eyebrow="AUTOPILOT / APPROVALS" title="Approve your next move." subtitle="Sarathi shortlists new openings that match your profile. Nothing is sent until you approve it and submit the application yourself."/>
+                <PageHeading index="004" eyebrow="SHORTLIST / APPROVALS" title="Approve your next move." subtitle="Lakshya shortlists new openings that match your profile. Nothing is sent until you approve it and submit the application yourself."/>
                 <ApprovalsPage items={approvals} busy={busy} profileReady={profileReady} onApprove={approveItem} onSkip={skipItem} onApply={applyItem}
                   onScan={scanMatches} onView={job=>{setSelectedJob(job);setAssessment(null)}} onProfile={()=>navigate('Profile')}
                   mode={autoMode} onMode={changeAutoMode} onRetry={retryAutoApply}/>
@@ -388,7 +389,7 @@ function Workspace() {
               {page === 'Applications' && <>
                 <PageHeading index="005" eyebrow="THE PIPELINE" title="Track every move." subtitle="Your application records are persistent. A submission is only self-reported after you add evidence."/>
                 <div className="jp-application-summary"><span className="featured"><strong>{applications.length}</strong> tracked records</span><span><strong>{stats.approvals}</strong> ready for review</span><span><strong>{stats.interviews}</strong> interviews</span></div>
-                {applications.length===0 ? <EmptyState icon={ClipboardCheck} title="No applications recorded yet." subtitle="Open a real listing, create a draft and track the process. Sarathi does not secretly send applications." action="Discover jobs" onAction={()=>navigate('Discover')}/> :
+                {applications.length===0 ? <EmptyState icon={ClipboardCheck} title="No applications recorded yet." subtitle="Open a real listing, create a draft and track the process. Lakshya does not secretly send applications." action="Discover jobs" onAction={()=>navigate('Discover')}/> :
                 <div className="jp-application-list">
                   {applications.map(app=>{const job=jobs.find(j=>j.id===app.jobId);return <div className="jp-app-row" key={app.id}>
                     <span className="jp-company-monogram">{(job?.company||'?').slice(0,1).toUpperCase()}</span>
@@ -398,12 +399,12 @@ function Workspace() {
                   </div>})}
                 </div>}
               </>}
-              {page === 'AI Pilot' && <>
+              {page === 'AI Coach' && <>
                 <PageHeading index="006" eyebrow="INTELLIGENCE, NOT INVENTION" title="Think before you apply." subtitle="Model reasoning grounded in your profile and the job description."/>
-                <div className="jp-ai-banner"><Sparkles size={35}/><div><strong>{ai?.model || 'Ollama model'}</strong><p>{aiHint(ai)} Sarathi never fabricates your experience or guarantees an ATS score.</p></div><span className={'jp-status '+(ai?.connected?'jp-green':'')}>{ai?.connected?'Model available':'Model unavailable'}</span></div>
+                <div className="jp-ai-banner"><Sparkles size={35}/><div><strong>{ai?.model || 'Ollama model'}</strong><p>{aiHint(ai)} Lakshya never fabricates your experience or guarantees an ATS score.</p></div><span className={'jp-status '+(ai?.connected?'jp-green':'')}>{ai?.connected?'Model available':'Model unavailable'}</span></div>
                 <div className="jp-ai-grid">
-                  <div className="jp-panel"><div className="jp-eyebrow">HOW TO USE</div><h3>Grounded job assessments</h3><p>Pick an imported job, open its details and choose "Analyze with AI". Sarathi compares the role with your actual skills and resume text, identifying evidence gaps rather than inventing percentages.</p><button type="button" className="jp-cta" onClick={()=>navigate('Discover')}>Explore jobs <ArrowUpRight size={16}/></button></div>
-                  <div className="jp-panel"><div className="jp-eyebrow">GUARDRAILS</div><h3>Human approval stays in control.</h3><p>Sarathi will never solve assessments, bypass CAPTCHAs or claim to have submitted an application. External applications remain your responsibility until a supported, auditable submission method exists.</p><button type="button" className="jp-outline-action" onClick={()=>navigate('Profile')}>Review profile <ArrowRight size={16}/></button></div>
+                  <div className="jp-panel"><div className="jp-eyebrow">HOW TO USE</div><h3>Grounded job assessments</h3><p>Pick an imported job, open its details and choose "Analyze with AI". Lakshya compares the role with your actual skills and resume text, identifying evidence gaps rather than inventing percentages.</p><button type="button" className="jp-cta" onClick={()=>navigate('Discover')}>Explore jobs <ArrowUpRight size={16}/></button></div>
+                  <div className="jp-panel"><div className="jp-eyebrow">GUARDRAILS</div><h3>Human approval stays in control.</h3><p>Lakshya will never solve assessments, bypass CAPTCHAs or claim to have submitted an application. External applications remain your responsibility until a supported, auditable submission method exists.</p><button type="button" className="jp-outline-action" onClick={()=>navigate('Profile')}>Review profile <ArrowRight size={16}/></button></div>
                 </div>
               </>}
               {page === 'Profile' && <>
@@ -425,7 +426,7 @@ function Workspace() {
                     <label className="jp-field"><span>Professional summary</span><textarea rows={4} maxLength={3000} value={profile.summary} onChange={e=>changeProfile('summary',e.target.value)} placeholder="Describe work you've actually done, projects, and career direction..."/></label>
                     <button type="submit" className="jp-cta" disabled={busy!==null}>{busy==='profile'?'Saving...':'Save profile'} <Check size={17}/></button>
                   </form>
-                  <section className="jp-panel jp-panel-cobalt jp-resume-card"><div className="jp-eyebrow">YOUR RESUME</div><h3>Bring the real evidence.</h3><p>Upload a text-based PDF. The PDF and its text are stored only in your own Sarathi database, so auto-apply can attach it to jobs you approve. Upload it again if you added it before this change.</p>
+                  <section className="jp-panel jp-panel-cobalt jp-resume-card"><div className="jp-eyebrow">YOUR RESUME</div><h3>Bring the real evidence.</h3><p>Upload a text-based PDF. The PDF and its text are stored only in your own Lakshya database, so auto-apply can attach it to jobs you approve. Upload it again if you added it before this change.</p>
                     <input ref={fileRef} type="file" accept="application/pdf,.pdf" hidden onChange={e=>{
                       const file=e.target.files?.[0];if(!file)return;
                       if(file.size>10_000_000){setNotice({kind:'error',text:'PDF must be smaller than 10 MB'});return}
@@ -466,7 +467,7 @@ function Workspace() {
               </>}
             </motion.div>
           </AnimatePresence>
-          <footer className="jp-footer"><span>BUILD WHAT'S NEXT.</span><span>SARATHI / LOCAL-FIRST BETA</span></footer>
+          <footer className="jp-footer"><span>BUILD WHAT'S NEXT.</span><span>LAKSHYA / LOCAL-FIRST BETA</span></footer>
         </main>
       </div>
 

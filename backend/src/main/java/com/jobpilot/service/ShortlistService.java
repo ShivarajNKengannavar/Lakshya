@@ -61,7 +61,7 @@ public class ShortlistService {
   CandidateProfile profile=profiles.findById(CandidateProfile.OWNER_ID).orElseGet(CandidateProfile::new);
   List<String> roles=splitList(profile.roles,60,5);
   List<String> skills=splitList(profile.skills,40,40);
-  if(roles.isEmpty())return new ScanResult(0,0,"Add your target roles in Profile so JobPilot can shortlist jobs for you.");
+  if(roles.isEmpty())return new ScanResult(0,0,"Add your target roles in Profile so Lakshya can shortlist jobs for you.");
   Instant now=Instant.now();
   if(rescan)jobs.resetEvaluatedSince(now.minus(RECENT));
   Instant startOfToday=LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant();

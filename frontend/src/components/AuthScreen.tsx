@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react'
-import { AlertTriangle, ArrowRight, ClipboardCheck, Clock3, KeyRound, Lock, Radar, ShieldCheck, Sparkles, Zap } from 'lucide-react'
+import LakshyaLogo from './LakshyaLogo'
+import { AlertTriangle, ArrowRight, ClipboardCheck, Clock3, KeyRound, Lock, Radar, ShieldCheck, Sparkles } from 'lucide-react'
 import GoogleSignIn from './GoogleSignIn'
 import './auth.css'
 
@@ -34,10 +35,10 @@ export default function AuthScreen({ google, busy, error, accessInput, onAccessI
 
   return (
     <main className="jp-auth">
-      <section className="jp-auth-poster" aria-label="About Sarathi">
+      <section className="jp-auth-poster" aria-label="About Lakshya">
         <header className="jp-auth-brand">
-          <span className="jp-mark"><Zap size={21} fill="currentColor" /></span>
-          <span>sarathi<span>.</span></span>
+          <LakshyaLogo size={40} animated decorative />
+          <span className="jp-wordmark">lakshya</span>
         </header>
 
         <div className="jp-auth-copy">
@@ -72,7 +73,7 @@ export default function AuthScreen({ google, busy, error, accessInput, onAccessI
       <section className="jp-auth-panel">
         <div className="jp-auth-form">
           <div className="jp-auth-step">Sign in</div>
-          <h2>{google ? 'Welcome back.' : 'Unlock Sarathi.'}</h2>
+          <h2>{google ? 'Welcome back.' : 'Unlock Lakshya.'}</h2>
           <p className="jp-auth-lede">{google
             ? 'Continue with the Google account that owns this workspace.'
             : 'Enter the access key your backend was started with.'}</p>
@@ -98,7 +99,7 @@ export default function AuthScreen({ google, busy, error, accessInput, onAccessI
             ))}
           </ul>
         </div>
-        <footer className="jp-auth-foot">Sarathi · Single-owner workspace · Data stays in your database</footer>
+        <footer className="jp-auth-foot">Lakshya · Single-owner workspace · Data stays in your database</footer>
       </section>
     </main>
   )

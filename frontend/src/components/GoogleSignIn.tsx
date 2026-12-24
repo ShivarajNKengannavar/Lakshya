@@ -101,7 +101,7 @@ export default function GoogleSignIn({ onCredential, busy }: Props) {
       <span className="jp-gbtn-label">{label}</span>
       <span className="jp-gbtn-go" aria-hidden="true">{busy || waiting ? <span className="jp-gbtn-spin" /> : <ArrowRight size={19} strokeWidth={2.5} />}</span>
     </button>
-    <span id="jp-gbtn-note" className="jp-gbtn-note">Opens Google's secure account chooser. JobPilot only receives your verified email.</span>
+    <span id="jp-gbtn-note" className="jp-gbtn-note">Opens Google's secure account chooser. Lakshya only receives your verified email.</span>
     {error && <span role="alert" className="jp-auth-error">{error}</span>}
   </div>
 }

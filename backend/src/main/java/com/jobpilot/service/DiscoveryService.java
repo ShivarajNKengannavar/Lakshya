@@ -38,7 +38,7 @@ public class DiscoveryService {
     default -> throw new IllegalArgumentException("Unsupported provider");
    };
    HttpRequest req=HttpRequest.newBuilder(URI.create(endpoint)).timeout(Duration.ofSeconds(20))
-     .header("Accept","application/json").header("User-Agent","JobPilot/0.3 (+personal job discovery)").GET().build();
+     .header("Accept","application/json").header("User-Agent","Lakshya/0.3 (+personal job discovery)").GET().build();
    HttpResponse<String> res=http.send(req,HttpResponse.BodyHandlers.ofString());
    if(res.statusCode()!=200)throw new IllegalStateException("Provider returned HTTP "+res.statusCode());
    if(res.body().length()>7_000_000)throw new IllegalStateException("Provider response exceeds limit");

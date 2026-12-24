@@ -1,4 +1,4 @@
-name: Daily JobPilot discovery
+name: Daily Lakshya discovery
 on:
   schedule:
     # 13:17 UTC = 18:47 IST; scheduling is best effort, not exact.

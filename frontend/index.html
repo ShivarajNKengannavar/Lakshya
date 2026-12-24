@@ -5,22 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="theme-color" content="#002FA7"/>
   <link rel="manifest" href="/manifest.webmanifest"/>
-  <link rel="icon" type="image/svg+xml" href="/jobpilot-icon.svg"/>
-  <link rel="apple-touch-icon" href="/jobpilot-icon.svg"/>
-  <title>Sarathi AI — Career Intelligence</title>
-  <meta name="description" content="Sarathi AI — local-first career intelligence."/>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+  <link rel="icon" href="/favicon.ico" sizes="any"/>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+  <title>Lakshya: only the jobs that fit you</title>
+  <meta name="description" content="Lakshya: a private job search that brings you only the jobs that fit you."/>
+  <script>
+    // Play the intro film when the workspace opens, at most once every 12 hours (never with reduced motion).
+    try {
+      var seen = Number(localStorage.getItem('lakshya-intro-at') || 0)
+      if (location.pathname === '/' && !location.search && !location.hash && Date.now() - seen > 12 * 3600 * 1000
+          && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        localStorage.setItem('lakshya-intro-at', String(Date.now()))
+        location.replace('/intro.html?app')
+      }
+    } catch (e) { /* storage blocked: just open the app */ }
+  </script>
   <style>
     html,body{margin:0;min-height:100%;background:#090e1a;color:#f4f6ff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
     #startup{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
     #startup>div{max-width:480px;width:100%;border:1px solid #d4ff3a44;border-radius:20px;background:#141e34;padding:32px;box-sizing:border-box}
-    #startup h1{font-size:27px;letter-spacing:-1px;margin:0 0 12px}#startup h1 span{color:#d4ff3a}
+    #startup h1{font-size:27px;letter-spacing:-1px;margin:0 0 12px}
     #startup p{color:#aebddd;line-height:1.7;font-size:14px}
     #startup small{color:#8494b5}
   </style>
 </head>
 <body>
   <div id="root"><div id="startup"><div>
-    <h1>sarathi<span>.</span></h1>
+    <h1>lakshya</h1>
     <p>Preparing your local workspace…</p>
     <small>If this text remains visible, the entry module did not execute. Check the Vite terminal or browser console for the first error.</small>
   </div></div></div>

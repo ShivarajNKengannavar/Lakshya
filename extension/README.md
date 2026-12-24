@@ -1,4 +1,4 @@
-# Sarathi AI — Assisted Apply (Chrome/Edge MV3)
+# Lakshya — Assisted Apply (Chrome/Edge MV3)
 
 A **user-triggered** helper for official Greenhouse / Lever job application forms.
 
@@ -8,15 +8,15 @@ A **user-triggered** helper for official Greenhouse / Lever job application form
 - No scripted clicks on Submit, Next, CAPTCHA, consent or screening answers.
 - Does not overwrite any pre-filled inputs.
 - Restricts use to exact supported hosts.
-- Reads only name, email, phone and location from your Sarathi profile, after the user presses Fill.
+- Reads only name, email, phone and location from your Lakshya profile, after the user presses Fill.
 - Does not fill or answer immigration, demographic, compensation, experience, assessment, or free-text questions.
-- Does not mark an application submitted; the user remains responsible for verifying any submission and logging it in Sarathi.
+- Does not mark an application submitted; the user remains responsible for verifying any submission and logging it in Lakshya.
 
 ## Install in Chrome or Edge
 
 Use developer extension loading of this folder, **only after reviewing its source code**.
 
-## Connect it to Sarathi
+## Connect it to Lakshya
 
 1. On the backend, set `JOBPILOT_EXTENSION_KEY` to a random secret of 32+ characters. Keep it separate from the access token, the cron secret and Google sign-in. On Render, add it as a secret environment variable.
 2. In the popup, enter the backend URL and that key:
@@ -35,10 +35,10 @@ This is **assisted filling**, not hands-off auto-apply. The application website 
 
 ## Auto-apply (approved jobs, Greenhouse and Lever)
 
-1. In Sarathi, upload your resume PDF (Profile) and fill in the Answer bank.
-2. In Sarathi Settings, Connected devices, create a key of type "Browser extension".
+1. In Lakshya, upload your resume PDF (Profile) and fill in the Answer bank.
+2. In Lakshya Settings, Connected devices, create a key of type "Browser extension".
 3. In this popup, paste the key under "Auto-apply on this computer", tick "Run auto-apply while Chrome is open" and press Save.
-4. Choose the mode on the Sarathi Approvals page:
+4. Choose the mode on the Lakshya Approvals page:
    - Practice (default): every approved job's form is filled in a background tab and left for you to check and submit.
    - Auto-submit: the form is submitted only when nothing needs you; the employer's confirmation is saved as proof.
 

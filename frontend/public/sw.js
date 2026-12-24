@@ -1,6 +1,6 @@
-/* JobPilot PWA: cache only the public app shell and static assets, never API or user data. */
-const CACHE = 'jobpilot-shell-v1';
-const APP_SHELL = ['/', '/manifest.webmanifest', '/jobpilot-icon.svg'];
+/* Lakshya PWA: cache only the public app shell and static assets, never API or user data. */
+const CACHE = 'lakshya-shell-v1';
+const APP_SHELL = ['/', '/manifest.webmanifest', '/favicon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
 });
@@ -16,7 +16,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(req).catch(() => caches.match('/')));
     return;
   }
-  if (url.pathname.startsWith('/assets/') || ['/manifest.webmanifest','/jobpilot-icon.svg'].includes(url.pathname)) {
+  if (url.pathname.startsWith('/assets/') || ['/manifest.webmanifest','/favicon.svg'].includes(url.pathname)) {
     event.respondWith(caches.match(req).then(hit => hit || fetch(req).then(response => {
       if (response.ok) { const copy = response.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return response;

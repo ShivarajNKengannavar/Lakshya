@@ -1,4 +1,4 @@
-# Starts the JobPilot backend, which also serves the website at http://localhost:8080.
+# Starts the Lakshya backend, which also serves the website at http://localhost:8080.
 #   .\backend\start-backend.ps1              Interactive: asks for the database password if none is stored.
 #   .\backend\start-backend.ps1 -Background  Used by the logon task (install-autostart.ps1): no prompts,
 #                                            runs the built jar, writes output to backend\logs\backend.log.
@@ -50,7 +50,7 @@ $logs = Join-Path $PSScriptRoot 'logs'
 New-Item -ItemType Directory -Force $logs | Out-Null
 $log = Join-Path $logs 'backend.log'
 if ((Test-Path $log) -and (Get-Item $log).Length -gt 20MB) { Move-Item $log (Join-Path $logs 'backend.old.log') -Force }
-"==== JobPilot backend starting $(Get-Date -Format s) ====" | Out-File $log -Append -Encoding utf8
+"==== Lakshya backend starting $(Get-Date -Format s) ====" | Out-File $log -Append -Encoding utf8
 # Redirect at the cmd.exe level: in Windows PowerShell, Java's harmless stderr lines would otherwise become
 # terminating errors under $ErrorActionPreference = 'Stop' and kill the backend.
 $ErrorActionPreference = 'Continue'
