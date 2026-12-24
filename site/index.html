@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lakshya: open-source job search assistant that applies only to jobs you approve</title>
+<meta name="description" content="Lakshya finds new jobs, keeps only the ones that fit your skills, and fills Greenhouse and Lever applications once you approve. Free, open source, private.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://shivarajnkengannavar.github.io/Lakshya/">
+<meta name="theme-color" content="#002FA7">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lakshya">
+<meta property="og:title" content="Lakshya: only the jobs that fit you">
+<meta property="og:description" content="Open-source job search assistant. It finds jobs, keeps the ones that fit, and applies only after you approve. Runs on your own computer or free cloud.">
+<meta property="og:url" content="https://shivarajnkengannavar.github.io/Lakshya/">
+<meta property="og:image" content="https://shivarajnkengannavar.github.io/Lakshya/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lakshya logo with the words: Only the jobs that fit you">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lakshya: only the jobs that fit you">
+<meta name="twitter:description" content="Open-source job search assistant that applies only to jobs you approve.">
+<meta name="twitter:image" content="https://shivarajnkengannavar.github.io/Lakshya/og.png">
+<link rel="preload" href="fonts/unbounded-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Lakshya",
+  "description": "Open-source job search assistant. It finds new jobs, keeps only the ones that fit your skills, and fills Greenhouse and Lever applications after you approve them.",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Web, Android",
+  "url": "https://shivarajnkengannavar.github.io/Lakshya/",
+  "downloadUrl": "https://github.com/ShivarajNKengannavar/Lakshya",
+  "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+  "isAccessibleForFree": true,
+  "image": "https://shivarajnkengannavar.github.io/Lakshya/og.png",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Is Lakshya free?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. Lakshya is free and open source under the AGPL-3.0 licence. You can run it on your own computer, or on free cloud services that do not ask for a card." } },
+    { "@type": "Question", "name": "Does Lakshya apply to jobs without asking me?",
+      "acceptedAnswer": { "@type": "Answer", "text": "No. Lakshya only applies to jobs you approve. It starts in Practice mode, where it fills the form and stops so you can check it. Auto-submit is something you switch on yourself." } },
+    { "@type": "Question", "name": "Which job sites does it apply on?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Lakshya fills official application forms on Greenhouse and Lever. It does not log in to or automate LinkedIn, Naukri, Indeed, Glassdoor or similar sites, because those sites forbid it." } },
+    { "@type": "Question", "name": "Where is my data stored?",
+      "acceptedAnswer": { "@type": "Answer", "text": "In your own database: on your computer, or in a free database account that you own. There is no Lakshya server and no account to create, and Lakshya has no analytics or tracking." } },
+    { "@type": "Question", "name": "What happens with CAPTCHAs or questions it cannot answer?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Lakshya never tries to get around a CAPTCHA and never guesses an answer. The job becomes a Needs you notification, and you finish it yourself." } },
+    { "@type": "Question", "name": "Can I use it from my phone?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. The Android app lets you swipe to approve or skip matches, follow auto-apply, and get notifications. It talks only to your own Lakshya." } },
+    { "@type": "Question", "name": "Do I need to keep my computer on?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Not with the free cloud setup. Lakshya runs on Render with a Neon database, and GitHub Actions applies to approved jobs every two hours, even when your computer is off." } },
+    { "@type": "Question", "name": "Does it use AI?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Matching works without AI, using your roles, skills and level. An optional local AI (Ollama) can write a match assessment based only on your real experience. Lakshya never invents experience." } }
+  ]
+}
+</script>
+<style>
+@font-face{font-family:Unbounded;font-style:normal;font-weight:900;font-display:swap;src:url(fonts/unbounded-latin-900-normal.woff2) format("woff2")}
+@font-face{font-family:Unbounded;font-style:normal;font-weight:500;font-display:swap;src:url(fonts/unbounded-latin-500-normal.woff2) format("woff2")}
+:root{--klein:#002FA7;--navy:#060A1F;--ink:#070B16;--panel:#111a30;--panel2:#16213d;--lime:#D4FF3A;--text:#F4F6FF;--muted:#B3C0DA;--border:rgba(178,197,255,.16);--ok:#8FE3B5;--display:Unbounded,system-ui,sans-serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--ink);color:var(--text);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+.wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 16px}
+@media(min-width:720px){.wrap{padding:0 32px}}
+.skip{position:absolute;left:-999px;top:8px;background:var(--lime);color:var(--navy);padding:8px 14px;border-radius:8px;font-weight:700;z-index:10}
+.skip:focus{left:8px}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:rgba(7,11,22,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand img{width:32px;height:32px}
+.brand span{font:900 20px var(--display);letter-spacing:-.03em}
+.top nav{display:flex;align-items:center;gap:18px;font-size:14px}
+.top nav a{text-decoration:none;color:var(--muted)}
+.top nav a:hover{color:var(--text)}
+.top nav .gh{color:var(--text);border:1px solid var(--border);padding:7px 12px;border-radius:99px}
+@media(max-width:620px){.top nav a:not(.gh){display:none}}
+
+/* hero */
+.film{position:relative;background:var(--klein);border-bottom:1px solid var(--border)}
+.film iframe{display:block;width:100%;height:min(72svh,640px);min-height:360px;border:0}
+.film .still{display:none;align-items:center;justify-content:center;height:min(60svh,520px);min-height:300px}
+.film .still img{width:min(78vw,560px)}
+@media(prefers-reduced-motion:reduce){.film iframe{display:none}.film .still{display:flex}}
+.hero{padding:44px 0 56px;text-align:center}
+.hero h1{font:900 clamp(30px,6.4vw,64px)/1.06 var(--display);letter-spacing:-.04em;margin:0 0 18px}
+.hero h1 em{font-style:normal;color:var(--navy);background:var(--lime);padding:0 .18em;border-radius:.14em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.hero p{max-width:640px;margin:0 auto 28px;color:var(--muted);font-size:clamp(16px,2.2vw,19px)}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 24px;border-radius:99px;font-weight:800;text-decoration:none;font-size:16px}
+.btn.primary{background:var(--lime);color:var(--navy)}
+.btn.primary:hover{box-shadow:0 10px 28px rgba(212,255,58,.22)}
+.btn.ghost{border:1px solid var(--border);color:var(--text)}
+.btn.ghost:hover{border-color:var(--muted)}
+.small{font-size:13px;color:var(--muted);margin-top:14px}
+
+/* sections */
+section{padding:64px 0;border-top:1px solid var(--border);scroll-margin-top:60px}
+.eyebrow{font:700 12px/1.4 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+h2{font:900 clamp(24px,4.4vw,40px)/1.12 var(--display);letter-spacing:-.035em;margin:0 0 14px}
+.lead{color:var(--muted);max-width:680px;margin:0 0 32px;font-size:17px}
+h3{font:700 19px/1.3 var(--sans);margin:0 0 8px;letter-spacing:-.01em}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:22px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+
+.steps{display:grid;gap:14px;counter-reset:step;list-style:none;margin:0;padding:0}
+@media(min-width:720px){.steps{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1000px){.steps{grid-template-columns:repeat(4,1fr)}}
+.steps li{counter-increment:step}
+.steps li::before{content:counter(step);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--klein);font-weight:800;margin-bottom:14px}
+
+.feature{display:grid;gap:24px;align-items:center;margin-bottom:48px}
+.feature:last-child{margin-bottom:0}
+@media(min-width:900px){.feature{grid-template-columns:5fr 7fr;gap:44px}.feature.flip .text{order:2}}
+.shot{border-radius:16px;border:1px solid var(--border);overflow:hidden;background:var(--panel)}
+.feature ul{margin:14px 0 0;padding-left:20px;color:var(--muted)}
+.feature li{margin:6px 0}
+
+.phone{display:grid;gap:28px;align-items:center}
+@media(min-width:900px){.phone{grid-template-columns:1fr 1fr}}
+.phones{display:flex;gap:16px;justify-content:center}
+.phones img{width:min(44vw,240px);border-radius:24px;border:1px solid var(--border)}
+
+.grid3{display:grid;gap:14px}
+.grid3>*,.steps>*,.feature>*,.phone>*{min-width:0}
+@media(min-width:720px){.grid3{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1000px){.grid3{grid-template-columns:repeat(3,1fr)}}
+.promise h3::before{content:"✓";display:inline-grid;place-items:center;width:24px;height:24px;margin-right:10px;border-radius:50%;background:rgba(143,227,181,.16);color:var(--ok);font-size:14px;vertical-align:2px}
+
+.ways .card{display:flex;flex-direction:column}
+.ways .card p{flex:1}
+.ways code{display:block;margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--navy);border:1px solid var(--border);font:13px/1.5 ui-monospace,Consolas,monospace;color:var(--text);overflow-x:auto;white-space:pre}
+.ways a.more{margin-top:14px;font-weight:700;text-decoration:none}
+.ways a.more:hover{text-decoration:underline}
+
+details{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:0 20px;margin-bottom:10px}
+summary{cursor:pointer;list-style:none;padding:18px 28px 18px 0;font-weight:700;font-size:17px;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:0;top:14px;font-size:24px;color:var(--muted);font-weight:400}
+details[open] summary::after{content:"−"}
+details p{margin:0 0 18px;color:var(--muted)}
+
+.final{text-align:center;background:linear-gradient(180deg,var(--ink),#08143f)}
+.final h2{margin-bottom:22px}
+
+footer{border-top:1px solid var(--border);padding:32px 0 40px;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}
+footer a{text-decoration:none}
+footer a:hover{color:var(--text);text-decoration:underline}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Lakshya home"><img src="favicon.svg" alt="" width="32" height="32"><span>lakshya</span></a>
+    <nav aria-label="Page sections">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#run">Run it</a>
+      <a href="#faq">FAQ</a>
+      <a class="gh" href="https://github.com/ShivarajNKengannavar/Lakshya">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<div class="film" aria-label="Lakshya intro film">
+  <iframe src="intro.html" title="Lakshya intro film: the letters wake up and an arrow hits the target" loading="eager"></iframe>
+  <div class="still"><img src="lakshya-logo-on-dark.svg" alt="Lakshya logo" width="560" height="140"></div>
+</div>
+
+<main id="main">
+  <div class="hero">
+    <div class="wrap">
+      <h1>Only the jobs that <em>fit you.</em></h1>
+      <p>Lakshya is a free, open-source job search assistant. It finds new openings, keeps only the ones that match your skills, and fills the application after you approve it.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/ShivarajNKengannavar/Lakshya">Get Lakshya</a>
+        <a class="btn ghost" href="#how">How it works</a>
+      </div>
+      <p class="small">Runs on your own computer or on free cloud services. No account, no tracking.</p>
+    </div>
+  </div>
+
+  <section id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <p class="eyebrow">How it works</p>
+      <h2 id="how-title">From new job to finished application, with you in charge</h2>
+      <p class="lead">Lakshya does the searching and the typing. You make every decision.</p>
+      <ol class="steps">
+        <li class="card"><h3>It finds jobs</h3><p>Lakshya checks public remote-job listings and the Greenhouse or Lever boards of companies you choose, without duplicates.</p></li>
+        <li class="card"><h3>It keeps only what fits</h3><p>Each listing is compared with your target roles, skills and level. Only the closest matches reach you, at most a few a day.</p></li>
+        <li class="card"><h3>You approve or skip</h3><p>See why each job matched, then approve or skip it on the website, or swipe on your phone.</p></li>
+        <li class="card"><h3>It fills the application</h3><p>For approved jobs on Greenhouse and Lever, Lakshya fills the official form from your profile and saved answers, and attaches whichever of your résumés fits the job best. Practice mode stops before Submit.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="features" aria-labelledby="features-title">
+    <div class="wrap">
+      <p class="eyebrow">Features</p>
+      <h2 id="features-title">Built to save you time without cutting corners</h2>
+      <p class="lead">Everything runs in your own copy of Lakshya, with your own data.</p>
+
+      <div class="feature">
+        <div class="text">
+          <h3>Approvals that explain themselves</h3>
+          <p class="lead" style="margin:0">Every match shows the role it fits, the skills it found and the level, so you can decide in seconds.</p>
+          <ul><li>Approve or skip each job</li><li>Practice mode or Auto-submit, your choice</li><li>"Needs you" alerts for anything it can't answer</li></ul>
+        </div>
+        <img class="shot" src="img/approvals.webp" width="1100" height="688" loading="lazy" alt="Lakshya Approvals page showing a Java Developer match with Role, Skills and Level chips, and Skip and Approve buttons">
+      </div>
+
+      <div class="feature flip">
+        <div class="text">
+          <h3>Job discovery that runs by itself</h3>
+          <p class="lead" style="margin:0">Lakshya searches public listings with your target roles, and adds any company boards you pick. You can also search and save jobs yourself.</p>
+          <ul><li>Public remote-job feeds and official company boards</li><li>Search and bookmark listings</li><li>Old, unused listings are cleaned up automatically</li></ul>
+        </div>
+        <img class="shot" src="img/discover.webp" width="1100" height="821" loading="lazy" alt="Lakshya Discover page listing matching jobs from Northwind, Globex and Initech with a Find jobs automatically button">
+      </div>
+
+      <div class="feature">
+        <div class="text">
+          <h3>A clear start, then real numbers</h3>
+          <p class="lead" style="margin:0">New workspaces start with three steps: build your profile, set your target roles, run your first scan. After that the dashboard shows only real numbers from your own database.</p>
+        </div>
+        <img class="shot" src="img/onboarding.webp" width="1100" height="1220" loading="lazy" alt="Lakshya Overview page with a Get started card listing three steps: build your profile, set your target roles and run your first scan">
+      </div>
+    </div>
+  </section>
+
+  <section id="phone" aria-labelledby="phone-title">
+    <div class="wrap phone">
+      <div>
+        <p class="eyebrow">Android app</p>
+        <h2 id="phone-title">Approve jobs from your phone</h2>
+        <p class="lead">The free Android app talks only to your own Lakshya. Swipe right to approve, left to skip.</p>
+        <ul class="lead" style="padding-left:20px;margin-top:-16px">
+          <li>Follow auto-apply progress and "Needs you" items</li>
+          <li>Switch between Practice and Auto-submit</li>
+          <li>Notifications for new matches and updates</li>
+        </ul>
+      </div>
+      <div class="phones">
+        <img src="img/phone-approvals.webp" width="360" height="800" loading="lazy" alt="Lakshya Android app showing two job matches waiting for approval, each with Skip and Approve buttons">
+        <img src="img/phone-applying.webp" width="360" height="800" loading="lazy" alt="Lakshya Android app Applying tab showing one job waiting for auto-apply and one that needs two answers">
+      </div>
+    </div>
+  </section>
+
+  <section id="safety" aria-labelledby="safety-title">
+    <div class="wrap">
+      <p class="eyebrow">Promises</p>
+      <h2 id="safety-title">Safe by design</h2>
+      <p class="lead">An application goes out in your name, so Lakshya follows strict rules.</p>
+      <div class="grid3">
+        <div class="card promise"><h3>Never without approval</h3><p>Lakshya only works on jobs you approved, and it never applies to the same job twice.</p></div>
+        <div class="card promise"><h3>Never guesses</h3><p>Questions about demographics, consent, salary or visa that aren't in your saved answers are left for you.</p></div>
+        <div class="card promise"><h3>No forbidden automation</h3><p>It does not log in to or automate LinkedIn, Naukri, Indeed, Glassdoor or similar sites.</p></div>
+        <div class="card promise"><h3>No CAPTCHA tricks</h3><p>If a form shows a CAPTCHA, the job becomes "Needs you" and you finish it yourself.</p></div>
+        <div class="card promise"><h3>Your data stays yours</h3><p>Your profile, résumé and applications live in a database you own. No analytics, no trackers.</p></div>
+        <div class="card promise"><h3>Open source</h3><p>Every line is public under the AGPL-3.0 licence. Read it, change it, run your own copy.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="run" aria-labelledby="run-title">
+    <div class="wrap">
+      <p class="eyebrow">Get started</p>
+      <h2 id="run-title">Run it your way</h2>
+      <p class="lead">Each copy of Lakshya belongs to one person. Pick where yours runs.</p>
+      <div class="grid3 ways">
+        <div class="card"><h3>On your computer</h3><p>Windows, Mac or Linux with Docker. One command starts the website, the backend and the database.</p>
+          <code>git clone https://github.com/ShivarajNKengannavar/Lakshya.git
+cd Lakshya
+docker compose up -d</code>
+          <a class="more" href="https://github.com/ShivarajNKengannavar/Lakshya#quick-start">Quick start guide →</a></div>
+        <div class="card"><h3>Free cloud</h3><p>Render for the app, Neon for the database, and GitHub Actions to apply every two hours, even when your computer is off. No card needed.</p>
+          <a class="more" href="https://github.com/ShivarajNKengannavar/Lakshya/blob/main/docs/CLOUD.md">Cloud setup guide →</a></div>
+        <div class="card"><h3>Android app</h3><p>Connect your phone to your own Lakshya with a device key you can revoke at any time.</p>
+          <a class="more" href="https://github.com/ShivarajNKengannavar/Lakshya/tree/main/android">Android app →</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" aria-labelledby="faq-title">
+    <div class="wrap">
+      <p class="eyebrow">FAQ</p>
+      <h2 id="faq-title">Questions</h2>
+      <details><summary>Is Lakshya free?</summary><p>Yes. Lakshya is free and open source under the AGPL-3.0 licence. You can run it on your own computer, or on free cloud services that do not ask for a card.</p></details>
+      <details><summary>Does Lakshya apply to jobs without asking me?</summary><p>No. Lakshya only applies to jobs you approve. It starts in Practice mode, where it fills the form and stops so you can check it. Auto-submit is something you switch on yourself.</p></details>
+      <details><summary>Which job sites does it apply on?</summary><p>Lakshya fills official application forms on Greenhouse and Lever. It does not log in to or automate LinkedIn, Naukri, Indeed, Glassdoor or similar sites, because those sites forbid it.</p></details>
+      <details><summary>Where is my data stored?</summary><p>In your own database: on your computer, or in a free database account that you own. There is no Lakshya server and no account to create, and Lakshya has no analytics or tracking.</p></details>
+      <details><summary>What happens with CAPTCHAs or questions it cannot answer?</summary><p>Lakshya never tries to get around a CAPTCHA and never guesses an answer. The job becomes a "Needs you" notification, and you finish it yourself.</p></details>
+      <details><summary>Can I use it from my phone?</summary><p>Yes. The Android app lets you swipe to approve or skip matches, follow auto-apply, and get notifications. It talks only to your own Lakshya.</p></details>
+      <details><summary>Do I need to keep my computer on?</summary><p>Not with the free cloud setup. Lakshya runs on Render with a Neon database, and GitHub Actions applies to approved jobs every two hours, even when your computer is off.</p></details>
+      <details><summary>Does it use AI?</summary><p>Matching works without AI, using your roles, skills and level. An optional local AI (Ollama) can write a match assessment based only on your real experience. Lakshya never invents experience.</p></details>
+    </div>
+  </section>
+
+  <section class="final" aria-labelledby="final-title">
+    <div class="wrap">
+      <h2 id="final-title">Spend your time on interviews, not forms.</h2>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/ShivarajNKengannavar/Lakshya">Get Lakshya on GitHub</a>
+        <a class="btn ghost" href="intro.html">Watch the intro</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Lakshya · Free software under the <a href="https://github.com/ShivarajNKengannavar/Lakshya/blob/main/LICENSE">AGPL-3.0</a> · Not affiliated with any job board.</span>
+    <nav aria-label="Footer">
+      <a href="https://github.com/ShivarajNKengannavar/Lakshya">GitHub</a>
+      <a href="https://github.com/ShivarajNKengannavar/Lakshya/blob/main/SECURITY.md">Security</a>
+      <a href="https://github.com/ShivarajNKengannavar/Lakshya/blob/main/CONTRIBUTING.md">Contribute</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
