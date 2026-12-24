@@ -1,33 +1,50 @@
+# Lakshya on Render's free plan: the website and the backend in one service, built from the root Dockerfile.
+# Database: a free Neon PostgreSQL project (Render's own free database is deleted after 30 days).
+# Step-by-step guide: docs/CLOUD.md
 services:
   - type: web
-    name: lakshya-api
+    name: lakshya
     runtime: docker
     plan: free
-    rootDir: backend
+    region: singapore
     dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /actuator/health
+    autoDeploy: true
     envVars:
-      - key: LAKSHYA_BIND_ADDRESS
-        value: 0.0.0.0
-      - key: JDBC_DATABASE_URL
+      # --- Database (from Neon; see docs/CLOUD.md) ---
+      - key: JDBC_DATABASE_URL        # jdbc:postgresql://<host>/<database>?sslmode=require
         sync: false
       - key: DB_USERNAME
         sync: false
       - key: DB_PASSWORD
         sync: false
-      - key: LAKSHYA_ACCESS_TOKEN
+      # --- Sign-in: an access key, or the Google pair (or both) ---
+      - key: LAKSHYA_ACCESS_TOKEN     # random secret, 32+ characters
         sync: false
-      - key: LAKSHYA_ALLOWED_ORIGINS
+      - key: LAKSHYA_GOOGLE_CLIENT_ID # also used when building the website (Render passes it as a Docker build argument)
+        sync: false
+      - key: LAKSHYA_GOOGLE_OWNER_EMAIL
+        sync: false
+      # --- Optional ---
+      - key: LAKSHYA_EXTENSION_KEY    # only for the extension's manual Fill button
+        sync: false
+      - key: LAKSHYA_CRON_SECRET      # only for the daily discovery GitHub Action
         sync: false
       - key: LAKSHYA_AI_BASE_URL
         sync: false
       - key: LAKSHYA_AI_API_KEY
         sync: false
-      - key: LAKSHYA_GOOGLE_CLIENT_ID
-        sync: false
-      - key: LAKSHYA_GOOGLE_OWNER_EMAIL
-        sync: false
-      - key: LAKSHYA_CRON_SECRET
-        sync: false
-      - key: LAKSHYA_EXTENSION_KEY
-        sync: false
+      # --- Fixed settings for the free plan (keep the free Neon database under its monthly limit) ---
+      - key: LAKSHYA_BIND_ADDRESS
+        value: 0.0.0.0
+      - key: LAKSHYA_SHORTLIST_SCAN_MINUTES
+        value: "30"
+      - key: LAKSHYA_KEEP_LISTINGS_DAYS
+        value: "60"
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE   # few connections, released quickly, so Neon can sleep
+        value: "3"
+      - key: SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE
+        value: "0"
+      - key: SPRING_DATASOURCE_HIKARI_IDLE_TIMEOUT
+        value: "60000"

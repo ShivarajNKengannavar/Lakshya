@@ -17,6 +17,10 @@ public interface JobRepository extends JpaRepository<JobListing,Long>{
  @Modifying @Transactional
  @Query("update JobListing j set j.evaluated = false where j.updatedAt >= :since and not exists (select a.id from ApplicationRecord a where a.jobId = j.id)")
  int resetEvaluatedSince(@Param("since") Instant since);
+ /** Old listings that no feed refreshed since {@code before}, never saved, never applied to or shortlisted. */
+ @Modifying @Transactional
+ @Query("delete from JobListing j where j.updatedAt < :before and j.saved = false and not exists (select a.id from ApplicationRecord a where a.jobId = j.id)")
+ int deleteStaleUnused(@Param("before") Instant before);
  /** Search runs in the database and only a short description prefix leaves it. Pattern must be escaped with '!' and lower-case. */
  @Query("""
    select new com.lakshya.repository.JobSummary(j.id,j.source,j.title,j.company,j.location,j.url,

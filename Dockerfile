@@ -8,7 +8,9 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 # Google sign-in is optional; its client ID is public and baked into the website at build time.
-ARG VITE_GOOGLE_CLIENT_ID=
+# docker compose passes VITE_GOOGLE_CLIENT_ID; Render passes the service variable LAKSHYA_GOOGLE_CLIENT_ID as a build argument.
+ARG LAKSHYA_GOOGLE_CLIENT_ID=
+ARG VITE_GOOGLE_CLIENT_ID=${LAKSHYA_GOOGLE_CLIENT_ID}
 ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID VITE_API_BASE_URL=
 RUN npm run build
 

@@ -1,0 +1,52 @@
+name: Cloud auto-apply
+# Applies to jobs you approved in Lakshya, every 2 hours, even when your computer is off.
+# Same rules as the browser extension: Practice mode never submits, CAPTCHAs become "Needs you", never applies twice.
+# Logs show counts only. Setup: docs/CLOUD.md
+on:
+  schedule:
+    - cron: '23 */2 * * *'   # every 2 hours (GitHub may start scheduled runs a few minutes late)
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lakshya-autoapply
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LAKSHYA_BACKEND_URL: ${{ secrets.LAKSHYA_BACKEND_URL }}
+      LAKSHYA_WORKER_KEY: ${{ secrets.LAKSHYA_WORKER_KEY }}
+    steps:
+      - name: Check setup
+        id: setup
+        shell: bash
+        run: |
+          if [[ -z "$LAKSHYA_BACKEND_URL" || -z "$LAKSHYA_WORKER_KEY" ]]; then
+            echo "::notice::Cloud auto-apply is not set up (LAKSHYA_BACKEND_URL and LAKSHYA_WORKER_KEY secrets). Skipping."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif [[ "$LAKSHYA_BACKEND_URL" != https://* ]]; then
+            echo "::error::LAKSHYA_BACKEND_URL must start with https://"
+            exit 1
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.setup.outputs.ready == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.setup.outputs.ready == 'true'
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: scripts/autoapply-worker/package-lock.json
+      - name: Install the worker and its browser
+        if: steps.setup.outputs.ready == 'true'
+        working-directory: scripts/autoapply-worker
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright-core install --with-deps chromium
+      - name: Apply to approved jobs
+        if: steps.setup.outputs.ready == 'true'
+        working-directory: scripts/autoapply-worker
+        run: node worker.mjs

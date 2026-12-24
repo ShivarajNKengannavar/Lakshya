@@ -73,6 +73,7 @@ Lakshya restarts by itself when Docker starts, so after the first setup it is al
 
 ## Optional extras
 
+- **Keep it running with your computer off (free, no card):** put Lakshya on Render with a Neon database, and let GitHub Actions apply to approved jobs every 2 hours. See [docs/CLOUD.md](docs/CLOUD.md).
 - **Google sign-in instead of an access key:** set `LAKSHYA_GOOGLE_CLIENT_ID` and `LAKSHYA_GOOGLE_OWNER_EMAIL` in `.env`, then run `docker compose up -d --build`. See [Google sign-in](docs/SELF-HOSTING.md#google-sign-in-single-owner-sso).
 - **Android app:** see [android/README.md](android/README.md).
 - **Local AI:** install Ollama, run `ollama pull qwen2.5:1.5b`, and Lakshya finds it automatically.

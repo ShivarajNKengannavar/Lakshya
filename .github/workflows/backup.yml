@@ -1,0 +1,51 @@
+name: Weekly database backup
+# Saves an encrypted copy of your Lakshya database every Sunday, kept for 30 days as a workflow artifact.
+# The file is encrypted (AES-256) with your passphrase, so it is useless to anyone else who downloads it.
+# Restore steps: docs/CLOUD.md
+on:
+  schedule:
+    - cron: '41 20 * * 0'    # Sundays 20:41 UTC (Monday 02:11 in India)
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lakshya-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DB_URL: ${{ secrets.LAKSHYA_BACKUP_DATABASE_URL }}
+      PASSPHRASE: ${{ secrets.LAKSHYA_BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check setup
+        id: setup
+        shell: bash
+        run: |
+          if [[ -z "$DB_URL" || -z "$PASSPHRASE" ]]; then
+            echo "::notice::Backups are not set up (LAKSHYA_BACKUP_DATABASE_URL and LAKSHYA_BACKUP_PASSPHRASE secrets). Skipping."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Dump and encrypt
+        if: steps.setup.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          # pg_dump from the official PostgreSQL 17 image, so its version matches the database.
+          docker run --rm -e DB_URL postgres:17 sh -c 'pg_dump --no-owner --no-privileges --format=custom "$DB_URL"' > lakshya.dump
+          test -s lakshya.dump
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 \
+            --output lakshya-backup.dump.gpg lakshya.dump <<< "$PASSPHRASE"
+          shred -u lakshya.dump
+          echo "Backup size: $(du -h lakshya-backup.dump.gpg | cut -f1)"
+      - uses: actions/upload-artifact@v4
+        if: steps.setup.outputs.ready == 'true'
+        with:
+          name: lakshya-backup-${{ github.run_number }}
+          path: lakshya-backup.dump.gpg
+          retention-days: 30
+          if-no-files-found: error

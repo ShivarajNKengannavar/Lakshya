@@ -15,6 +15,6 @@ public class DiscoveryScheduler {
  @Scheduled(initialDelayString="${lakshya.auto-discovery.initial-delay-ms:120000}",fixedDelayString="${lakshya.auto-discovery.interval-ms:86400000}")
  public void refreshAutomatic(){automatic.refresh();}
  /** Autopilot: shortlist newly discovered listings for approval (whatever source imported them). */
- @Scheduled(initialDelayString="${lakshya.autopilot.initial-delay-ms:90000}",fixedDelayString="${lakshya.autopilot.scan-interval-ms:300000}")
+ @Scheduled(initialDelayString="${lakshya.autopilot.initial-delay-ms:90000}",fixedDelayString="#{${lakshya.autopilot.scan-interval-minutes:5} * 60000}")
  public void shortlistNewJobs(){shortlist.scan(false);}
 }

@@ -21,7 +21,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 
-/** Checks Lakshya for new alerts about every 15 minutes and shows them as phone notifications. */
+/** Checks Lakshya for new alerts about once an hour and shows them as phone notifications.
+ * Hourly (not every 15 minutes) keeps a free cloud database within its monthly limit. */
 class AlertWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val store = Store(applicationContext)
@@ -41,10 +42,10 @@ class AlertWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         private const val WORK = "lakshya-alerts"
 
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<AlertWorker>(15, TimeUnit.MINUTES)
+            val request = PeriodicWorkRequestBuilder<AlertWorker>(60, TimeUnit.MINUTES)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
         }
 
         fun cancel(context: Context) { WorkManager.getInstance(context).cancelUniqueWork(WORK) }

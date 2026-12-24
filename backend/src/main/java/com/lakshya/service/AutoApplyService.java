@@ -106,7 +106,7 @@ public class AutoApplyService {
    }
    case "REVIEW"->{
     r.applyState="REVIEW";r.applyNote=cap(message.isEmpty()?"Form filled in a browser tab. Check it and submit it yourself.":message,1000);
-    notify("REVIEW_READY","Ready for your check: "+what,"The application is filled in a tab on your computer. Review it and press Submit yourself.","Approvals");
+    notify("REVIEW_READY","Ready for your check: "+what,r.applyNote,"Approvals");
    }
    case "NEEDS_YOU"->{
     r.applyState="NEEDS_YOU";

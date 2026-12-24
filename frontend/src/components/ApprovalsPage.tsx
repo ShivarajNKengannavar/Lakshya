@@ -29,7 +29,7 @@ function applyStatus(item: Approval, mode: AutoApplyMode | null): { tone: string
   if (!item.autoApplySupported) return { tone: 'muted', text: 'Apply yourself: this site is not supported by auto-apply' }
   switch (item.applyState) {
     case 'FILLING': return { tone: 'busy', text: 'Filling the application now…' }
-    case 'REVIEW': return { tone: 'lime', text: 'Filled. Check the open tab and press Submit' }
+    case 'REVIEW': return { tone: 'lime', text: item.applyNote || 'Filled. Check the open tab and press Submit' }
     case 'NEEDS_YOU': return { tone: 'warn', text: item.applyNote || 'Needs you' }
     case 'FAILED': return item.applyAttempts >= 3
       ? { tone: 'warn', text: (item.applyNote || 'Auto-apply could not finish') + ' Apply yourself.' }

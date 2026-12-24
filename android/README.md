@@ -1,6 +1,6 @@
 # Lakshya for Android
 
-A small companion app: approve or skip matches by swiping, follow auto-apply progress, change the auto-apply mode, and get phone notifications for new matches. It talks directly to your own Lakshya, so your phone must be able to reach the computer running it (same Wi-Fi or your phone's hotspot).
+A small companion app: approve or skip matches by swiping, follow auto-apply progress, change the auto-apply mode, and get phone notifications for new matches (checked about once an hour). It talks directly to your own Lakshya, so your phone must be able to reach the computer running it (same Wi-Fi or your phone's hotspot).
 
 ## Install
 

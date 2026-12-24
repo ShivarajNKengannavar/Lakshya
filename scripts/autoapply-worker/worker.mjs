@@ -1,0 +1,180 @@
+// Lakshya cloud auto-apply worker. Run by .github/workflows/autoapply.yml (every 2 hours), so applications
+// continue while your computer is off. It does what the browser extension does (extension/background.js), with
+// the same filler (extension/autofill.js) and the same safety rules:
+//   - only jobs you approved, only on Greenhouse and Lever application pages;
+//   - Practice mode never submits; Auto-submit submits only when every required question has a known answer;
+//   - CAPTCHAs are never solved or bypassed: that job becomes "Needs you";
+//   - once Submit has been pressed it never retries, so you never apply twice.
+// Logs show counts only (the repository's logs are public): no names, emails, answers, job links or keys.
+//
+// Settings (environment variables):
+//   LAKSHYA_BACKEND_URL   your Lakshya address, e.g. https://lakshya-xxxx.onrender.com
+//   LAKSHYA_WORKER_KEY    a device key (Lakshya Settings, Connected devices, type "Browser extension")
+//   LAKSHYA_MAX_JOBS      applications per run (default 5)
+//   CHROME_PATH           optional: use an installed Chrome instead of Playwright's Chromium
+//   LAKSHYA_WORKER_TEST_PAGE  tests only: a page on 127.0.0.1/localhost opened instead of the real application page
+import { chromium } from 'playwright-core'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const FILLER = readFileSync(join(here, '..', '..', 'extension', 'autofill.js'), 'utf8')
+const BASE = (process.env.LAKSHYA_BACKEND_URL || '').trim().replace(/\/+$/, '')
+const KEY = (process.env.LAKSHYA_WORKER_KEY || '').trim()
+const MAX_JOBS = Math.max(1, Math.min(20, parseInt(process.env.LAKSHYA_MAX_JOBS || '5', 10) || 5))
+const TEST_PAGE = (process.env.LAKSHYA_WORKER_TEST_PAGE || '').trim()
+const ALLOWED = h => ['boards.greenhouse.io', 'job-boards.greenhouse.io', 'jobs.lever.co', 'jobs.eu.lever.co'].includes(h)
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+const counts = { submitted: 0, practice: 0, needsYou: 0, failed: 0, errors: 0 }
+
+function say(text) { console.log(text) } // never pass personal data here
+
+class StopRun extends Error {}
+
+async function api(path, options = {}) {
+  let res
+  try {
+    res = await fetch(BASE + '/api' + path, { ...options, cache: 'no-store',
+      headers: { Authorization: 'Bearer ' + KEY, ...(options.body ? { 'Content-Type': 'application/json' } : {}) } })
+  } catch { throw new StopRun('Lakshya could not be reached.') }
+  if (res.status === 401 || res.status === 403) throw new StopRun('The worker key was refused. Create a new "Browser extension" key in Lakshya and update the LAKSHYA_WORKER_KEY secret.')
+  return res
+}
+async function report(id, body) {
+  const res = await api('/autoapply/' + id + '/report', { method: 'POST', body: JSON.stringify(body) })
+  if (!res.ok) counts.errors++
+}
+
+async function wakeUp() {
+  // Render's free plan sleeps after 15 minutes without visits; the first request wakes it (about a minute).
+  for (let waited = 0; waited <= 180000; waited += 10000) {
+    try {
+      const r = await fetch(BASE + '/actuator/health', { cache: 'no-store' })
+      if (r.ok) return true
+    } catch { /* still starting */ }
+    await sleep(10000)
+  }
+  return false
+}
+
+async function inject(page) { await page.evaluate(FILLER) } // evaluate is not blocked by the page's script policy
+async function fill(page, task, resume) {
+  await inject(page)
+  return page.evaluate(([t, r]) => globalThis.__lakshya.fill(t, r), [{ fill: task.fill, answers: task.answers }, resume])
+}
+
+async function applyOne(browser, task) {
+  let url
+  try { url = new URL(task.url) } catch { await report(task.applicationId, { outcome: 'FAILED', message: 'The job link is not valid.' }); counts.failed++; return }
+  if (url.protocol !== 'https:' || !ALLOWED(url.hostname)) {
+    await report(task.applicationId, { outcome: 'FAILED', message: 'Unsupported application site.' }); counts.failed++; return
+  }
+  if (/lever\.co$/.test(url.hostname) && !/\/apply\/?$/.test(url.pathname)) url = new URL(url.pathname.replace(/\/?$/, '/apply'), url.origin)
+  const target = TEST_PAGE || url.href
+
+  let resume = null
+  if (task.resumeAvailable) {
+    const r = await api('/autoapply/resume')
+    if (r.ok) resume = { filename: task.resumeFilename || 'resume.pdf', base64: Buffer.from(await r.arrayBuffer()).toString('base64') }
+  }
+
+  const context = await browser.newContext({ locale: 'en-US' }) // fresh session for every application
+  const page = await context.newPage()
+  try {
+    try { await page.goto(target, { waitUntil: 'load', timeout: 45000 }) }
+    catch { await report(task.applicationId, { outcome: 'FAILED', message: 'The application page did not load.' }); counts.failed++; return }
+    await sleep(3000) // let the application form render
+
+    const result = await fill(page, task, resume)
+    if (!result || result.fieldsSeen === 0) {
+      await report(task.applicationId, { outcome: 'FAILED', message: 'Could not find the application form on the page.' }); counts.failed++; return
+    }
+    const summary = `Filled ${result.filled.length} field${result.filled.length === 1 ? '' : 's'}` +
+      (result.resumeAttached ? ' and attached your resume' : '') +
+      (result.unanswered.length ? `. Still needs you: ${result.unanswered.join('; ')}` : '.')
+
+    if (task.mode !== 'AUTO_SUBMIT') {
+      await report(task.applicationId, { outcome: 'REVIEW',
+        message: summary + ' Practice run in the cloud: nothing was submitted. Open the job to apply yourself, or switch to Auto-submit.' })
+      counts.practice++; return
+    }
+    if (result.captcha) {
+      await report(task.applicationId, { outcome: 'NEEDS_YOU', message: 'The site shows a CAPTCHA. Open the job and apply yourself.', unanswered: ['CAPTCHA check'] })
+      counts.needsYou++; return
+    }
+    if (result.unanswered.length) {
+      await report(task.applicationId, { outcome: 'NEEDS_YOU', message: summary, unanswered: result.unanswered }); counts.needsYou++; return
+    }
+    if (!result.canSubmit) {
+      await report(task.applicationId, { outcome: 'FAILED', message: 'Filled the form but could not find its Submit button.' }); counts.failed++; return
+    }
+
+    // Point of no return: from here on, never report FAILED (that would allow a retry and a duplicate application).
+    try {
+      await page.evaluate(() => globalThis.__lakshya.submit())
+      for (let waited = 0; waited < 30000; waited += 2500) {
+        await sleep(2500)
+        let st = null
+        try { await inject(page); st = await page.evaluate(() => globalThis.__lakshya.status()) } catch { continue } // page navigating
+        if (st && st.confirmation) {
+          await report(task.applicationId, { outcome: 'SUBMITTED', message: summary, confirmation: st.confirmation }); counts.submitted++; return
+        }
+        if (st && (st.captcha || st.errors.length)) {
+          await report(task.applicationId, { outcome: 'NEEDS_YOU', message: 'The form was not accepted. Open the job and check it.',
+            unanswered: st.captcha ? ['CAPTCHA check'] : st.errors }); counts.needsYou++; return
+        }
+      }
+      await report(task.applicationId, { outcome: 'NEEDS_YOU',
+        message: 'Submit was pressed but no confirmation appeared. Check your email or the job page before trying again, so you do not apply twice.' })
+      counts.needsYou++
+    } catch (e) {
+      if (e instanceof StopRun) throw e
+      await report(task.applicationId, { outcome: 'NEEDS_YOU',
+        message: 'Something went wrong after Submit was pressed. Check your email or the job page before trying again, so you do not apply twice.' })
+      counts.needsYou++
+    }
+  } finally {
+    await context.close().catch(() => {})
+  }
+}
+
+async function main() {
+  if (!BASE || !KEY) { say('Cloud auto-apply is not set up (LAKSHYA_BACKEND_URL or LAKSHYA_WORKER_KEY missing). Nothing to do.'); return 0 }
+  if (TEST_PAGE) {
+    const t = new URL(TEST_PAGE)
+    if (!['127.0.0.1', 'localhost'].includes(t.hostname)) { say('LAKSHYA_WORKER_TEST_PAGE must be on 127.0.0.1 or localhost.'); return 1 }
+    say('Test mode: application pages are replaced by a local test page.')
+  }
+  say('Waking Lakshya…')
+  if (!(await wakeUp())) { say('Lakshya did not respond within 3 minutes.'); return 1 }
+
+  const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) })
+  let handled = 0
+  try {
+    while (handled < MAX_JOBS) {
+      const next = await api('/autoapply/next')
+      if (next.status === 204) break
+      if (!next.ok) { say('Lakshya returned an error when asked for the next job.'); counts.errors++; break }
+      const task = await next.json()
+      handled++
+      try { await applyOne(browser, task) }
+      catch (e) {
+        if (e instanceof StopRun) throw e
+        counts.errors++
+        // Before Submit: safe to let Lakshya retry later (it allows 3 attempts).
+        await report(task.applicationId, { outcome: 'FAILED', message: 'The cloud worker hit an unexpected problem.' }).catch(() => {})
+      }
+    }
+  } catch (e) {
+    if (e instanceof StopRun) { say(e.message); return 1 }
+    throw e
+  } finally {
+    await browser.close().catch(() => {})
+  }
+  say(`Done. Jobs handled: ${handled}. Applied: ${counts.submitted}. Practice fills: ${counts.practice}. ` +
+      `Needs you: ${counts.needsYou}. Failed: ${counts.failed}. Errors: ${counts.errors}.`)
+  return 0
+}
+
+main().then(code => process.exit(code), () => { say('The worker stopped because of an unexpected problem.'); process.exit(1) })

@@ -335,7 +335,7 @@ fun applyStatus(a: Approval, mode: String?): Pair<String, Color> {
     if (!a.supported) return "Apply yourself: auto-apply doesn't support this site" to Muted
     return when (a.applyState) {
         "FILLING" -> "Filling the application now…" to TextMain
-        "REVIEW" -> "Filled on your computer. Check the tab and press Submit." to TextMain
+        "REVIEW" -> (a.applyNote ?: "Filled. Check it and press Submit yourself.") to TextMain
         "SUBMITTED" -> "Submitted" to Ok
         "NEEDS_YOU" -> (a.applyNote ?: "Needs you") to Danger
         "FAILED" -> if (a.applyAttempts >= 3) ((a.applyNote ?: "Auto-apply couldn't finish.") + " Apply yourself.") to Danger
@@ -417,7 +417,7 @@ fun SettingsPanel(store: Store, mode: String?, onMode: (String) -> Unit, onDisco
             Spacer(Modifier.height(8.dp))
             Text(store.baseUrl, color = TextMain, fontSize = 14.sp)
             Text("Device key ${store.deviceKey.take(8)}…", color = Muted, fontSize = 13.sp)
-            Text("New alerts are checked about every 15 minutes while your computer is reachable.", color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
+            Text("New alerts are checked about once an hour while Lakshya is reachable.", color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
             Spacer(Modifier.height(12.dp))
             OutlinedButton(onClick = onDisconnect, shape = RoundedCornerShape(22.dp)) { Text("Disconnect this phone", color = Danger) }
         }

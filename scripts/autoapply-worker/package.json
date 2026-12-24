@@ -1,0 +1,10 @@
+{
+  "name": "lakshya-autoapply-worker",
+  "private": true,
+  "description": "Cloud auto-apply worker for Lakshya (run by GitHub Actions).",
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node worker.mjs" },
+  "dependencies": { "playwright-core": "1.57.0" }
+}
