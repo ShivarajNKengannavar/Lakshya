@@ -1,5 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@500;600;700;800&family=Unbounded:wght@900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap');
 @import "tailwindcss";
+/* Unbounded (logo wordmark) is served locally, OFL licence. */
+@font-face { font-family:Unbounded; font-style:normal; font-weight:900; font-display:swap; src:url(/fonts/unbounded-latin-900-normal.woff2) format("woff2"); }
 
 :root {
   font-family: 'DM Sans', sans-serif;

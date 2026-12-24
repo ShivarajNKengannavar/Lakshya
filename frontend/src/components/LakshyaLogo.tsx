@@ -16,10 +16,25 @@ const css = `
   @media (prefers-reduced-motion: reduce) { .lk-anim * { animation: none !important; } .lk-pulse { display: none; } }
 `
 
+// Brand rule: below 32px use the bolder favicon mark, which stays clear at small sizes.
+function SmallMark({ size, decorative }: { size: number; decorative: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 160 160" role={decorative ? undefined : 'img'}
+      aria-label={decorative ? undefined : 'Lakshya'} aria-hidden={decorative || undefined}>
+      <rect width="160" height="160" rx="38" fill="#002FA7" />
+      <path d="M50 120 C 74 130, 88 98, 112 106" fill="none" stroke="#00135C" strokeWidth="22" />
+      <rect x="28" y="56" width="26" height="74" rx="3" fill="#FFFFFF" />
+      <circle cx="41" cy="46" r="20" fill="#FFFFFF" stroke="#060A1F" strokeWidth="5" />
+      <circle cx="46" cy="51" r="8" fill="#060A1F" />
+      <circle cx="126" cy="106" r="16" fill="#D4FF3A" />
+    </svg>
+  )
+}
+
 type Props = { size?: number; animated?: boolean; withWordmark?: boolean; wordmarkColor?: string; decorative?: boolean }
 
 export default function LakshyaLogo({ size = 40, animated = false, withWordmark = false, wordmarkColor = '#FFFFFF', decorative = false }: Props) {
-  const icon = (
+  const icon = size < 32 ? <SmallMark size={size} decorative={decorative} /> : (
     <svg width={size} height={size} viewBox="0 0 160 160" className={animated ? 'lk-anim' : undefined}
       role={decorative ? undefined : 'img'} aria-label={decorative ? undefined : 'Lakshya'} aria-hidden={decorative || undefined}>
       {animated && <style>{css}</style>}

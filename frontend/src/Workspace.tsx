@@ -15,6 +15,7 @@ import NotificationBell from './components/NotificationBell'
 import DevicesPanel from './components/DevicesPanel'
 import AnswerBank from './components/AnswerBank'
 import './workspace.css'
+import './brand.css'
 import AuthScreen from './components/AuthScreen'
 
 type Page = 'Overview' | 'Discover' | 'Saved jobs' | 'Approvals' | 'Applications' | 'AI Coach' | 'Profile' | 'Settings'
@@ -220,6 +221,12 @@ function Workspace() {
   // ---------- Autopilot approvals ----------
   const waitingCount = approvals.filter(item => item.status === 'READY_FOR_REVIEW').length
   const profileReady = Boolean(profile.roles?.trim() && profile.skills?.trim())
+  const isEmptyWorkspace = !loading && stats.discovered===0 && stats.saved===0 && stats.applications===0 && approvals.length===0
+  const findJobs = () => void run('auto-refresh', async () => {
+    const report=await api<{error:string|null;skipped:boolean;message:string|null}>('/auto-discovery/refresh',{method:'POST'})
+    if(report.error)throw new Error(report.error)
+    return report
+  }, report => report.message || 'Automatic discovery refreshed.')
   const approveItem = (item: Approval) => void run('approve-' + item.id, () => api<Approval>('/approvals/' + item.id + '/approve', { method: 'POST' }),
     'Approved. It is waiting under "Ready to apply" whenever you are.')
   const skipItem = (item: Approval) => void run('skip-' + item.id, () => api<Approval>('/approvals/' + item.id + '/skip', { method: 'POST' }),
@@ -303,13 +310,7 @@ function Workspace() {
           ))}
         </nav>
         <div className="jp-sidebar-foot">
-          <div className="jp-sidebar-promo">
-            <Sparkles size={22} />
-            <strong>Opportunity is out there.</strong>
-            <p>Import live listings from your chosen company job boards.</p>
-            <button type="button" onClick={() => navigate('Settings')}>Connect sources <ArrowUpRight size={15} /></button>
-          </div>
-          <a className="jp-repository" href="https://github.com/ShivarajNKengannavar/JobPilot-AI" target="_blank" rel="noopener noreferrer"><GitBranch size={17} /> Code repository <ArrowUpRight size={14}/></a>
+          <a className="jp-repository" href="https://github.com/ShivarajNKengannavar/Lakshya" target="_blank" rel="noopener noreferrer"><GitBranch size={17} /> Code repository <ArrowUpRight size={14}/></a>
           <button type="button" className="jp-user" onClick={() => navigate('Profile')}>
             <span className="jp-avatar">{profile.name?.charAt(0).toUpperCase() || 'S'}</span>
             <span><strong>{profile.name || 'Your profile'}</strong><small>Local-first workspace</small></span>
@@ -337,25 +338,27 @@ function Workspace() {
           <AnimatePresence mode="wait">
             <motion.div key={page} initial={reducedMotion ? false : { opacity: 0, y: 13 }} animate={{ opacity: 1, y: 0 }} exit={reducedMotion ? {} : { opacity: 0, y: -8 }} transition={{ duration: reducedMotion ? 0 : .25 }}>
               {page === 'Overview' && <>
-                <div className="jp-intro"><div><div className="jp-eyebrow">WORKSPACE / 001</div><h1>Make your <em>next move.</em></h1><p>One home for the opportunities you're building toward.</p></div><span className="jp-small-label">YOUR CAREER COMMAND CENTRE</span></div>
+                <div className="jp-intro"><div><div className="jp-eyebrow">WORKSPACE / 001</div><h1>Make your <span className="jp-marker">next move<i>.</i></span></h1><p>One home for the opportunities you're building toward.</p></div><span className="jp-small-label">YOUR CAREER COMMAND CENTRE</span></div>
                 <section className="jp-hero">
                   <div className="jp-hero-copy"><div className="jp-eyebrow">LOCAL-FIRST CAREER INTELLIGENCE</div><h2>Ambition.<br/>Meet your <span>advantage.</span></h2><p>Discover real openings, match honestly, and track every step.</p><button type="button" className="jp-cta" onClick={() => navigate('Discover')}>Explore opportunities <ArrowUpRight size={19}/></button></div>
                   <div className="jp-orbit" aria-hidden="true"><div className="jp-orbit-core"/><span/><span/><span/><span/></div>
                   <div className="jp-hero-index">LAKSHYA / 2026</div>
                 </section>
-                <div className="jp-section-title"><div><div className="jp-eyebrow">REAL NUMBERS ONLY</div><h2>Career snapshot<span>.</span></h2></div><span>Synced from your local database</span></div>
+                {isEmptyWorkspace ? <Onboarding profileDone={Boolean(profile.name?.trim() && profile.resumeFilename)} rolesDone={profileReady}
+                  scanDone={stats.discovered>0} busy={busy==='auto-refresh'} onProfile={() => navigate('Profile')} onScan={findJobs}/> : <>
+                <div className="jp-section-title"><div><div className="jp-eyebrow">REAL NUMBERS ONLY</div><h2>Career snapshot</h2></div><span>Synced from your local database</span></div>
                 <div className="jp-stats">
                   <Stat icon={Radar} name="Jobs discovered" value={stats.discovered} subtitle={sourceCount ? 'From connected feeds' : 'Public feeds & connected sources'} featured />
                   <Stat icon={Bookmark} name="Saved jobs" value={stats.saved} subtitle="Your opportunity shortlist" />
                   <Stat icon={ClipboardCheck} name="Applications tracked" value={stats.applications} subtitle="Self-reported submissions" />
                   <Stat icon={BriefcaseBusiness} name="Interviews" value={stats.interviews} subtitle="Records marked interview" />
-                </div>
-                <div className="jp-overview-bottom">
-                  <section className="jp-panel"><div className="jp-panel-heading"><div><div className="jp-eyebrow">PIPELINE</div><h3>Your next actions</h3></div><span className="jp-soft-tag">LIVE</span></div><div className="jp-step-grid">
+                </div></>}
+                <div className={'jp-overview-bottom' + (isEmptyWorkspace ? ' single' : '')}>
+                  {!isEmptyWorkspace && <section className="jp-panel"><div className="jp-panel-heading"><div><div className="jp-eyebrow">PIPELINE</div><h3>Your next actions</h3></div><span className="jp-soft-tag">LIVE</span></div><div className="jp-step-grid">
                     <ActionStep icon={FileText} title="Build your profile" body={profile.name || profile.skills ? 'Profile details available' : 'Add your genuine details and resume'} action={() => navigate('Profile')}/>
                     <ActionStep icon={Compass} title="Automatic job discovery" body={sourceCount + ' optional company sources configured'} action={() => navigate('Discover')}/>
                     <ActionStep icon={ShieldCheck} title="Review applications" body={stats.approvals + ' items awaiting review'} action={() => navigate('Applications')}/>
-                  </div></section>
+                  </div></section>}
                   <section className="jp-panel"><div className="jp-panel-heading"><div><div className="jp-eyebrow">SYSTEM PULSE</div><h3>Under the hood</h3></div><Activity size={20} className="jp-lime"/></div>
                     <HealthRow name="Spring Boot API" value={system?.backend === 'UP' ? 'Connected' : 'Unavailable'} good={system?.backend === 'UP'}/>
                     <HealthRow name="PostgreSQL database" value={system?.database === 'UP' ? 'Connected' : 'Unverified'} good={system?.database === 'UP'}/>
@@ -368,11 +371,7 @@ function Workspace() {
                 <PageHeading index={page === 'Discover' ? '002' : '003'} eyebrow={page === 'Discover' ? 'OPPORTUNITY RADAR' : 'YOUR SHORTLIST'} title={page === 'Discover' ? 'Find your opening.' : 'Worth a second look.'} subtitle="Discover remote opportunities automatically from public job feeds, plus optional company boards."/>
                 <div className="jp-toolbar">
                   <div className="jp-query"><Search size={19}/><input aria-label="Search jobs" placeholder="Search jobs, companies, locations..." value={query} onChange={e=>setQuery(e.target.value)}/>{query && <button type="button" onClick={()=>setQuery('')} aria-label="Clear search"><X size={16}/></button>}</div>
-                  <button type="button" className="jp-outline-action jp-primary-action" onClick={() => void run('auto-refresh', async () => {
-                    const report=await api<{error:string|null;skipped:boolean;message:string|null}>('/auto-discovery/refresh',{method:'POST'})
-                    if(report.error)throw new Error(report.error)
-                    return report
-                  }, report => report.message || 'Automatic discovery refreshed.')} disabled={busy!==null}><RefreshCw size={17} className={busy==='auto-refresh'?'jp-spin':''}/> Find jobs automatically</button>
+                  <button type="button" className="jp-outline-action jp-primary-action" onClick={findJobs} disabled={busy!==null}><RefreshCw size={17} className={busy==='auto-refresh'?'jp-spin':''}/> Find jobs automatically</button>
                   <button type="button" className="jp-outline-action" onClick={() => navigate('Settings')}><Plus size={17}/> Optional sources ({sourceCount})</button>
                 </div>
                 <div className="jp-explainer"><Radar size={20}/><span>Lakshya searches public remote-job listings using your target roles. No company links are required. {autoStatus?.lastSuccess ? 'Last feed refresh: '+formatDate(autoStatus.lastSuccess) : 'Automatic discovery starts when the backend is running.'} {autoStatus?.lastError || ''}</span></div>
@@ -509,6 +508,24 @@ function Workspace() {
 }
 function Stat({ icon: Icon, name, value, subtitle, featured=false }: { icon: IconComponent; name: string; value: number; subtitle: string; featured?: boolean }) {
   return <motion.article className={'jp-stat '+(featured?'featured':'')} whileHover={{y:-4}} transition={{duration:.2}}><div className="jp-stat-top"><Icon size={22}/><ArrowUpRight size={17}/></div><strong>{value.toLocaleString()}<span>.</span></strong><h3>{name}</h3><small>{subtitle}</small></motion.article>
+}
+function Onboarding({profileDone,rolesDone,scanDone,busy,onProfile,onScan}:{profileDone:boolean;rolesDone:boolean;scanDone:boolean;busy:boolean;onProfile:()=>void;onScan:()=>void}){
+  const steps=[
+    {done:profileDone,title:'Build your profile',body:'Add your name, skills and resume, so every match is based on your real experience.',label:'Add details',action:onProfile},
+    {done:rolesDone,title:'Set your target roles',body:'Tell Lakshya which roles and skills you want. Only jobs that fit come through.',label:'Choose roles',action:onProfile},
+    {done:scanDone,title:'Run your first scan',body:'Lakshya searches public job feeds for openings that match your roles.',label:busy?'Scanning…':'Find jobs now',action:onScan},
+  ]
+  const next=steps.findIndex(step=>!step.done)
+  return <section className="jp-onboard" aria-label="Get started">
+    <div className="jp-eyebrow">GET STARTED</div>
+    <h2>Three steps to your first matches</h2>
+    <p>Your dashboard fills in once Lakshya has something real to show.</p>
+    <ol>{steps.map((step,i)=><li key={step.title} className={step.done?'done':i===next?'current':''}>
+      <span className="jp-onboard-num" aria-hidden="true">{step.done?<Check size={17}/>:i+1}</span>
+      <div><strong>{step.title}</strong><small>{step.done?'Done':step.body}</small></div>
+      {!step.done && <button type="button" className={i===next?'jp-cta':'jp-outline-action'} disabled={busy&&i===2} onClick={step.action}>{step.label}{i===next && <ArrowRight size={16}/>}</button>}
+    </li>)}</ol>
+  </section>
 }
 function PageHeading({index,eyebrow,title,subtitle}:{index:string;eyebrow:string;title:string;subtitle:string}){
   // Signature treatment: the final word sits on a cobalt marker block with a lime full stop.

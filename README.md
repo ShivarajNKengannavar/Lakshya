@@ -9,7 +9,8 @@ Local-first, single-user career intelligence workspace. Java 21 Spring Boot + Po
 ## Brand and intro
 
 - Logo files, colours and rules: `docs/BRAND.md`. Web icons live in `frontend/public/`; the React mark is `frontend/src/components/LakshyaLogo.tsx`.
-- Opening the website plays the intro film (`/intro.html`) at most once every 12 hours, never with reduced motion. Skip it with the button, Esc or Enter. Watch it any time at `/intro.html`.
+- The first time you open the website it plays the full intro film. After that, each new browser tab gets a 2-second version (the arrow hits, the logo appears). It never plays with reduced motion, and you can skip it with the button, Esc or Enter. Watch the full film any time at `/intro.html`.
+- The intro font (Unbounded, OFL) and GSAP are served by Lakshya itself, so the intro starts instantly and works offline.
 - Internal names keep the old spelling so existing setups keep working: the `com.jobpilot` package, `JOBPILOT_*` settings, the `jobpilot_db` database, `jpd_` device keys and the `X-JobPilot-*` headers.
 
 ## Features

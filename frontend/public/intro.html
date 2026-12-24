@@ -4,9 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lakshya</title>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;900&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/unbounded-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/unbounded-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  :root { --blue:#002FA7; --navy:#060A1F; --night:#04061A; --shade:#001768; --lime:#D4FF3A; --white:#fff; --F:clamp(64px, 14vw, 220px); }
+  /* Unbounded is served by Lakshya itself (OFL font), so the intro starts instantly and works offline. */
+  @font-face { font-family:Unbounded; font-style:normal; font-weight:500; font-display:swap; src:url(/fonts/unbounded-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family:Unbounded; font-style:normal; font-weight:900; font-display:swap; src:url(/fonts/unbounded-latin-900-normal.woff2) format("woff2"); }
+  :root { --blue:#002FA7; --navy:#060A1F; --night:#04061A; --shade:#001768; --lime:#D4FF3A; --white:#fff; --F:clamp(42px, 12.5vw, 220px); }
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body { height:100%; overflow:hidden; }
   body { background:var(--night); font-family:Unbounded, sans-serif; }
@@ -258,6 +262,41 @@ function flapping(on) {
   else gsap.to(".wing", { rotation: 0, scale: 0, duration: .2 });
 }
 
+/* ---------- the 2-second version for later visits: the arrow hits, the logo appears ---------- */
+function buildShort() {
+  if (tl) tl.kill();
+  clearInterval(zTimer);
+  fx.innerHTML = ""; flashfx.innerHTML = "";
+  document.querySelectorAll(".z").forEach(z => z.remove());
+  M = measure();
+  const F = M.F, W = innerWidth, H = innerHeight;
+  gsap.set(stage, { x: 0, y: 0 });
+  gsap.set("#wash", { clipPath: `circle(${Math.hypot(W, H) * 2}px at 50% 50%)` });
+  gsap.set("#stars", { opacity: 0 });
+  gsap.set(word, { color: "#fff" });
+  gsap.set(L, { scaleY: 1, scaleX: 1, x: 0, y: 0, rotation: 0, opacity: 1 });
+  gsap.set(eyes, { scale: 0 });
+  gsap.set(dot, { scale: 1, left: M.tx, top: M.ty, backgroundColor: "#D4FF3A" });
+  gsap.set(".wing", { scale: 0 });
+  gsap.set(first, { opacity: 0 });
+  gsap.set(["#tag", "#replay"], { opacity: 0, y: 0 });
+  gsap.set(arrow, { display: "block", opacity: 1, width: M.lw, height: M.lh, left: M.lx - M.lw / 2, top: M.ly - M.lh * .68,
+                    rotation: 90, scaleX: 1, transformOrigin: "50% 50%", y: (M.ty - M.ly) + M.lh * .09, x: -(M.lx + F * 1.5) });
+  tl = gsap.timeline();
+  tl.add(() => { speedDashes(M.lx - F * .4, M.ty, 1, F * .5); sfx("whoosh"); }, .15)
+    .to(arrow, { x: (M.tx - M.lx) - M.lh / 2 + F * .05, duration: .42, ease: "power2.in" }, .1)
+    .addLabel("hit")
+    .add(() => { targetFlash(M.tx, M.ty); starburst(M.tx, M.ty, F * .55); wobblyRings(M.tx, M.ty, F * .2); sfx("thwack"); }, "hit")
+    .to(stage, { x: "random(-10,10)", y: "random(-8,8)", duration: .04, repeat: 5, yoyo: true, ease: "none" }, "hit")
+    .set(stage, { x: 0, y: 0 }, "hit+=.24")
+    .to(last, { x: F * .06, rotation: 9, duration: .06 }, "hit")
+    .to(last, { x: 0, rotation: 0, duration: .6, ease: "elastic.out(1.5,.3)" }, "hit+=.06")
+    .to(arrow, { opacity: 0, duration: .2 }, "hit+=.3")
+    .fromTo(first, { opacity: 1, scaleY: .2 }, { scaleY: 1, duration: .5, ease: "elastic.out(1.3,.35)" }, "hit+=.32")
+    .fromTo("#tag", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .5, ease: "expo.out" }, "hit+=.4")
+    .add(() => { gsap.set(arrow, { display: "none", opacity: 1 }); if (APP) setTimeout(enter, 650); }, "hit+=.95");
+}
+
 /* ---------- the film ---------- */
 function build() {
   if (tl) tl.kill();
@@ -409,6 +448,7 @@ L.forEach((l, i) => l.addEventListener("mouseenter", () => {
 
 // Opened by the app (/intro.html?app): Skip button, Esc/Enter skip, and continue to the workspace at the end.
 const APP = new URLSearchParams(location.search).has("app");
+const SHORT = new URLSearchParams(location.search).has("short");
 function enter() { location.replace("/"); }
 if (APP) {
   $("skip").hidden = false; $("skip").onclick = enter; $("replay").style.display = "none";
@@ -421,8 +461,8 @@ $("sound").onclick = () => {
   $("sound").classList.toggle("on", soundOn);
   if (soundOn) { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); build(); }
 };
-let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(build, 300); });
-document.fonts.ready.then(() => requestAnimationFrame(build));
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(SHORT ? buildShort : build, 300); });
+document.fonts.ready.then(() => requestAnimationFrame(SHORT ? buildShort : build));
 </script>
 </body>
 </html>

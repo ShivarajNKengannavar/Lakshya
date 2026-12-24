@@ -11,13 +11,14 @@
   <title>Lakshya: only the jobs that fit you</title>
   <meta name="description" content="Lakshya: a private job search that brings you only the jobs that fit you."/>
   <script>
-    // Play the intro film when the workspace opens, at most once every 12 hours (never with reduced motion).
+    // Intro: the full film on the very first visit, then a 2-second version once per browser tab.
+    // Never with reduced motion. Skip with the button, Esc or Enter.
     try {
-      var seen = Number(localStorage.getItem('lakshya-intro-at') || 0)
-      if (location.pathname === '/' && !location.search && !location.hash && Date.now() - seen > 12 * 3600 * 1000
+      if (location.pathname === '/' && !location.search && !location.hash && !sessionStorage.getItem('lakshya-intro-tab')
           && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        localStorage.setItem('lakshya-intro-at', String(Date.now()))
-        location.replace('/intro.html?app')
+        sessionStorage.setItem('lakshya-intro-tab', '1')
+        if (localStorage.getItem('lakshya-intro-full')) location.replace('/intro.html?app&short')
+        else { localStorage.setItem('lakshya-intro-full', String(Date.now())); location.replace('/intro.html?app') }
       }
     } catch (e) { /* storage blocked: just open the app */ }
   </script>

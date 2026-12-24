@@ -1,0 +1,84 @@
+/* Lakshya brand pass, loaded after the other stylesheets.
+   Lime = "act here or win here" only: the main button, match scores, highlighted words, the hero.
+   Wide display font (Syne) only for big page titles. One primary button style. Brighter small text. */
+:root{--muted:#b3c0da;--soft-icon:#c9d5ff;--ok:#5ee6a0;--ok-text:#8fe3b5;--navy:#060a1f}
+:root[data-theme='light']{--muted:#3a4966;--soft-icon:#2f4a8a;--ok:#11924f;--ok-text:#0f6b3d}
+
+/* ---- one highlight style: lime block, navy words ---- */
+.jp-marker{color:var(--navy)}
+.jp-marker:before{background:#d4ff3a;box-shadow:none}
+.jp-marker>i{color:var(--navy)}
+
+/* ---- display font only for big page titles; everything else a normal bold sans ---- */
+.jp-panel h3,.jp-job-card h3,.jp-section-title h2,.jp-empty h2,.jp-ai-banner strong,.jp-upload-zone strong,.jp-modal h2,
+.jp-ap-section-head h2,.jp-ap-card h3,.jp-ap-empty h3,.jp-bell-head strong,.jp-answers-head h4,.jp-onboard h2{
+  font-family:'DM Sans',system-ui,sans-serif;font-weight:700;letter-spacing:-.02em}
+.jp-panel h3,.jp-job-card h3,.jp-ap-card h3{font-size:18px}
+.jp-section-title h2{font-size:22px}
+
+/* ---- one primary button: lime pill; everything else outlined ---- */
+.jp-primary-action{background:#d4ff3a;border-color:#d4ff3a;color:#091643;font-weight:800;box-shadow:none}
+.jp-primary-action:hover{border-color:#d4ff3a;box-shadow:0 12px 25px #d4ff3a25}
+.jp-primary-action svg{color:#091643}
+
+/* ---- lime off things that are not actions or wins ---- */
+.jp-logo small{color:var(--muted);border-color:var(--border)}
+.jp-nav-item.active{color:var(--text)}
+.jp-nav-back{border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.06)}
+.jp-active-dot{background:var(--text)}
+:root[data-theme='light'] .jp-nav-back{border-color:rgba(12,37,92,.18);background:rgba(12,37,92,.06)}
+.jp-health.up>span,.jp-health-dot.on{background:var(--ok);box-shadow:0 0 8px color-mix(in srgb,var(--ok) 55%,transparent)}
+.jp-health-row strong.good,:root[data-theme='light'] .jp-health-row strong.good{color:var(--ok-text)}
+.jp-stat.featured{background:#002fa7;border-color:#002fa7;color:#fff}
+.jp-stat.featured h3,.jp-stat.featured small,.jp-stat.featured .jp-stat-top{color:#e3eaff}
+:root[data-theme='light'] .jp-stat.featured{background:#002fa7;border-color:#002fa7}
+.jp-stat-top,.jp-stat>strong>span{color:var(--soft-icon)}
+.jp-lime,.jp-step-icon,.jp-explainer>svg,.jp-empty-icon,.jp-ai-banner>svg,.jp-upload-zone svg,.jp-privacy-note svg,
+.jp-ap-pill svg,.jp-ap-setup>svg,.jp-ap-empty-icon,.jp-bell-icon,.jp-bell-empty svg,.jp-devices-icon,.jp-answers-head svg{color:var(--soft-icon)}
+.jp-explainer>svg,:root[data-theme='light'] .jp-explainer>svg{color:#fff}
+.jp-step-icon,.jp-empty-icon{background:rgba(255,255,255,.06);border-color:var(--border)}
+.jp-action-step:hover,.jp-outline-action:hover{border-color:var(--soft-icon)}
+.jp-bookmark{color:var(--soft-icon)}
+.jp-job-footer button,.jp-ap-link,.jp-bell-foot{color:var(--text)}
+.jp-status{background:rgba(255,255,255,.06);border-color:var(--border);color:var(--text)}
+.jp-status.jp-green{background:color-mix(in srgb,var(--ok) 18%,transparent);border-color:color-mix(in srgb,var(--ok) 45%,transparent);color:var(--ok-text)}
+.jp-toast>span{color:var(--ok-text)}
+.jp-answers-ok{border-color:color-mix(in srgb,var(--ok) 45%,transparent);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.jp-ap-row{border-color:var(--border);background:var(--panel)}
+.jp-section-title h2 span{color:inherit}
+
+/* ---- small grey text: brighter (via --muted) and one size bigger ---- */
+.jp-eyebrow,.jp-nav-label{font-size:11px}
+.jp-stat small,.jp-stat h3+small{font-size:12px;line-height:1.5}
+.jp-stat h3{font-size:14px}
+.jp-action-step strong{font-size:14px}
+.jp-action-step small,.jp-health-row strong,.jp-footnote,.jp-user small{font-size:12.5px}
+.jp-job-footer>span{font-size:11.5px}
+.jp-section-title>span,.jp-small-label,.jp-results-bar span{font-size:12px}
+
+/* ---- sidebar without the promo card ---- */
+.jp-sidebar-foot{padding-top:16px}
+
+/* ---- onboarding card (replaces an empty dashboard) ---- */
+.jp-onboard{margin-top:34px;padding:30px;border-radius:24px;border:1px solid var(--border);background:var(--panel)}
+.jp-onboard h2{font-size:24px;margin:8px 0 6px}
+.jp-onboard>p{margin:0 0 22px;color:var(--muted);font-size:14px}
+.jp-onboard ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.jp-onboard li{display:flex;align-items:center;gap:16px;padding:16px 18px;border-radius:16px;border:1px solid var(--border);background:var(--panel-strong)}
+.jp-onboard li.current{border-color:#d4ff3a66}
+.jp-onboard li>div{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.jp-onboard li strong{font-size:15px}
+.jp-onboard li small{font-size:13px;color:var(--muted);line-height:1.5}
+.jp-onboard li.done strong{color:var(--muted)}
+.jp-onboard li.done small{color:var(--ok-text)}
+.jp-onboard-num{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;border:1px solid var(--border);color:var(--text)}
+.jp-onboard li.current .jp-onboard-num{background:#002fa7;border-color:#002fa7;color:#fff}
+.jp-onboard li.done .jp-onboard-num{background:color-mix(in srgb,var(--ok) 18%,transparent);border-color:transparent;color:var(--ok-text)}
+.jp-onboard li .jp-cta,.jp-onboard li .jp-outline-action{flex:none;white-space:nowrap}
+.jp-overview-bottom.single{grid-template-columns:1fr}
+@media(max-width:700px){
+  .jp-onboard{padding:20px;margin-top:26px}.jp-onboard h2{font-size:20px}
+  .jp-onboard li{flex-wrap:wrap}.jp-onboard li>div{flex-basis:calc(100% - 50px)}
+  .jp-onboard li .jp-cta,.jp-onboard li .jp-outline-action{width:100%;justify-content:center}
+}
+.jp-stat.featured svg,.jp-stat.featured>strong>span{color:#e3eaff}
