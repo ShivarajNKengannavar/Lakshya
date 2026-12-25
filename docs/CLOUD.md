@@ -117,6 +117,24 @@ pg_restore --no-owner --clean --if-exists -d "postgresql://…your database…" 
 
 The app checks for new alerts about once an hour.
 
+## Step 6 (optional): AI match assessments with Groq
+
+A free cloud server is too small to run Ollama, so the cloud copy uses a free hosted model instead.
+
+1. Create a free account at console.groq.com and make an API key (API Keys, Create API Key). Keep it private.
+2. In Render, open your Lakshya service, Environment, and set:
+
+   | Key | Value |
+   |---|---|
+   | `LAKSHYA_AI_BASE_URL` | `https://api.groq.com/openai/v1` |
+   | `LAKSHYA_AI_API_KEY` | your Groq key (starts with `gsk_`) |
+   | `LAKSHYA_AI_MODEL` | `llama-3.3-70b-versatile` (or `llama-3.1-8b-instant` for a higher free limit) |
+
+3. Save. After the redeploy, Settings shows "AI (Groq)" as connected.
+
+Any address ending in `/v1` is treated as OpenAI-compatible, so Google Gemini and OpenRouter work the same way.
+For each assessment, your profile, résumé text and the job description are sent to the provider.
+
 ## Staying within the free limits
 
 The settings in `render.yaml` keep the free Neon database under its 100 compute hours a month:

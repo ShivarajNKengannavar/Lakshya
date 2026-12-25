@@ -23,7 +23,7 @@ export type Application = {
   id: number; jobId: number; status: string; notes: string; evidence: string; updatedAt: string
 }
 export type Stats = { discovered: number; saved: number; applications: number; approvals: number; interviews: number }
-export type AIHealth = { connected: boolean; model: string; local: boolean }
+export type AIHealth = { connected: boolean; model: string; local: boolean; provider?: string; problem?: string | null }
 export type Assessment = { jobTitle: string; company: string; model: string; result: string; aiGenerated: boolean }
 export type SyncReport = { sourceId: number; received: number; saved: number; error: string | null }
 export type SystemHealth = { backend: string; database: string }

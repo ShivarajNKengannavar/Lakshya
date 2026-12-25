@@ -397,7 +397,7 @@ function Workspace() {
                   <section className="jp-panel"><div className="jp-panel-heading"><div><div className="jp-eyebrow">SYSTEM PULSE</div><h3>Under the hood</h3></div><Activity size={20} className="jp-lime"/></div>
                     <HealthRow name="Spring Boot API" value={system?.backend === 'UP' ? 'Connected' : 'Unavailable'} good={system?.backend === 'UP'}/>
                     <HealthRow name="PostgreSQL database" value={system?.database === 'UP' ? 'Connected' : 'Unverified'} good={system?.database === 'UP'}/>
-                    <HealthRow name={'Local AI (Ollama) · '+(ai?.model || 'qwen2.5:1.5b')} value={ai?.connected ? 'Available' : 'Not set up · optional'} good={!!ai?.connected} optional/>
+                    <HealthRow name={aiName(ai)+' · '+(ai?.model || 'qwen2.5:1.5b')} value={ai?.connected ? 'Available' : 'Not set up · optional'} good={!!ai?.connected} optional/>
                     <div className="jp-footnote"><CircleHelp size={15}/> Connectivity is checked locally and refreshed periodically.</div>
                   </section>
                 </div>
@@ -481,7 +481,7 @@ function Workspace() {
                 <PageHeading index="008" eyebrow="CONTROL THE SYSTEM" title="Your workspace. Your rules." subtitle="Design preferences, job board sources and transparent system checks."/>
                 <div className="jp-settings-grid">
                   <section className="jp-panel"><div className="jp-eyebrow">APPEARANCE</div><h3>The right atmosphere.</h3><p>Distinctive, contrast-conscious design. Your choice is saved in this browser.</p><div className="jp-theme-options"><button type="button" className={theme==='dark'?'selected':''} onClick={e=>changeTheme('dark',e.currentTarget)}><Moon size={20}/> Ink edition {theme==='dark'&&<Check size={16}/>}</button><button type="button" className={theme==='light'?'selected':''} onClick={e=>changeTheme('light',e.currentTarget)}><Sun size={20}/> Daylight edition {theme==='light'&&<Check size={16}/>}</button></div><IntroSettings mode={introMode} onChange={setIntroMode}/></section>
-                  <section className="jp-panel jp-panel-cobalt"><div className="jp-eyebrow">SYSTEM STATUS</div><h3>Connections.</h3><HealthRow name="Spring Boot" value={system?.backend==='UP'?'Connected':'Unavailable'} good={system?.backend==='UP'}/><HealthRow name="PostgreSQL" value={system?.database==='UP'?'Connected':'Unverified'} good={system?.database==='UP'}/><HealthRow name="Local AI (Ollama)" value={ai?.connected?'Connected':'Not set up · optional'} good={!!ai?.connected} optional/><button type="button" className="jp-outline-action" onClick={()=>void refresh()}><RefreshCw size={16}/> Refresh health</button></section>
+                  <section className="jp-panel jp-panel-cobalt"><div className="jp-eyebrow">SYSTEM STATUS</div><h3>Connections.</h3><HealthRow name="Spring Boot" value={system?.backend==='UP'?'Connected':'Unavailable'} good={system?.backend==='UP'}/><HealthRow name="PostgreSQL" value={system?.database==='UP'?'Connected':'Unverified'} good={system?.database==='UP'}/><HealthRow name={aiName(ai)} value={ai?.connected?'Connected':'Not set up · optional'} good={!!ai?.connected} optional/><button type="button" className="jp-outline-action" onClick={()=>void refresh()}><RefreshCw size={16}/> Refresh health</button></section>
                 </div>
                 <DevicesPanel/>
                 <section className="jp-panel jp-sources-panel"><div className="jp-panel-heading"><div><div className="jp-eyebrow">OFFICIAL JOB BOARDS</div><h3>Discover from your chosen companies.</h3></div><span className="jp-soft-tag">{sourceCount} CONNECTED</span></div>
@@ -585,10 +585,15 @@ function ActionStep({icon:Icon,title,body,action}:{icon:IconComponent;title:stri
 function Field({name,value,onChange,placeholder,inputType='text',required=false}:{name:string;value:string;onChange:(value:string)=>void;placeholder:string;inputType?:string;required?:boolean}){
   return <label className="jp-field"><span>{name}</span><input type={inputType} value={value||''} required={required} onChange={e=>onChange(e.target.value)} placeholder={placeholder}/></label>
 }
+/** "AI (Groq)" for a hosted provider, "Local AI (Ollama)" otherwise. */
+function aiName(ai: AIHealth | null): string {
+  return ai?.provider && ai.provider !== 'Ollama' ? `AI (${ai.provider})` : 'Local AI (Ollama)'
+}
 /** Why AI analysis is (un)available, in words the owner can act on. */
 function aiHint(ai: AIHealth | null): string {
-  if (ai?.connected) return 'Runs through your configured Ollama endpoint.'
-  if (!ai || ai.local) return 'Local AI is optional and not set up. Everything else in Lakshya works without it. To use AI match assessments, install Ollama (ollama.com) on the computer running Lakshya and run: ollama pull qwen2.5:1.5b. Cloud copies on free servers are too small to run it.'
-  return 'AI is offline: the configured Ollama endpoint is not reachable. Check LAKSHYA_AI_BASE_URL and LAKSHYA_AI_API_KEY.'
+  if (ai?.connected) return ai.provider && ai.provider !== 'Ollama' ? `Runs on ${ai.provider}. Your profile and the job description are sent to ${ai.provider} for each assessment.` : 'Runs through your configured Ollama endpoint.'
+  if (ai?.problem) return 'AI is offline: ' + ai.problem
+  if (!ai || ai.local) return 'Local AI is optional and not set up. Everything else in Lakshya works without it. To use AI match assessments, install Ollama (ollama.com) on the computer running Lakshya and run: ollama pull qwen2.5:1.5b. On a free cloud server, use a free hosted AI instead: set LAKSHYA_AI_BASE_URL to https://api.groq.com/openai/v1, LAKSHYA_AI_API_KEY to your Groq key and LAKSHYA_AI_MODEL to llama-3.3-70b-versatile.'
+  return `AI is offline: ${ai.provider || 'the configured AI endpoint'} is not reachable. Check LAKSHYA_AI_BASE_URL and LAKSHYA_AI_API_KEY.`
 }
 export default Workspace

@@ -41,6 +41,8 @@ services:
         sync: false
       - key: LAKSHYA_AI_API_KEY
         sync: false
+      - key: LAKSHYA_AI_MODEL   # e.g. Groq: https://api.groq.com/openai/v1 + your Groq key + llama-3.3-70b-versatile
+        sync: false
       # --- Fixed settings for the free plan (keep the free Neon database under its monthly limit) ---
       - key: LAKSHYA_BIND_ADDRESS
         value: 0.0.0.0
