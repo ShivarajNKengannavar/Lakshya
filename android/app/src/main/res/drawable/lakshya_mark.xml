@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Lakshya mark for dark backgrounds (brand kit v2, lakshya-mark-on-dark.svg), used in the app header.
+     Lane dashes are pre-computed segments: Android vectors have no dash pattern. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp" android:height="35dp" android:viewportWidth="120" android:viewportHeight="105">
+    <group android:translateX="-20" android:translateY="-30">
+        <path android:fillColor="#FFA9B8FF" android:pathData="M53.4,109.7 C70.5,121.4 85.3,93.2 114.2,102.2 L111.8,109.8 C90.7,102.8 77.5,134.6 46.6,126.3 Z" />
+        <path android:strokeColor="#FF002FA7" android:strokeWidth="2.2" android:strokeLineCap="round" android:fillColor="#00000000"
+            android:pathData="M56.00,119.00 L57.67,119.58 L59.36,120.00 L61.10,120.26 L62.84,120.35 M67.79,119.72 L69.24,119.31 L70.66,118.83 L72.03,118.28 L73.40,117.66 M77.83,115.33 L79.28,114.48 L80.71,113.62 L82.12,112.76 M86.42,110.20 L88.16,109.22 L89.93,108.30 M94.53,106.30 L95.93,105.83 L97.39,105.43 M102.31,104.69 L104.31,104.69" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M34.5,54h13a2,2 0 0 1 2,2v68.5a2,2 0 0 1 -2,2h-13a2,2 0 0 1 -2,-2v-68.5a2,2 0 0 1 2,-2z" />
+        <path android:fillColor="#FFFFFFFF" android:strokeColor="#FF060A1F" android:strokeWidth="3"
+            android:pathData="M27.5,48a13.5,13.5 0 1,0 27,0a13.5,13.5 0 1,0 -27,0z" />
+        <path android:fillColor="#FF060A1F" android:pathData="M39.2,51.4a5.4,5.4 0 1,0 10.8,0a5.4,5.4 0 1,0 -10.8,0z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M41.7,49.8a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0z" />
+        <path android:strokeColor="#FFD4FF3A" android:strokeWidth="1.6" android:fillColor="#00000000"
+            android:pathData="M112.5,106a12.5,12.5 0 1,0 25,0a12.5,12.5 0 1,0 -25,0z" />
+        <path android:fillColor="#FFD4FF3A" android:pathData="M117.5,106a7.5,7.5 0 1,0 15,0a7.5,7.5 0 1,0 -15,0z" />
+    </group>
+</vector>

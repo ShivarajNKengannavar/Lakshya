@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -31,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -115,10 +117,10 @@ private val KEY_PATTERN = Regex("^(lkd|jpd)_[A-Za-z0-9_-]{43}$")
 @Composable
 fun Wordmark(size: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size((size * 1.25).dp).clip(RoundedCornerShape((size * 0.3).dp)).background(Klein), contentAlignment = Alignment.BottomEnd) {
-            Box(Modifier.padding((size * 0.18).dp).size((size * 0.32).dp).clip(CircleShape).background(Lime))
-        }
-        Spacer(Modifier.width((size * 0.35).dp))
+        // brand kit v2 mark (eye, road, target), drawn for dark backgrounds
+        Image(painterResource(R.drawable.lakshya_mark), contentDescription = null,
+            modifier = Modifier.height((size * 1.45).dp).width((size * 1.45 * 120 / 105).dp))
+        Spacer(Modifier.width((size * 0.3).dp))
         Text("lakshya", color = TextMain, fontSize = size.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp)
     }
 }
