@@ -48,6 +48,12 @@
   .arrow .nock   { position:absolute; left:50%; bottom:calc(var(--F)*-.05); width:calc(var(--F)*.09); height:calc(var(--F)*.06);
                    transform:translateX(-50%); background:var(--white); border-radius:0 0 3px 3px; }
 
+  /* impact words: rejections crack apart, successes rise out of the target */
+  .wp    { position:absolute; left:0; top:0; pointer-events:none; z-index:6; white-space:nowrap; }
+  .wp span { position:absolute; left:0; top:0; transform:translate(-50%,-50%); display:block; border-radius:40px;
+             font-family:Unbounded, sans-serif; font-weight:500; padding:.38em .9em; line-height:1; }
+  .wp.bad span  { background:#8A90A6; color:#1B1F30; }
+  .wp.good span { background:var(--lime); color:var(--navy); text-shadow:none; }
   svg.fx { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; z-index:5; }
   svg.flashfx { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:1; }
   .tag   { position:absolute; left:50%; transform:translateX(-50%); font-weight:500; font-size:clamp(13px,1.6vw,22px);
@@ -240,6 +246,60 @@ function speedDashes(x, y, dir, size) {
     gsap.fromTo(ln, { opacity: 1, x: 0 }, { opacity: 0, x: -dir * size * .6, duration: .35, delay: i * .03, onComplete: () => ln.remove() });
   }
 }
+/* Rejections crack in half and fly apart; successes rise out of the bullseye */
+const BAD  = ["Rejected", "No reply", "Not a fit", "Ghosted", "Position filled", "Unfortunately…", "Seen", "On hold"];
+// success words, left to right along an arc above the name; "Offer" is the hero at the top
+const GOOD  = ["Opportunities", "Shortlisted", "Callback", "Offer", "Interview", "Hired", "Dream job"];
+const ORDER = [0, 1, 2, 4, 3, 5, 6];        // the order they appear in: the job hunt, step by step
+const PHONE = ["Opportunities", "Shortlisted", "Interview", "Offer"];   // fewer on small screens, as a ladder
+function wordShatter(x, y) {
+  const fs = Math.max(12, M.F * .085) + "px", gfs = Math.max(13, M.F * .1);
+  BAD.forEach((w, i) => {
+    const el = document.createElement("div"); el.className = "wp bad"; el.style.fontSize = fs;
+    // two copies of the pill, each showing one half, so it can crack down the middle
+    el.innerHTML = `<span style="clip-path:inset(0 50% 0 0)">${w}</span><span style="clip-path:inset(0 0 0 50%)">${w}</span>`;
+    cam.appendChild(el);
+    const [L, Rr] = el.children;
+    const ang = (i / BAD.length) * Math.PI * 2 + gsap.utils.random(-.25, .25);
+    const d1 = M.F * gsap.utils.random(.9, 1.3), d2 = Math.max(innerWidth, innerHeight) * gsap.utils.random(.5, .7);
+    gsap.timeline({ onComplete: () => el.remove() })
+      .fromTo(el, { x, y, scale: .3, opacity: 0, rotation: 0 },
+                  { x: x + Math.cos(ang) * d1, y: y + Math.sin(ang) * d1, scale: 1, opacity: 1, rotation: gsap.utils.random(-12, 12), duration: .6, ease: "expo.out" })
+      .to({}, { duration: .55 })                                                                     // hold: read it
+      .to(L,  { x: -M.F * .09, y: -M.F * .03, rotation: -20, duration: .35, ease: "back.out(2)" })   // crack
+      .to(Rr, { x:  M.F * .09, y:  M.F * .03, rotation:  20, duration: .35, ease: "back.out(2)" }, "<")
+      .to(el, { x: x + Math.cos(ang) * d2, y: y + Math.sin(ang) * d2 + M.F * .5, rotation: gsap.utils.random(-50, 50),
+                duration: 1.5, ease: "power2.in" }, "+=.25")
+      .to(el, { opacity: 0, duration: .6, ease: "power1.in" }, "<.9");
+  });
+  const phone = innerWidth < 600;
+  const list = phone ? PHONE : GOOD;
+  const wr = word.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+  const cx = wr.left - sr.left + wr.width / 2, top = wr.top - sr.top + M.F * .12;
+  list.forEach((w, i) => {
+    const hero = w === "Offer";
+    const el = document.createElement("div"); el.className = "wp good";
+    el.style.fontSize = (hero ? gfs * 1.4 : gfs) + "px";
+    el.innerHTML = `<span>${w}</span>`;
+    cam.appendChild(el);
+    const half = el.firstElementChild.offsetWidth / 2 + 10;
+    let tx, ty, order;
+    if (phone) {                                         // ladder: Opportunities at the bottom, Offer on top
+      tx = innerWidth / 2; ty = top - M.F * .55 - i * M.F * .6; order = i;   // a little higher, clear of the eyes
+    } else {                                             // arc above the name
+      const a = Math.PI * (1.1 + .8 * (i / (list.length - 1)));      // from left, over the top, to right
+      const rx = Math.min(innerWidth * .4, wr.width * .62), ry = M.F * 1.05;
+      tx = cx + Math.cos(a) * rx; ty = top + Math.sin(a) * ry - M.F * .15 - (hero ? M.F * .12 : 0);
+      order = ORDER.indexOf(i);
+    }
+    tx = Math.min(innerWidth - half, Math.max(half, tx));
+    gsap.timeline({ delay: 1.2 + order * .18, onComplete: () => el.remove() })
+      .fromTo(el, { x, y, scale: 0, opacity: 1 }, { x: tx, y: ty, scale: 1, duration: .8, ease: "back.out(1.8)" })
+      .to(el, { y: ty - M.F * .08, duration: 2.2 - order * .12, ease: "sine.inOut" })
+      .to(el, { y: ty - M.F * .22, opacity: 0, scale: .92, duration: .6, ease: "power2.in" });
+  });
+}
+
 let zTimer;
 function snore() {                                 // little z's float up from sleeping letters
   clearInterval(zTimer);
@@ -288,7 +348,7 @@ function buildShort() {
   if (flap.t) flap.t.kill();
   clearInterval(zTimer);
   fx.innerHTML = ""; flashfx.innerHTML = "";
-  document.querySelectorAll(".z").forEach(z => z.remove());
+  document.querySelectorAll(".z, .wp").forEach(z => z.remove());
   M = measure();
   const F = M.F, W = innerWidth, H = innerHeight;
   gsap.set(stage, { x: 0, y: 0 });
@@ -305,18 +365,18 @@ function buildShort() {
   gsap.set(arrow, { display: "block", opacity: 1, width: M.lw, height: M.lh, left: M.lx - M.lw / 2, top: M.ly - M.lh * .68,
                     rotation: 90, scaleX: 1, transformOrigin: "50% 50%", y: (M.ty - M.ly) + M.lh * .09, x: -(M.lx + F * 1.5) });
   tl = gsap.timeline();
-  tl.add(() => { speedDashes(M.lx - F * .4, M.ty, 1, F * .5); sfx("whoosh"); }, .15)
-    .to(arrow, { x: (M.tx - M.lx) - M.lh / 2 + F * .05, duration: .42, ease: "power2.in" }, .1)
+  tl.add(() => { speedDashes(M.lx - F * .4, M.ty, 1, F * .5); sfx("whoosh"); }, .55)
+    .to(arrow, { x: (M.tx - M.lx) - M.lh / 2 + F * .05, duration: .8, ease: "power3.inOut" }, .25)
     .addLabel("hit")
     .add(() => { targetFlash(M.tx, M.ty); starburst(M.tx, M.ty, F * .55); wobblyRings(M.tx, M.ty, F * .2); sfx("thwack"); }, "hit")
     .to(stage, { x: "random(-10,10)", y: "random(-8,8)", duration: .04, repeat: 5, yoyo: true, ease: "none" }, "hit")
     .set(stage, { x: 0, y: 0 }, "hit+=.24")
     .to(last, { x: F * .06, rotation: 9, duration: .06 }, "hit")
-    .to(last, { x: 0, rotation: 0, duration: .6, ease: "elastic.out(1.5,.3)" }, "hit+=.06")
-    .to(arrow, { opacity: 0, duration: .2 }, "hit+=.3")
-    .fromTo(first, { opacity: 1, scaleY: .2 }, { scaleY: 1, duration: .5, ease: "elastic.out(1.3,.35)" }, "hit+=.32")
-    .fromTo("#tag", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .5, ease: "expo.out" }, "hit+=.4")
-    .add(() => { gsap.set(arrow, { display: "none", opacity: 1 }); if (APP) setTimeout(enter, 650); }, "hit+=.95");
+    .to(last, { x: 0, rotation: 0, duration: .9, ease: "elastic.out(1.4,.3)" }, "hit+=.06")
+    .to(arrow, { opacity: 0, duration: .35 }, "hit+=.5")
+    .fromTo(first, { opacity: 1, scaleY: .2 }, { scaleY: 1, duration: .75, ease: "elastic.out(1.2,.4)" }, "hit+=.55")
+    .fromTo("#tag", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .6, ease: "expo.out" }, "hit+=.75")
+    .add(() => { gsap.set(arrow, { display: "none", opacity: 1 }); if (APP) setTimeout(enter, 700); }, "hit+=1.3");
 }
 
 /* ---------- the film ---------- */
@@ -324,7 +384,7 @@ function build() {
   if (tl) tl.kill();
   clearInterval(zTimer);
   fx.innerHTML = ""; flashfx.innerHTML = "";
-  document.querySelectorAll(".z").forEach(z => z.remove());
+  document.querySelectorAll(".z, .wp").forEach(z => z.remove());
   M = measure();
   const F = M.F, W = innerWidth, H = innerHeight;
 
@@ -438,6 +498,7 @@ function build() {
 
   // V. BULLSEYE
   tl.add(() => { targetFlash(M.tx, M.ty); starburst(M.tx, M.ty, F * .55); wobblyRings(M.tx, M.ty, F * .2); sfx("thwack"); }, "hit")
+    .add(() => wordShatter(M.tx, M.ty), "hit+=.15")
     .set(word, { color: "#060A1F" }, "hit")
     .set(word, { color: "#fff" }, "hit+=.16")
     .to(cam, { scale: 1, duration: .5, ease: "expo.out" }, "hit")
@@ -450,13 +511,13 @@ function build() {
       const p = pupils[pupils.length - 1], r = F * .045, o = { a: 0 };
       gsap.to(o, { a: Math.PI * 6, duration: 1, ease: "power1.out", onUpdate: () => gsap.set(p, { x: Math.cos(o.a) * r, y: Math.sin(o.a) * r }) });
     }, "hit+=.05")
-    .to(mid, { y: -F * .14, duration: .18, stagger: .05, yoyo: true, repeat: 1, ease: "power2.out", onStart: () => sfx("boing") }, "hit+=.45")
-    .add(() => lookAt(M.tx, M.ty, .1), "hit+=1.05")
+    .to(mid, { y: -F * .14, duration: .2, stagger: .06, yoyo: true, repeat: 1, ease: "power2.out", onStart: () => sfx("boing") }, "hit+=2.1")
+    .add(() => lookAt(M.tx, M.ty, .1), "hit+=1.1")
 
   // VI. The arrow flies home and becomes the "l"; eyes close; the logo remains
-    .add(() => { sfx("whoosh"); lookAt(M.lx, M.ly - F * .7, .2); }, "hit+=1.15")
-    .to(arrow, { x: 0, y: -F * .7, rotation: -270, duration: .55, ease: "power2.inOut" }, "hit+=1.15")
-    .to("#arrow .fl, #arrow .nock", { scale: 0, duration: .3, ease: "back.in(2)" }, "hit+=1.35")
+    .add(() => { sfx("whoosh"); lookAt(M.lx, M.ly - F * .7, .2); }, "hit+=4.4")
+    .to(arrow, { x: 0, y: -F * .7, rotation: -270, duration: .6, ease: "power2.inOut" }, "hit+=4.4")
+    .to("#arrow .fl, #arrow .nock", { scale: 0, duration: .3, ease: "back.in(2)" }, "hit+=4.6")
     .to(arrow, { y: 0, height: M.lh * 1.18, width: M.lw, left: M.lx - M.lw / 2, duration: .25, ease: "power3.in" })
     .add(() => { gsap.set(arrow, { display: "none" }); gsap.set(first, { opacity: 1 }); sfx("land"); lookAt(M.lx, M.ly, .15); })
     .to(first, { scaleY: .7, scaleX: 1.25, duration: .07 })
@@ -483,7 +544,20 @@ L.forEach((l, i) => l.addEventListener("mouseenter", () => {
 // ?short plays the 2-second version.
 const APP = new URLSearchParams(location.search).has("app");
 const SHORT = new URLSearchParams(location.search).has("short");
-function enter() { location.replace("./"); }
+function enter() {
+  try { sessionStorage.setItem("lakshya-from-intro", "1"); } catch (e) {}
+  location.replace("/");
+}
+// While the film plays, download the app's code so it is ready the moment the film ends.
+if (APP) fetch("/", { cache: "no-store" }).then(r => r.text()).then(html => {
+  const seen = new Set();
+  const add = href => { if (seen.has(href)) return; seen.add(href); const l = document.createElement("link"); l.rel = "prefetch"; l.href = href; document.head.appendChild(l); };
+  const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)].map(m => m[1]);
+  assets.forEach(add);
+  // the main script loads the rest of the app on demand: fetch those files too
+  assets.filter(a => a.endsWith(".js")).forEach(js => fetch(js).then(r => r.text()).then(code =>
+    [...code.matchAll(/assets\/[\w.-]+\.(?:js|css)/g)].forEach(m => add("/" + m[0]))).catch(() => {}));
+}).catch(() => {});
 if (APP) {
   $("skip").hidden = false; $("skip").onclick = enter; $("replay").style.display = "none";
   addEventListener("keydown", e => { if (e.key === "Escape" || e.key === "Enter") enter(); });
