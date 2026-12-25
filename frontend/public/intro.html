@@ -217,11 +217,12 @@ function sfx(kind) {
 }
 
 
-/* ---------- the closing sound: when "Only the jobs that fit you." appears ----------
-   A wide D major chord, a low gong, a santoor-like strum and a sparkle. Generated live; plays only with sound on. */
+/* ---------- extra sounds, generated live, only with sound on ----------
+   Target lock (heartbeat, rising sweep, lock-on ticks), the hit (boom and crack), and the closing chord when
+   "Only the jobs that fit you." appears (a wide D major chord, a low gong, a santoor-like strum and a sparkle). */
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 const score = {
-  on: false, bus: null, rev: null,
+  on: false, bus: null, rev: null, riser: [],
   start() {
     this.stop();
     const t = AC.currentTime, bus = AC.createGain(), comp = AC.createDynamicsCompressor();
@@ -231,7 +232,7 @@ const score = {
     const len = AC.sampleRate * 3, ir = AC.createBuffer(2, len, AC.sampleRate);   // a generated hall
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
     const rev = AC.createConvolver(), rg = AC.createGain(); rev.buffer = ir; rg.gain.value = .55; rev.connect(rg).connect(bus);
-    Object.assign(this, { on: true, bus, rev });
+    Object.assign(this, { on: true, bus, rev, riser: [] });
   },
   stop() {
     this.on = false;
@@ -252,6 +253,43 @@ const score = {
       os.frequency.value = k === 2 ? f * harm : f; os.detune.value = k === 2 ? 0 : d;
       const og = AC.createGain(); og.gain.value = k === 2 ? .25 : .5; os.connect(og).connect(g); os.start(t); os.stop(t + dur + .05);
     });
+  },
+  noise(t, dur, vol, type, f1, f2 = f1, q = 1, rev = .2) {
+    const b = AC.createBuffer(1, AC.sampleRate * dur, AC.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const n = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
+    n.buffer = b; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f1, t); fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    n.connect(fl).connect(g).connect(this.bus); if (rev) { const s = AC.createGain(); s.gain.value = rev; g.connect(s).connect(this.rev); }
+    n.start(t); n.stop(t + dur); return g;
+  },
+  // target lock: a heartbeat, a rising sweep and the ticks as the brackets lock on
+  aim() {
+    if (!this.on || !this.bus) return;
+    const t = AC.currentTime + .02;
+    [0, .2, .78, .98].forEach((d, i) => { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(72, t + d); o.frequency.exponentialRampToValueAtTime(36, t + d + .2);
+      g.gain.setValueAtTime(.0001, t + d); g.gain.linearRampToValueAtTime(i % 2 ? .32 : .5, t + d + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d + .28); o.connect(g).connect(this.bus); o.start(t + d); o.stop(t + d + .3); });
+    const ns = this.noise(t, 1.5, .0001, "bandpass", 300, 4200, 2, .3);
+    ns.gain.cancelScheduledValues(t); ns.gain.setValueAtTime(.0001, t); ns.gain.exponentialRampToValueAtTime(.16, t + 1.4); this.riser.push(ns);
+    const o = AC.createOscillator(), g = AC.createGain(), lp = AC.createBiquadFilter(); o.type = "sawtooth"; lp.type = "lowpass"; lp.frequency.value = 900;
+    o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(440, t + 1.5);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05, t + 1.4); o.connect(lp).connect(g).connect(this.bus); o.start(t); o.stop(t + 1.8); this.riser.push(g);
+    [.12, .35, .47, .59].forEach((d, i) => this.v(i ? 100 : 96, t + d, { type: "sine", dur: .06, vol: i ? .05 : .09, det: 0, rev: .1 }));
+  },
+  // release: the sweep cuts out, leaving a beat of silence before the hit
+  fire() {
+    if (!this.on || !this.bus) return;
+    const t = AC.currentTime;
+    this.riser.forEach(g => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(g.gain.value, .0001), t); g.gain.exponentialRampToValueAtTime(.0001, t + .04); });
+    this.riser = [];
+  },
+  // the hit: a deep boom and a crack
+  hit() {
+    if (!this.on || !this.bus) return;
+    const t = AC.currentTime + .01, o = AC.createOscillator(), g = AC.createGain();
+    o.frequency.setValueAtTime(100, t); o.frequency.exponentialRampToValueAtTime(30, t + 1);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.9, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + 1.1); o.connect(g).connect(this.bus); o.start(t); o.stop(t + 1.2);
+    this.noise(t, .6, .45, "lowpass", 900, 120, .8, .6); this.noise(t, .18, .3, "highpass", 2500, 1800, .7, .5);
   },
   end() {
     if (!this.on || !this.bus) return;
@@ -566,7 +604,7 @@ function buildShort() {
   tl.add(() => { speedDashes(M.lx - F * .4, M.ty, 1, F * .5); sfx("whoosh"); }, .55)
     .to(arrow, { x: (M.tx - M.lx) - M.lh / 2 + F * .05, duration: .8, ease: "power3.inOut" }, .25)
     .addLabel("hit")
-    .add(() => { targetFlash(M.tx, M.ty); starburst(M.tx, M.ty, F * .55); wobblyRings(M.tx, M.ty, F * .2); sfx("thwack"); }, "hit")
+    .add(() => { targetFlash(M.tx, M.ty); starburst(M.tx, M.ty, F * .55); wobblyRings(M.tx, M.ty, F * .2); sfx("thwack"); score.hit(); }, "hit")
     .to(stage, { x: "random(-10,10)", y: "random(-8,8)", duration: .04, repeat: 5, yoyo: true, ease: "none" }, "hit")
     .set(stage, { x: 0, y: 0 }, "hit+=.24")
     .to(last, { x: F * .06, rotation: 9, duration: .06 }, "hit")
@@ -678,7 +716,7 @@ function build() {
     .to(lids.slice(1, -1), { yPercent: -58, duration: .15 }, "<")
 
   // the camera leans in on the target while the bow is drawn; the letters shiver
-    .add(() => { sfx("creak"); startSonar(.45, 1); })
+    .add(() => { sfx("creak"); startSonar(.45, 1); score.aim(); })
     .addLabel("aim", "<")
     .to(cam, { scale: 1.12, duration: .9, ease: "power2.inOut", transformOrigin: `${M.tx}px ${M.ty}px` }, "<")
     .to(arrow, { x: Math.max(-F * .5, minX), scaleX: .92, duration: .4, ease: "power2.out" }, "<")
@@ -686,7 +724,7 @@ function build() {
     .to(arrow, { x: Math.max(-F * .47, minX + F * .03), duration: .04, repeat: 5, yoyo: true })
     .set(mid, { x: 0 })
     .addLabel("fire")
-    .add(() => { speedDashes(M.lx - F * .4, M.ty, 1, F * .5); sfx("whoosh"); }, "fire")
+    .add(() => { speedDashes(M.lx - F * .4, M.ty, 1, F * .5); sfx("whoosh"); score.fire(); }, "fire")
     .to(arrow, { x: (M.tx - M.lx) - M.lh * .625 - F * .2, scaleX: 1, duration: .34, ease: "power2.in" }, "fire")
     .add(() => speedDashes(M.lx + (M.tx - M.lx) * .45, M.ty, 1, F * .55), "fire+=.2")
     .addLabel("hit", "fire+=.34");
@@ -707,7 +745,7 @@ function build() {
   });
 
   // V. BULLSEYE
-  tl.add(() => { targetFlash(M.tx, M.ty); starburst(M.tx, M.ty, F * .55); wobblyRings(M.tx, M.ty, F * .2); sfx("thwack"); }, "hit")
+  tl.add(() => { targetFlash(M.tx, M.ty); starburst(M.tx, M.ty, F * .55); wobblyRings(M.tx, M.ty, F * .2); sfx("thwack"); score.hit(); }, "hit")
     .add(() => wordShatter(M.tx, M.ty), "hit+=.15")
     .set(word, { color: "#060A1F" }, "hit")
     .set(word, { color: "#fff" }, "hit+=.16")
