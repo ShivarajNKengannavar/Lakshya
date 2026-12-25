@@ -13,10 +13,10 @@ Your profile, résumé and applications stay in your own database. There is no L
 
 ## What it does
 
-- **Finds jobs for you.** Checks public remote-job listings (Himalayas) and any Greenhouse or Lever company boards you add, without duplicates.
+- **Finds jobs for you.** Searches public job feeds through their official APIs (Himalayas, Remotive, RemoteOK, Arbeitnow, plus Adzuna and Jooble with free keys) and companies' own job boards on Greenhouse, Lever, Ashby, Workable, SmartRecruiters and Recruitee. When it sees a company hiring for your roles, it adds that company's board by itself. No duplicates.
 - **Keeps only the jobs that fit.** Compares each new listing with your target roles, skills and experience level, and shortlists at most 10 a day. You can change that number.
 - **You approve or skip each one.** The Approvals page, and the notification bell, show each match and why it matched.
-- **Fills applications** (optional). The Chrome or Edge extension opens approved Greenhouse and Lever jobs and fills them from your profile and saved answers:
+- **Fills applications** (optional). The cloud worker or the Chrome/Edge extension opens approved jobs on Greenhouse, Lever, Ashby, Workable and Recruitee and fills them from your profile and saved answers. Other jobs show as "Apply yourself", with a button that copies your details for pasting:
   - **Practice mode** (the default) fills the form and stops, so you check it and press Submit yourself.
   - **Auto-submit mode** submits only when every required question has a known answer. Otherwise it stops and asks you.
 - **Approve from your phone** (optional). The Android app lets you swipe to approve or skip, follow auto-apply, and get notifications. It talks only to your own computer.

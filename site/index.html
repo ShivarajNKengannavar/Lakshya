@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lakshya: open-source job search assistant that applies only to jobs you approve</title>
-<meta name="description" content="Lakshya finds new jobs, keeps only the ones that fit your skills, and fills Greenhouse and Lever applications once you approve. Free, open source, private.">
+<meta name="description" content="Lakshya finds new jobs, keeps only the ones that fit your skills, and fills company application forms (Greenhouse, Lever, Ashby, Workable, Recruitee) once you approve. Free, open source, private.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://shivarajnkengannavar.github.io/Lakshya/">
 <meta name="theme-color" content="#002FA7">
@@ -32,7 +32,7 @@
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "Lakshya",
-  "description": "Open-source job search assistant. It finds new jobs, keeps only the ones that fit your skills, and fills Greenhouse and Lever applications after you approve them.",
+  "description": "Open-source job search assistant. It finds new jobs, keeps only the ones that fit your skills, and fills company application forms (Greenhouse, Lever, Ashby, Workable, Recruitee) after you approve them.",
   "applicationCategory": "BusinessApplication",
   "operatingSystem": "Web, Android",
   "url": "https://shivarajnkengannavar.github.io/Lakshya/",
@@ -53,7 +53,7 @@
     { "@type": "Question", "name": "Does Lakshya apply to jobs without asking me?",
       "acceptedAnswer": { "@type": "Answer", "text": "No. Lakshya only applies to jobs you approve. It starts in Practice mode, where it fills the form and stops so you can check it. Auto-submit is something you switch on yourself." } },
     { "@type": "Question", "name": "Which job sites does it apply on?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Lakshya fills official application forms on Greenhouse and Lever. It does not log in to or automate LinkedIn, Naukri, Indeed, Glassdoor or similar sites, because those sites forbid it." } },
+      "acceptedAnswer": { "@type": "Answer", "text": "Lakshya fills official application forms on the systems companies use for their own career pages: Greenhouse, Lever, Ashby, Workable and Recruitee. It finds jobs from Himalayas, Remotive, RemoteOK, Arbeitnow (plus Adzuna and Jooble with free keys) and from company boards, and adds new company boards by itself. Jobs it cannot fill show as \"Apply yourself\" with your details ready to copy. It does not log in to or automate LinkedIn, Naukri, Indeed, Glassdoor or similar sites, because those sites forbid it." } },
     { "@type": "Question", "name": "Where is my data stored?",
       "acceptedAnswer": { "@type": "Answer", "text": "In your own database: on your computer, or in a free database account that you own. There is no Lakshya server and no account to create, and Lakshya has no analytics or tracking." } },
     { "@type": "Question", "name": "What happens with CAPTCHAs or questions it cannot answer?",
@@ -208,10 +208,10 @@ footer a:hover{color:var(--text);text-decoration:underline}
       <h2 id="how-title">From new job to finished application, with you in charge</h2>
       <p class="lead">Lakshya does the searching and the typing. You make every decision.</p>
       <ol class="steps">
-        <li class="card"><h3>It finds jobs</h3><p>Lakshya checks public remote-job listings and the Greenhouse or Lever boards of companies you choose, without duplicates.</p></li>
+        <li class="card"><h3>It finds jobs</h3><p>Lakshya searches public job feeds and companies' own job boards, and adds the boards of companies hiring for your roles by itself. No duplicates.</p></li>
         <li class="card"><h3>It keeps only what fits</h3><p>Each listing is compared with your target roles, skills and level. Only the closest matches reach you, at most a few a day.</p></li>
         <li class="card"><h3>You approve or skip</h3><p>See why each job matched, then approve or skip it on the website, or swipe on your phone.</p></li>
-        <li class="card"><h3>It fills the application</h3><p>For approved jobs on Greenhouse and Lever, Lakshya fills the official form from your profile and saved answers, and attaches whichever of your résumés fits the job best. Practice mode stops before Submit.</p></li>
+        <li class="card"><h3>It fills the application</h3><p>For approved jobs on Greenhouse, Lever, Ashby, Workable and Recruitee, Lakshya fills the official form from your profile and saved answers, and attaches whichever of your résumés fits the job best. Practice mode stops before Submit.</p></li>
       </ol>
     </div>
   </section>
@@ -311,7 +311,7 @@ docker compose up -d</code>
       <h2 id="faq-title">Questions</h2>
       <details><summary>Is Lakshya free?</summary><p>Yes. Lakshya is free and open source under the AGPL-3.0 licence. You can run it on your own computer, or on free cloud services that do not ask for a card.</p></details>
       <details><summary>Does Lakshya apply to jobs without asking me?</summary><p>No. Lakshya only applies to jobs you approve. It starts in Practice mode, where it fills the form and stops so you can check it. Auto-submit is something you switch on yourself.</p></details>
-      <details><summary>Which job sites does it apply on?</summary><p>Lakshya fills official application forms on Greenhouse and Lever. It does not log in to or automate LinkedIn, Naukri, Indeed, Glassdoor or similar sites, because those sites forbid it.</p></details>
+      <details><summary>Which job sites does it apply on?</summary><p>Lakshya fills official application forms on the systems companies use for their own career pages: Greenhouse, Lever, Ashby, Workable and Recruitee. It finds jobs from Himalayas, Remotive, RemoteOK, Arbeitnow (plus Adzuna and Jooble with free keys) and from company boards, and adds new company boards by itself. Jobs it cannot fill show as "Apply yourself" with your details ready to copy. It does not log in to or automate LinkedIn, Naukri, Indeed, Glassdoor or similar sites, because those sites forbid it.</p></details>
       <details><summary>Where is my data stored?</summary><p>In your own database: on your computer, or in a free database account that you own. There is no Lakshya server and no account to create, and Lakshya has no analytics or tracking.</p></details>
       <details><summary>What happens with CAPTCHAs or questions it cannot answer?</summary><p>Lakshya never tries to get around a CAPTCHA and never guesses an answer. The job becomes a "Needs you" notification, and you finish it yourself.</p></details>
       <details><summary>Can I use it from my phone?</summary><p>Yes. The Android app lets you swipe to approve or skip matches, follow auto-apply, and get notifications. It talks only to your own Lakshya.</p></details>

@@ -27,8 +27,8 @@ public class DiscoveryService {
  public DiscoveryService(SourceRepository s,JobRepository j,ProfileRepository p){sources=s;jobs=j;profiles=p;}
  public record SyncReport(Long sourceId,int received,int saved,String error){}
  public static String trim(String s,int length){if(s==null)return "";s=s.strip();return s.length()>length?s.substring(0,length):s;}
- /** Job links imported from company boards must point at a supported application form. */
- public static boolean allowedApplyUrl(String value){return AtsLinks.supported(value);}
+ /** Job links imported from company boards must point at that board's own system. */
+ public static boolean allowedApplyUrl(String value){return AtsLinks.known(value);}
 
  /** One posting in a provider-neutral shape. */
  public record Posting(String externalId,String title,String location,String url,String description){}

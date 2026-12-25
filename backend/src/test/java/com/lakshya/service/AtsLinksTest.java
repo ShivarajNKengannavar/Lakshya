@@ -11,9 +11,14 @@ class AtsLinksTest {
     "https://jobs.lever.co/acme/1b2c","https://jobs.eu.lever.co/acme/1b2c",
     "https://jobs.ashbyhq.com/ramp/a6f959cb-1076-40d5-bfd1-7293cc77826b",
     "https://apply.workable.com/j/DF694D45CA","https://apply.workable.com/blueground/j/DF694D45CA/",
-    "https://jobs.smartrecruiters.com/BoschGroup/744000168660021",
     "https://bunq.recruitee.com/o/branch-manager-france"))
-   assertTrue(AtsLinks.supported(url),url);
+   assertTrue(AtsLinks.supported(url)&&AtsLinks.known(url),url);
+ }
+ @Test void smartRecruitersIsReadButLeftToYou(){
+  String url="https://jobs.smartrecruiters.com/BoschGroup/744000168660021";
+  assertTrue(AtsLinks.known(url),"its boards are read");
+  assertFalse(AtsLinks.supported(url),"its forms sit behind a bot check, so they are Apply yourself");
+  assertFalse(AtsLinks.known("https://www.linkedin.com/jobs/view/1"));
  }
  @Test void refusesLookalikesAndJobBoardsThatForbidAutomation(){
   for(String url:List.of(

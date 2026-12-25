@@ -17,8 +17,12 @@ public final class AtsLinks {
    "boards.greenhouse.io","job-boards.greenhouse.io",
    "jobs.lever.co","jobs.eu.lever.co",
    "jobs.ashbyhq.com",
-   "apply.workable.com",
-   "jobs.smartrecruiters.com");
+   "apply.workable.com");
+ /**
+  * Boards Lakshya reads but whose forms auto-apply leaves to you: SmartRecruiters puts a bot check (DataDome) in
+  * front of its application form for automated browsers, and Lakshya never bypasses those.
+  */
+ private static final Set<String> READ_ONLY_HOSTS=Set.of("jobs.smartrecruiters.com");
  /** Board names as the providers' public APIs accept them (all case-insensitive except Workable, so stored lower-case). */
  private static final String SLUG="[a-z0-9][a-z0-9._-]{0,79}";
 
@@ -42,6 +46,11 @@ public final class AtsLinks {
  public static boolean supported(String url){
   String h=url==null?null:host(url);
   return h!=null&&(HOSTS.contains(h)||recruitee(h));
+ }
+ /** True for job links from any board Lakshya reads (auto-apply capable or not). */
+ public static boolean known(String url){
+  String h=url==null?null:host(url);
+  return h!=null&&(HOSTS.contains(h)||READ_ONLY_HOSTS.contains(h)||recruitee(h));
  }
 
  public static boolean validSlug(String provider,String slug){

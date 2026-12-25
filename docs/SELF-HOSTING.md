@@ -83,7 +83,7 @@ To discover jobs, open Discover and click Find jobs automatically, or allow the 
 - `GET/POST/PUT /api/applications...` — application records
 - `GET /api/stats` — actual persisted counts
 - `GET /api/ai/health`, `POST /api/ai/match/{id}`
-- `GET /api/auto-discovery/status`, `POST /api/auto-discovery/refresh`: Himalayas feed. Runs at most once per 23 hours for the same target roles, and runs again immediately if the roles change. The last run is stored in the database, so it survives restarts. A throttled call returns `skipped: true` rather than an error.
+- `GET /api/auto-discovery/status`, `POST /api/auto-discovery/refresh`: job feeds (Himalayas, Remotive, RemoteOK, Arbeitnow; Adzuna and Jooble when keys are set) plus automatic company-board finding. Runs at most once per 23 hours for the same target roles, and runs again immediately if the roles change. The last run is stored in the database, so it survives restarts. A throttled call returns `skipped: true` rather than an error.
 - `POST /api/cron/discover`: scheduler trigger (cron secret)
 - `GET /api/extension/profile`: Assisted Apply extension (extension key)
 
@@ -110,6 +110,21 @@ CI checks frontend lint/build and backend tests with a disposable PostgreSQL ser
 Spring Boot 4, Hibernate/JPA, PostgreSQL, PDFBox, React, Vite, TypeScript, Framer Motion, Lucide, Ollama.
 
 ## Automatic discovery and provider attribution
+
+Lakshya searches these feeds through their official public APIs, once a day for your target roles. A feed that fails does not stop the others.
+
+| Feed | Key | Notes |
+|---|---|---|
+| Himalayas | none | remote jobs |
+| Remotive | none | remote jobs; links go to Remotive, as its terms ask |
+| RemoteOK | none | remote jobs; links go to RemoteOK, as its terms ask |
+| Arbeitnow | none | European jobs; outside Germany only remote ones are kept |
+| Adzuna | `LAKSHYA_ADZUNA_APP_ID`, `LAKSHYA_ADZUNA_APP_KEY` (free at developer.adzuna.com) | national search, incl. India |
+| Jooble | `LAKSHYA_JOOBLE_KEY` (free at jooble.org/api/about) | aggregated national search |
+
+**Company boards found automatically.** When a listing links to a company's application system, or a company seen in the feeds hiring for your roles has a public board on Greenhouse, Lever or Ashby that lists the same job title, Lakshya adds that board (marked "Found automatically" in Settings; up to 8 per run, 60 in total) and imports only the jobs matching your roles from it. Those jobs have direct application links, so auto-apply can fill them. Remove any board in Settings.
+
+Auto-apply fills Greenhouse, Lever, Ashby, Workable and Recruitee forms. SmartRecruiters boards are read, but their forms sit behind a bot check, so those jobs are "Apply yourself". LinkedIn, Naukri, Indeed, Glassdoor and similar sites are never searched or automated: their terms forbid it.
 
 The built-in no-link remote-job feed uses the [Himalayas public API](https://himalayas.app/api). Displayed Himalayas jobs are attributed and link to the original provider, while Apply uses the provider's canonical `applicationLink`. It is remote-focused; not every opening is open to candidates in India, so check each listing's location restrictions and eligibility. The source has rate limits; requests are throttled and cached. This does not constitute auto-application or scraping LinkedIn/Naukri/Indeed.
 

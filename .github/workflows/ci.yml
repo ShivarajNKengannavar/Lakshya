@@ -21,6 +21,23 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+  autofill:
+    # The form filler shared by the extension and the cloud worker, against local copies of each system's forms.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: scripts/autoapply-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: scripts/autoapply-worker/package-lock.json
+      - run: npm ci
+      - run: npm test
+        env:
+          CHROME_PATH: /usr/bin/google-chrome   # preinstalled on GitHub's Ubuntu runners
   backend:
     runs-on: ubuntu-latest
     services:
