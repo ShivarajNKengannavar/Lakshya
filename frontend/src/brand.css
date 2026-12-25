@@ -155,8 +155,8 @@
 :root[data-theme='light'] .jp-nav-item{color:#3a4766}
 :root[data-theme='light'] .jp-nav-item:hover{color:#002fa7;background:#efecf3}
 :root[data-theme='light'] .jp-nav-item.active{color:#002fa7}
-:root[data-theme='light'] .jp-nav-back{background:#e8e9f4;border-color:rgba(0,47,167,.20)}
-:root[data-theme='light'] .jp-active-dot{background:#002fa7}
+:root[data-theme='light'] .jp-nav-back{background:#f1ebdf;border:0;border-radius:10px;box-shadow:inset 3px 0 0 #002fa7}
+:root[data-theme='light'] .jp-active-dot{display:none}
 :root[data-theme='light'] .jp-repository{color:var(--muted)}
 :root[data-theme='light'] .jp-repository:hover{color:#002fa7}
 :root[data-theme='light'] .jp-user{color:var(--text);border-top-color:var(--border)}
