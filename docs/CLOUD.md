@@ -40,6 +40,11 @@ Keep the whole string too: the weekly backup uses it.
 
 ## Step 2: Put Lakshya online (Render)
 
+**Shortcut:** [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ShivarajNKengannavar/Lakshya)  
+This opens Render with Lakshya's settings already filled in. Sign in with GitHub, paste the values from the table below, and press **Apply**. (To use cloud auto-apply in step 3, also fork the repository and point Render at your fork.)
+
+Or set it up by hand:
+
 1. Go to [render.com](https://render.com) and sign up with GitHub. If Render asks for a card, stop here: the free plan should not need one.
 2. Press **New**, then **Blueprint**, and choose your copy of this repository. Render reads `render.yaml` and creates a service called `lakshya`.
 3. Render asks for the values marked "sync: false". Fill in these:
