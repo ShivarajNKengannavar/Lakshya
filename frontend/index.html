@@ -14,6 +14,7 @@
   <script>
     // Intro, once per browser tab. Settings > Appearance chooses: auto (full film on the first visit, then the
     // 2-second version), full, short or off. Never with reduced motion. Skip with the button, Esc or Enter.
+    try { document.documentElement.dataset.theme = localStorage.getItem('jobpilot-theme') === 'light' ? 'light' : 'dark' } catch (e) { /* default dark */ }
     try {
       var mode = localStorage.getItem('lakshya-intro-mode') || 'auto'
       if (mode !== 'off' && location.pathname === '/' && !location.search && !location.hash && !sessionStorage.getItem('lakshya-intro-tab')
@@ -34,10 +35,19 @@
   <style>
     html,body{margin:0;min-height:100%;background:#090e1a;color:#f4f6ff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
     #startup{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
-    #startup>div{max-width:480px;width:100%;border:1px solid #d4ff3a44;border-radius:20px;background:#141e34;padding:32px;box-sizing:border-box}
-    #startup h1{font-size:27px;letter-spacing:-1px;margin:0 0 12px}
-    #startup p{color:#aebddd;line-height:1.7;font-size:14px}
-    #startup small{color:#8494b5}
+    html[data-theme="light"],html[data-theme="light"] body{background:#f5f0e6;color:#0b1533}
+    .boot{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+    .boot-road{fill:#A9B8FF}.boot-lane{stroke:#002FA7;animation:boot-road 1.2s linear infinite}.boot-stem{fill:#fff}.boot-ring{stroke:#D4FF3A}.boot-dot{fill:#D4FF3A}
+    html[data-theme="light"] .boot-road{fill:#002FA7} html[data-theme="light"] .boot-lane{stroke:#fff} html[data-theme="light"] .boot-stem{fill:#060A1F}
+    html[data-theme="light"] .boot-ring{stroke:#7FA300} html[data-theme="light"] .boot-dot{fill:#9BC400}
+    .boot-text{margin:4px 0 0;font-size:15px;font-weight:600;letter-spacing:.01em;opacity:.85}
+    .boot-bar{position:relative;width:140px;height:3px;border-radius:3px;overflow:hidden;background:rgba(127,140,180,.25)}
+    .boot-bar i{position:absolute;inset:0 auto 0 0;width:40%;border-radius:3px;background:#D4FF3A;animation:boot-bar 1.3s ease-in-out infinite}
+    html[data-theme="light"] .boot-bar i{background:#002FA7}
+    .boot-slow{display:none;margin:6px 0 0;max-width:300px;font-size:13px;line-height:1.5;opacity:.7}
+    html.boot-late .boot-slow{display:block}
+    @keyframes boot-road{to{stroke-dashoffset:-22}} @keyframes boot-bar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+    @media (prefers-reduced-motion:reduce){.boot-lane,.boot-bar i{animation:none}}
     /* Arriving from the intro film: show its last frame (blue, "lakshya", tagline) until the app is ready. */
     @font-face{font-family:Unbounded;font-weight:900;font-display:block;src:url(/fonts/unbounded-latin-900-normal.woff2) format("woff2")}
     @font-face{font-family:Unbounded;font-weight:500;font-display:block;src:url(/fonts/unbounded-latin-500-normal.woff2) format("woff2")}
@@ -51,11 +61,19 @@
   </style>
 </head>
 <body>
-  <div id="root"><div id="startup"><div>
-    <h1>lakshya</h1>
-    <p>Preparing your local workspace…</p>
-    <small>If this text remains visible, the entry module did not execute. Check the Vite terminal or browser console for the first error.</small>
+  <div id="root"><div id="startup" role="status" aria-live="polite"><div class="boot">
+    <svg class="boot-mark" viewBox="20 30 120 105" width="84" height="74" aria-hidden="true">
+      <path class="boot-road" d="M53.4,109.7 C70.5,121.4 85.3,93.2 114.2,102.2 L111.8,109.8 C90.7,102.8 77.5,134.6 46.6,126.3 Z"/>
+      <path class="boot-lane" d="M56 119 C 75 126.5, 88 100, 109 105.4" fill="none" stroke-width="2.2" stroke-dasharray="6 5" stroke-linecap="round"/>
+      <rect class="boot-stem" x="32.5" y="54" width="17" height="72.5" rx="2"/>
+      <circle cx="41" cy="48" r="13.5" fill="#fff" stroke="#060A1F" stroke-width="3"/><circle cx="44.6" cy="51.4" r="5.4" fill="#060A1F"/><circle cx="43.2" cy="49.8" r="1.5" fill="#fff"/>
+      <circle class="boot-ring" cx="125" cy="106" r="12.5" fill="none" stroke-width="1.6"/><circle class="boot-dot" cx="125" cy="106" r="7.5"/>
+    </svg>
+    <p class="boot-text">Opening Lakshya…</p>
+    <span class="boot-bar" aria-hidden="true"><i></i></span>
+    <p class="boot-slow">Waking up the server. On the free plan this can take up to a minute.</p>
   </div></div></div>
+  <script>setTimeout(function () { document.documentElement.classList.add('boot-late') }, 8000)</script>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

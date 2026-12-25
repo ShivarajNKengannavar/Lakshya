@@ -28,27 +28,32 @@ class AppBoundary extends Component<BoundaryProps, BoundaryState> {
   }
 }
 
+/** Shown only when Lakshya really fails to start: plain words first, technical details folded away. */
 function StartupProblem({ message }: { message: string }) {
+  const light = document.documentElement.dataset.theme === 'light'
+  const c = light ? { bg: '#f5f0e6', card: '#fcf9f2', text: '#0b1533', muted: '#4f5569', border: 'rgba(74,58,32,.16)', code: '#f1ebdf' }
+    : { bg: '#090e1a', card: '#141e34', text: '#f4f6ff', muted: '#b3c0da', border: 'rgba(178,197,255,.16)', code: '#0b1426' }
   return createElement('main', {
-    style: { minHeight: '100vh', background: '#090e1a', color: '#fff', display: 'grid', placeItems: 'center', padding: 22, fontFamily: 'system-ui, sans-serif' },
+    style: { minHeight: '100vh', background: c.bg, color: c.text, display: 'grid', placeItems: 'center', padding: 22, fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif' },
   }, createElement('section', {
-    style: { width: 'min(100%, 620px)', border: '1px solid #d4ff3a66', borderRadius: 19, padding: 32, background: '#141e34' },
+    role: 'alert', style: { width: 'min(100%, 460px)', border: '1px solid ' + c.border, borderRadius: 20, padding: 30, background: c.card, textAlign: 'center' },
   }, [
-    createElement('h1', { key: 'brand', style: { fontSize: 29, margin: '0 0 20px' } }, 'lakshya'),
-    createElement('h2', { key: 'title', style: { fontSize: 20 } }, 'The frontend could not start.'),
-    createElement('p', { key: 'desc', style: { color: '#b7c7e7', lineHeight: 1.7 } },
-      'The module loader returned an error. This is a frontend issue; it does not mean your database was deleted.'),
-    createElement('pre', { key: 'error', style: { background: '#091528', padding: 18, borderRadius: 12, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 12 } }, message),
+    createElement('h1', { key: 'title', style: { fontSize: 21, margin: '0 0 10px' } }, "Lakshya couldn't open"),
+    createElement('p', { key: 'desc', style: { color: c.muted, lineHeight: 1.6, margin: '0 0 20px', fontSize: 15 } },
+      'Check your internet connection and try again. Your data is safe.'),
     createElement('button', { key: 'reload', type: 'button', onClick: () => location.reload(),
-      style: { background: '#d4ff3a', border: 0, borderRadius: 25, padding: '12px 18px', fontWeight: 800, cursor: 'pointer' } }, 'Retry opening Lakshya'),
+      style: { background: '#d4ff3a', color: '#091643', border: 0, borderRadius: 25, padding: '12px 22px', fontWeight: 800, fontSize: 14, cursor: 'pointer' } }, 'Try again'),
+    createElement('details', { key: 'details', style: { marginTop: 18, textAlign: 'left', color: c.muted, fontSize: 12 } }, [
+      createElement('summary', { key: 's', style: { cursor: 'pointer' } }, 'Details'),
+      createElement('pre', { key: 'm', style: { background: c.code, padding: 12, borderRadius: 10, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', marginTop: 8 } }, message),
+    ]),
   ]))
 }
 
 const target = document.getElementById('root')
 if (!target) throw new Error('Missing React root')
 const root = createRoot(target)
-const fromIntro = document.documentElement.classList.contains('from-intro')
-if (!fromIntro) root.render(createElement(StartupProblem, { message: 'Loading your Lakshya workspace…' }))
+// The branded loading screen in index.html stays visible until the app (or a real error) renders.
 
 // Import the application AFTER the boot screen is mounted. Static imports would
 // prevent any diagnostic UI from running if a child module failed to compile.
