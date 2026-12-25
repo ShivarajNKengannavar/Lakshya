@@ -501,29 +501,48 @@ function wordShatter(x, y) {
   const safeTop = Math.max(12, snd.bottom - sr.top + 10);
   // little room above the name (short screens): smaller words so they stay apart
   const squeeze = Math.min(1, Math.max(.72, (top - safeTop) / (M.F * 1.7)));
-  list.forEach((w, i) => {
+  const chips = list.map(w => {
     const hero = w === "Offer";
     const el = document.createElement("div"); el.className = "wp good";
     el.style.fontSize = (hero ? gfs * 1.4 : gfs) * (phone ? 1 : squeeze) + "px";
     el.innerHTML = `<span>${w}</span>`;
     cam.appendChild(el);
-    const half = el.firstElementChild.offsetWidth / 2 + 10;
-    const halfH = el.firstElementChild.offsetHeight / 2;
+    return { el, hero, w: el.firstElementChild.offsetWidth, h: el.firstElementChild.offsetHeight };
+  });
+  // desktop: lay the chips out left to right with equal gaps, using their real widths, so neighbours never touch;
+  // shrink them a little if the row would not fit the screen
+  const xs = [];
+  if (!phone) {
+    const margin = 14, n = chips.length, maxW = innerWidth - margin * 2;
+    let total = chips.reduce((s, c) => s + c.w, 0);
+    const gap0 = Math.max(14, M.F * .12, total / n * .16);   // room for the ~10% bounce as each chip pops in
+    if (total + gap0 * (n - 1) > maxW) {
+      const k = (maxW - gap0 * (n - 1)) / total;
+      chips.forEach(c => { c.el.style.fontSize = parseFloat(c.el.style.fontSize) * k + "px"; c.w = c.el.firstElementChild.offsetWidth; c.h = c.el.firstElementChild.offsetHeight; });
+      total = chips.reduce((s, c) => s + c.w, 0);
+    }
+    const span = Math.min(maxW, Math.max(total + gap0 * (n - 1), wr.width * 1.25));
+    const gap = (span - total) / Math.max(1, n - 1);
+    let cur = Math.min(innerWidth - margin - span, Math.max(margin, cx - span / 2));
+    chips.forEach(c => { xs.push(cur + c.w / 2); cur += c.w + gap; });
+  }
+  chips.forEach(({ el, hero, h }, i) => {
+    const halfH = h / 2;
     const minY = safeTop + halfH + M.F * .08;            // .08F: the gentle float upwards while it is shown
     let tx, ty, order;
     if (phone) {                                         // ladder: Opportunities at the bottom, Offer on top
       const base = top - M.F * .55;                      // a little higher, clear of the eyes
       const step = Math.max(halfH * 2 + 4, Math.min(M.F * .6, (base - minY) / Math.max(1, list.length - 1)));
       tx = innerWidth / 2; ty = base - i * step; order = i;
-    } else {                                             // arc above the name, flattened to fit the room above it
-      const a = Math.PI * (1.1 + .8 * (i / (list.length - 1)));      // from left, over the top, to right
+    } else {                                             // an arch above the name: even spacing across, the arc gives the height
       const lift = M.F * .15 + (hero ? M.F * .12 : 0);
       const room = top - lift - minY;
-      const rx = Math.min(innerWidth * .4, wr.width * .62), ry = Math.max(M.F * .3, Math.min(M.F * 1.05, room));
-      tx = cx + Math.cos(a) * rx; ty = top + Math.sin(a) * ry - lift;
+      const ry = Math.max(M.F * .3, Math.min(M.F * 1.05, room));
+      tx = xs[i];
+      const u = 2 * i / Math.max(1, list.length - 1) - 1;          // position in the row, -1 … 1: a symmetric arch
+      ty = top - lift - ry * Math.sqrt(Math.max(0, 1 - u * u * .85));
       order = ORDER.indexOf(i);
     }
-    tx = Math.min(innerWidth - half, Math.max(half, tx));
     ty = Math.max(minY, ty);
     gsap.timeline({ delay: 1.2 + order * .18, onComplete: () => el.remove() })
       .fromTo(el, { x, y, opacity: 1 }, { x: tx, y: ty, duration: .8, ease: "power3.out" })   // glide to the exact spot (no overshoot past the edge)
