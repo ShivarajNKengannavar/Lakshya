@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import LakshyaLogo from './components/LakshyaLogo'
 import IntroSettings from './components/IntroSettings'
 import ResumeVersions from './components/ResumeVersions'
@@ -226,6 +227,23 @@ function Workspace() {
   const waitingCount = approvals.filter(item => item.status === 'READY_FOR_REVIEW').length
   const profileReady = Boolean(profile.roles?.trim() && profile.skills?.trim())
   const isEmptyWorkspace = !loading && stats.discovered===0 && stats.saved===0 && stats.applications===0 && approvals.length===0
+  /** Switch theme smoothly: a circle grows from the pressed button where supported, otherwise a quick fade. */
+  const changeTheme = (next: 'dark' | 'light', origin?: HTMLElement | null) => {
+    if (next === theme) return
+    const root = document.documentElement
+    const doc = document as Document & { startViewTransition?: (update: () => void) => unknown }
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!reduce && doc.startViewTransition) {
+      const r = origin?.getBoundingClientRect()
+      const x = r ? r.left + r.width / 2 : innerWidth / 2, y = r ? r.top + r.height / 2 : 0
+      root.style.setProperty('--vt-x', x + 'px'); root.style.setProperty('--vt-y', y + 'px')
+      root.style.setProperty('--vt-r', Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 'px')
+      doc.startViewTransition(() => { flushSync(() => setTheme(next)); root.dataset.theme = next })
+      return
+    }
+    if (!reduce) { root.classList.add('theme-fade'); setTimeout(() => root.classList.remove('theme-fade'), 450) }
+    setTheme(next)
+  }
   const findJobs = () => void run('auto-refresh', async () => {
     const report=await api<{error:string|null;skipped:boolean;message:string|null}>('/auto-discovery/refresh',{method:'POST'})
     if(report.error)throw new Error(report.error)
@@ -300,7 +318,7 @@ function Workspace() {
       {mobileOpen && <button type="button" className="jp-mobile-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
       <aside className={'jp-sidebar ' + (mobileOpen ? 'open' : '')}>
         <button type="button" className="jp-logo" onClick={() => navigate('Overview')}>
-          <LakshyaLogo size={36} tile={false} theme="dark" animated decorative />
+          <LakshyaLogo size={36} tile={false} theme={theme} animated decorative />
           <span className="jp-wordmark">lakshya</span>
           <small>V0.3</small>
         </button>
@@ -335,7 +353,7 @@ function Workspace() {
             <span className={'jp-health ' + (system?.backend === 'UP' ? 'up' : 'down')}><span/> {loading ? 'Connecting' : system?.backend === 'UP' ? 'Backend connected' : 'Backend unavailable'}</span>
             <button type="button" className="jp-search-trigger" onClick={() => setSearchOpen(true)}><Search size={17}/> <span>Jump to page</span><kbd>Ctrl K</kbd></button>
             <button type="button" className="jp-icon" title="Refresh workspace" aria-label="Refresh workspace" onClick={() => void refresh()}><RefreshCw size={18}/></button>
-            <button type="button" className="jp-icon" title="Switch theme" aria-label="Switch theme" onClick={() => setTheme(old => old === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={20}/> : <Moon size={20}/>}</button>
+            <button type="button" className="jp-icon" title="Switch theme" aria-label="Switch theme" onClick={e => changeTheme(theme === 'dark' ? 'light' : 'dark', e.currentTarget)}>{theme === 'dark' ? <Sun size={20}/> : <Moon size={20}/>}</button>
             <button type="button" className="jp-icon" title="Lock private workspace" aria-label="Lock private workspace" onClick={() => {setAccessKey('');setAccess('');setProfile(emptyProfile);setJobs([]);setApplications([]);setApprovals([]);setFeed(null)}}><ShieldCheck size={19}/></button>
             <NotificationBell feed={feed} onMarkRead={markNotificationsRead} onSelect={openFromNotification}/>
           </div>
@@ -451,7 +469,7 @@ function Workspace() {
               {page === 'Settings' && <>
                 <PageHeading index="008" eyebrow="CONTROL THE SYSTEM" title="Your workspace. Your rules." subtitle="Design preferences, job board sources and transparent system checks."/>
                 <div className="jp-settings-grid">
-                  <section className="jp-panel"><div className="jp-eyebrow">APPEARANCE</div><h3>The right atmosphere.</h3><p>Distinctive, contrast-conscious design. Your choice is saved in this browser.</p><div className="jp-theme-options"><button type="button" className={theme==='dark'?'selected':''} onClick={()=>setTheme('dark')}><Moon size={20}/> Ink edition {theme==='dark'&&<Check size={16}/>}</button><button type="button" className={theme==='light'?'selected':''} onClick={()=>setTheme('light')}><Sun size={20}/> Daylight edition {theme==='light'&&<Check size={16}/>}</button></div><IntroSettings mode={introMode} onChange={setIntroMode}/></section>
+                  <section className="jp-panel"><div className="jp-eyebrow">APPEARANCE</div><h3>The right atmosphere.</h3><p>Distinctive, contrast-conscious design. Your choice is saved in this browser.</p><div className="jp-theme-options"><button type="button" className={theme==='dark'?'selected':''} onClick={e=>changeTheme('dark',e.currentTarget)}><Moon size={20}/> Ink edition {theme==='dark'&&<Check size={16}/>}</button><button type="button" className={theme==='light'?'selected':''} onClick={e=>changeTheme('light',e.currentTarget)}><Sun size={20}/> Daylight edition {theme==='light'&&<Check size={16}/>}</button></div><IntroSettings mode={introMode} onChange={setIntroMode}/></section>
                   <section className="jp-panel jp-panel-cobalt"><div className="jp-eyebrow">SYSTEM STATUS</div><h3>Connections.</h3><HealthRow name="Spring Boot" value={system?.backend==='UP'?'Connected':'Unavailable'} good={system?.backend==='UP'}/><HealthRow name="PostgreSQL" value={system?.database==='UP'?'Connected':'Unverified'} good={system?.database==='UP'}/><HealthRow name="Local AI (Ollama)" value={ai?.connected?'Connected':'Not set up · optional'} good={!!ai?.connected} optional/><button type="button" className="jp-outline-action" onClick={()=>void refresh()}><RefreshCw size={16}/> Refresh health</button></section>
                 </div>
                 <DevicesPanel/>
