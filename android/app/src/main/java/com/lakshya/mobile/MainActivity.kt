@@ -33,6 +33,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -56,6 +59,27 @@ val Muted = Color(0xFFB3C0DA)
 val Ok = Color(0xFF8FE3B5)
 val Danger = Color(0xFFFF8D6F)
 
+/** One typeface everywhere, same as the web app: Unbounded (OFL licence), bundled in res/font. */
+val Unbounded = FontFamily(
+    Font(R.font.unbounded_regular, FontWeight.Normal),
+    Font(R.font.unbounded_medium, FontWeight.Medium),
+    Font(R.font.unbounded_semibold, FontWeight.SemiBold),
+    Font(R.font.unbounded_bold, FontWeight.Bold),
+    Font(R.font.unbounded_black, FontWeight.Black),
+)
+
+/** Material's default text styles in Unbounded. It is a wide face, so a touch smaller with no extra tracking. */
+val LakshyaType: Typography = Typography().let { t ->
+    fun TextStyle.u() = copy(fontFamily = Unbounded, fontSize = fontSize * 0.92f, letterSpacing = 0.sp)
+    Typography(
+        displayLarge = t.displayLarge.u(), displayMedium = t.displayMedium.u(), displaySmall = t.displaySmall.u(),
+        headlineLarge = t.headlineLarge.u(), headlineMedium = t.headlineMedium.u(), headlineSmall = t.headlineSmall.u(),
+        titleLarge = t.titleLarge.u(), titleMedium = t.titleMedium.u(), titleSmall = t.titleSmall.u(),
+        bodyLarge = t.bodyLarge.u(), bodyMedium = t.bodyMedium.u(), bodySmall = t.bodySmall.u(),
+        labelLarge = t.labelLarge.u(), labelMedium = t.labelMedium.u(), labelSmall = t.labelSmall.u(),
+    )
+}
+
 class MainActivity : ComponentActivity() {
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -73,7 +97,7 @@ class MainActivity : ComponentActivity() {
                 primary = Lime, onPrimary = Navy, secondary = Klein, onSecondary = Color.White,
                 background = Ink, onBackground = TextMain, surface = Panel, onSurface = TextMain,
                 surfaceVariant = Panel2, onSurfaceVariant = Muted, error = Danger
-            )) { App(store) }
+            ), typography = LakshyaType) { App(store) }
         }
     }
 }
@@ -406,7 +430,10 @@ fun SettingsPanel(store: Store, mode: String?, onMode: (String) -> Unit, onDisco
                     SegmentedButton(selected = mode == value, onClick = { onMode(value) },
                         shape = SegmentedButtonDefaults.itemShape(index = i, count = modes.size),
                         colors = SegmentedButtonDefaults.colors(activeContainerColor = Klein, activeContentColor = Color.White,
-                            inactiveContainerColor = Color.Transparent, inactiveContentColor = TextMain)) { Text(label) }
+                            inactiveContainerColor = Color.Transparent, inactiveContentColor = TextMain),
+                        icon = {}) {   // the blue fill marks the choice; no tick, so 'Auto-submit' fits on one line in Unbounded
+                        Text(label, fontSize = 12.sp, maxLines = 1, softWrap = false)
+                    }
                 }
             }
             Spacer(Modifier.height(10.dp))

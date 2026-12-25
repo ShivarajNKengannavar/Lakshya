@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Lakshya Assisted Apply",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Fills approved job applications on Greenhouse and Lever from your Lakshya answer bank. Practice mode never submits.",
   "permissions": [
     "activeTab",

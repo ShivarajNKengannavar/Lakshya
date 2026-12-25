@@ -1,4 +1,9 @@
-:root{color-scheme:dark;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
+/* Same typeface as the app: Unbounded (OFL licence), bundled with the extension. */
+@font-face{font-family:Unbounded;font-weight:400;font-display:swap;src:url(fonts/unbounded-latin-400-normal.woff2) format("woff2")}@font-face{font-family:Unbounded;font-weight:600;font-display:swap;src:url(fonts/unbounded-latin-600-normal.woff2) format("woff2")}@font-face{font-family:Unbounded;font-weight:900;font-display:swap;src:url(fonts/unbounded-latin-900-normal.woff2) format("woff2")}
+:root{color-scheme:dark;font-family:Unbounded,system-ui,sans-serif;font-weight:400}
+button,input,select,textarea{font:inherit}
+input{font-size:12px}button{font-size:13px}input::placeholder{color:#8495b4}
+h1,h2{font-weight:900}
 *{box-sizing:border-box}body{width:334px;margin:0;background:#0b1425;color:#eff4ff}
 main{padding:22px}header{display:flex;gap:10px;align-items:center}.mark{height:37px;width:37px;display:block}
 h1{font-size:24px;letter-spacing:-1.5px;margin:0}h1 span{color:#d4ff3a}header small{font-size:9px;letter-spacing:1.6px;color:#9eaed0}
