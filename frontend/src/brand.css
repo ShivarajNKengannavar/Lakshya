@@ -128,16 +128,16 @@
 
 /* =====================================================================
    Daylight edition (light mode), redesigned.
-   Clean off-white page, white cards with soft shadows, deep navy text.
+   Warm cream page, ivory cards with soft warm shadows, deep navy text (cream pairs with Klein blue).
    Klein blue for brand moments and selection; lime only for main actions and highlights.
    ===================================================================== */
 :root[data-theme='light']{
-  --page:#f4f6fb; --page-rgb:244,246,251;
-  --panel:#ffffff; --panel-strong:#f1f4fa;
-  --text:#0b1533; --muted:#4a5775; --border:rgba(11,21,51,.10);
+  --page:#f5f0e6; --page-rgb:245,240,230;
+  --panel:#fcf9f2; --panel-strong:#f1ebdf;
+  --text:#0b1533; --muted:#4f5569; --border:rgba(74,58,32,.13);
   --soft-icon:#2742a8; --ok:#14935a; --ok-text:#0e7a49; --navy:#060a1f;
-  --card-shadow:0 1px 2px rgba(11,21,51,.05),0 10px 30px -12px rgba(11,21,51,.12);
-  --shadow:0 24px 60px -20px rgba(11,21,51,.18);
+  --card-shadow:0 1px 2px rgba(74,52,20,.06),0 12px 30px -14px rgba(74,52,20,.16);
+  --shadow:0 24px 60px -20px rgba(74,52,20,.20);
 }
 /* cards lift off the page with a soft shadow instead of a muddy tint */
 :root[data-theme='light'] .jp-panel:not(.jp-panel-cobalt),:root[data-theme='light'] .jp-stat:not(.featured),:root[data-theme='light'] .jp-job-card,
@@ -145,17 +145,17 @@
 :root[data-theme='light'] .jp-explainer:not([class*=cobalt]),:root[data-theme='light'] .jp-query{background:var(--panel);border-color:var(--border);box-shadow:var(--card-shadow)}
 :root[data-theme='light'] .jp-action-step,:root[data-theme='light'] .jp-onboard li,:root[data-theme='light'] .jp-resumes-list li,
 :root[data-theme='light'] .jp-intro-options button,:root[data-theme='light'] .jp-theme-options button{background:var(--panel-strong);border-color:var(--border);color:var(--text)}
-:root[data-theme='light'] .jp-theme-options button.selected,:root[data-theme='light'] .jp-intro-options button.selected{background:#eef2ff;border-color:#002fa7}
+:root[data-theme='light'] .jp-theme-options button.selected,:root[data-theme='light'] .jp-intro-options button.selected{background:#e9eaf5;border-color:#002fa7}
 :root[data-theme='light'] .jp-theme-options button.selected svg:last-child,:root[data-theme='light'] .jp-intro-options button.selected svg{color:#002fa7}
 
 /* sidebar: white, with a blue selected item (was navy with an invisible selection) */
-:root[data-theme='light'] .jp-sidebar{background:#ffffff;border-right:1px solid var(--border);box-shadow:1px 0 0 rgba(11,21,51,.02)}
+:root[data-theme='light'] .jp-sidebar{background:#fcf9f2;border-right:1px solid var(--border);box-shadow:1px 0 0 rgba(74,58,32,.03)}
 :root[data-theme='light'] .jp-logo{color:var(--text)}
 :root[data-theme='light'] .jp-logo small{color:var(--muted);border-color:var(--border)}
 :root[data-theme='light'] .jp-nav-item{color:#3a4766}
-:root[data-theme='light'] .jp-nav-item:hover{color:#002fa7;background:#f0f3fd}
+:root[data-theme='light'] .jp-nav-item:hover{color:#002fa7;background:#efecf3}
 :root[data-theme='light'] .jp-nav-item.active{color:#002fa7}
-:root[data-theme='light'] .jp-nav-back{background:#eaf0ff;border-color:rgba(0,47,167,.20)}
+:root[data-theme='light'] .jp-nav-back{background:#e8e9f4;border-color:rgba(0,47,167,.20)}
 :root[data-theme='light'] .jp-active-dot{background:#002fa7}
 :root[data-theme='light'] .jp-repository{color:var(--muted)}
 :root[data-theme='light'] .jp-repository:hover{color:#002fa7}
@@ -164,13 +164,13 @@
 :root[data-theme='light'] .jp-mobile-scrim{background:rgba(11,21,51,.35)}
 
 /* top bar */
-:root[data-theme='light'] .jp-topbar{background:rgba(244,246,251,.82);border-bottom-color:var(--border)}
-:root[data-theme='light'] .jp-icon,:root[data-theme='light'] .jp-search-trigger,:root[data-theme='light'] .jp-health{background:#fff;border-color:var(--border);color:var(--text)}
+:root[data-theme='light'] .jp-topbar{background:rgba(245,240,230,.86);border-bottom-color:var(--border)}
+:root[data-theme='light'] .jp-icon,:root[data-theme='light'] .jp-search-trigger,:root[data-theme='light'] .jp-health{background:#fffdf8;border-color:var(--border);color:var(--text)}
 :root[data-theme='light'] .jp-icon:hover,:root[data-theme='light'] .jp-search-trigger:hover{border-color:#002fa7;color:#002fa7}
-:root[data-theme='light'] .jp-search-trigger kbd{background:#eef1f8;color:var(--muted);border-color:var(--border)}
+:root[data-theme='light'] .jp-search-trigger kbd{background:#efe8da;color:var(--muted);border-color:var(--border)}
 
 /* buttons: outlined secondary actions read clearly on white */
-:root[data-theme='light'] .jp-outline-action{background:#fff;border-color:rgba(11,21,51,.16);color:var(--text)}
+:root[data-theme='light'] .jp-outline-action{background:#fffdf8;border-color:rgba(74,58,32,.22);color:var(--text)}
 :root[data-theme='light'] .jp-outline-action:hover{border-color:#002fa7;color:#002fa7}
 :root[data-theme='light'] .jp-cta,:root[data-theme='light'] .jp-primary-action{box-shadow:0 6px 18px -8px rgba(122,160,0,.55)}
 
@@ -184,12 +184,12 @@
 
 /* inputs */
 :root[data-theme='light'] .jp-field input,:root[data-theme='light'] .jp-field textarea,:root[data-theme='light'] .jp-field select,
-:root[data-theme='light'] .jp-resumes-add>input,:root[data-theme='light'] .jp-resumes-rename input,:root[data-theme='light'] .jp-ap-resume select{background:#fff;border-color:rgba(11,21,51,.16);color:var(--text)}
+:root[data-theme='light'] .jp-resumes-add>input,:root[data-theme='light'] .jp-resumes-rename input,:root[data-theme='light'] .jp-ap-resume select{background:#fffdf8;border-color:rgba(74,58,32,.22);color:var(--text)}
 :root[data-theme='light'] .jp-field input:focus,:root[data-theme='light'] .jp-field textarea:focus,:root[data-theme='light'] .jp-field select:focus{border-color:#002fa7;box-shadow:0 0 0 3px rgba(0,47,167,.12)}
 
 /* status pills and notes */
-:root[data-theme='light'] .jp-status{background:#eef1f8;border-color:var(--border);color:var(--text)}
-:root[data-theme='light'] .jp-step-icon,:root[data-theme='light'] .jp-empty-icon{background:#eef2ff;color:#002fa7;border-color:transparent}
+:root[data-theme='light'] .jp-status{background:#efe8da;border-color:var(--border);color:var(--text)}
+:root[data-theme='light'] .jp-step-icon,:root[data-theme='light'] .jp-empty-icon{background:#e9eaf5;color:#002fa7;border-color:transparent}
 :root[data-theme='light'] .jp-ap-state{border:1px solid transparent}
 
 /* blue panels keep light text: fix the grey "optional" status that vanished on blue */
@@ -215,18 +215,18 @@ html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{transition:
 :root[data-theme='light'] .jp-panel-cobalt .jp-outline-action{background:#ffffff14;border-color:#ffffff40;color:#fff}
 
 /* Daylight sign-in screen: the blue poster stays; the form side turns light */
-:root[data-theme='light'] .jp-auth{background:#f4f6fb;color:#0b1533}
+:root[data-theme='light'] .jp-auth{background:#f5f0e6;color:#0b1533}
 :root[data-theme='light'] .jp-auth-step{color:#4a5775}
 :root[data-theme='light'] .jp-auth-lede,:root[data-theme='light'] .jp-auth-status{color:#4a5775}
 :root[data-theme='light'] .jp-auth-key label{color:#4a5775}
-:root[data-theme='light'] .jp-auth-input{background:#fff;border-color:rgba(11,21,51,.16);color:#4a5775}
+:root[data-theme='light'] .jp-auth-input{background:#fffdf8;border-color:rgba(74,58,32,.22);color:#4a5775}
 :root[data-theme='light'] .jp-auth-input:focus-within{border-color:#002fa7;box-shadow:0 0 0 4px rgba(0,47,167,.12)}
 :root[data-theme='light'] .jp-auth-input input{color:#0b1533}
-:root[data-theme='light'] .jp-auth-input input::placeholder{color:#7a86a3}
-:root[data-theme='light'] .jp-auth-trust-icon{background:#eef2ff;border-color:transparent;color:#002fa7}
+:root[data-theme='light'] .jp-auth-input input::placeholder{color:#857f74}
+:root[data-theme='light'] .jp-auth-trust-icon{background:#e9eaf5;border-color:transparent;color:#002fa7}
 :root[data-theme='light'] .jp-auth-trust small{color:#4a5775}
-:root[data-theme='light'] .jp-auth-foot{color:#6a7693}
-:root[data-theme='light'] .jp-auth-form hr,:root[data-theme='light'] .jp-auth-divider{border-color:rgba(11,21,51,.1)}
+:root[data-theme='light'] .jp-auth-foot{color:#6f6a60}
+:root[data-theme='light'] .jp-auth-form hr,:root[data-theme='light'] .jp-auth-divider{border-color:rgba(74,58,32,.13)}
 :root[data-theme='light'] .jp-auth-poster{color:#f4f6ff}
-:root[data-theme='light'] .jp-auth-panel{background:radial-gradient(60% 40% at 100% 0%,#002fa714,transparent 70%),#f4f6fb;color:#0b1533}
+:root[data-theme='light'] .jp-auth-panel{background:radial-gradient(60% 40% at 100% 0%,#002fa714,transparent 70%),#f5f0e6;color:#0b1533}
 :root[data-theme='light'] .jp-auth-form h2,:root[data-theme='light'] .jp-auth-trust strong{color:#0b1533}
