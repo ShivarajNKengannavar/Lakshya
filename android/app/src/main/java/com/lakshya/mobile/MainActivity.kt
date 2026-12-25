@@ -107,9 +107,17 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun App(store: Store) {
     val context = LocalContext.current
+    val prefs = remember { AppPrefs(context) }
+    var intro by rememberSaveable { mutableStateOf(prefs.introForStart()) }
     var configured by remember { mutableStateOf(store.configured) }
+    intro?.let { kind -> IntroScreen(short = kind == "short") { prefs.introSeen = true; intro = null }; return }
     if (!configured) SetupScreen(store) { configured = true }
-    else Home(store) { store.clear(); AlertWorker.cancel(context); configured = false }
+    else Home(store, prefs, onWatchIntro = { intro = "full" }) { store.clear(); AlertWorker.cancel(context); configured = false }
+}
+
+/** Opens the full Lakshya website (Discover, Profile, résumés...) in the phone's browser. */
+fun openWebsite(context: android.content.Context, url: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 private val KEY_PATTERN = Regex("^(lkd|jpd)_[A-Za-z0-9_-]{43}$")
@@ -183,7 +191,8 @@ fun SetupScreen(store: Store, onDone: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Home(store: Store, onDisconnect: () -> Unit) {
+fun Home(store: Store, prefs: AppPrefs, onWatchIntro: () -> Unit, onDisconnect: () -> Unit) {
+    val context = LocalContext.current
     val api = remember { Api(store.baseUrl, store.deviceKey) }
     val scope = rememberCoroutineScope()
     val snack = remember { SnackbarHostState() }
@@ -221,7 +230,9 @@ fun Home(store: Store, onDisconnect: () -> Unit) {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Wordmark(22)
                 Spacer(Modifier.weight(1f))
-                Text(tabs[tab].first.uppercase(), color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                TextButton(onClick = { openWebsite(context, store.baseUrl) }, contentPadding = PaddingValues(horizontal = 10.dp)) {
+                    Text("Full site ↗", color = Lime, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         },
         bottomBar = {
@@ -268,7 +279,7 @@ fun Home(store: Store, onDisconnect: () -> Unit) {
                         if (alerts.isEmpty() && error == null) item { Empty("You're all caught up.") }
                         items(alerts, key = { it.id }) { n -> AlertCard(n) }
                     }
-                    else -> item { SettingsPanel(store, mode, onMode = { m -> act("Auto-apply mode saved.") { mode = api.setMode(m) } }, onDisconnect = onDisconnect) }
+                    else -> item { SettingsPanel(store, prefs, mode, onMode = { m -> act("Auto-apply mode saved.") { mode = api.setMode(m) } }, onWatchIntro = onWatchIntro, onDisconnect = onDisconnect) }
                 }
             }
         }
@@ -423,8 +434,11 @@ fun localTime(iso: String): String = runCatching {
 }.getOrDefault(iso.take(16).replace('T', ' '))
 
 @Composable
-fun SettingsPanel(store: Store, mode: String?, onMode: (String) -> Unit, onDisconnect: () -> Unit) {
+fun SettingsPanel(store: Store, prefs: AppPrefs, mode: String?, onMode: (String) -> Unit, onWatchIntro: () -> Unit, onDisconnect: () -> Unit) {
+    val context = LocalContext.current
     val modes = listOf("OFF" to "Off", "PRACTICE" to "Practice", "AUTO_SUBMIT" to "Auto-submit")
+    var introMode by remember { mutableStateOf(prefs.introMode) }
+    val introModes = listOf("auto" to "Auto", "full" to "Full", "short" to "Short", "off" to "Off")
     Column(Modifier.padding(16.dp)) {
         Heading("Settings", "Applies to every approved job.")
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel).padding(18.dp)) {
@@ -447,6 +461,38 @@ fun SettingsPanel(store: Store, mode: String?, onMode: (String) -> Unit, onDisco
                 "AUTO_SUBMIT" -> "Lakshya submits when every question has a known answer, and saves the confirmation."
                 else -> "Approved jobs wait for you to apply yourself."
             }, color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
+        }
+        Spacer(Modifier.height(14.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel).padding(18.dp)) {
+            Text("FULL LAKSHYA", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Spacer(Modifier.height(8.dp))
+            Text("Discover, your profile, résumés and the job-site searches are on the website. It works in your phone's browser. In Chrome, ⋮ → Add to Home screen gives it its own icon.",
+                color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = { openWebsite(context, store.baseUrl) }, shape = RoundedCornerShape(22.dp)) { Text("Open full Lakshya ↗", fontWeight = FontWeight.Bold) }
+        }
+        Spacer(Modifier.height(14.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel).padding(18.dp)) {
+            Text("INTRO", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Spacer(Modifier.height(10.dp))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                introModes.forEachIndexed { i, (value, label) ->
+                    SegmentedButton(selected = introMode == value, onClick = { prefs.introMode = value; introMode = value },
+                        shape = SegmentedButtonDefaults.itemShape(index = i, count = introModes.size),
+                        colors = SegmentedButtonDefaults.colors(activeContainerColor = Klein, activeContentColor = Color.White,
+                            inactiveContainerColor = Color.Transparent, inactiveContentColor = TextMain),
+                        icon = {}) { Text(label, fontSize = 12.sp, maxLines = 1, softWrap = false) }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(when (introMode) {
+                "full" -> "The full film every time the app opens."
+                "short" -> "The 2-second version every time the app opens."
+                "off" -> "The app opens straight to your approvals."
+                else -> "The full film the first time, then the 2-second version."
+            }, color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(onClick = onWatchIntro, shape = RoundedCornerShape(22.dp)) { Text("▶ Watch the intro", color = TextMain) }
         }
         Spacer(Modifier.height(14.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel).padding(18.dp)) {

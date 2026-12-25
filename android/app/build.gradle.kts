@@ -12,8 +12,8 @@ android {
         applicationId = "com.lakshya.mobile"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.1.5"
+        versionCode = 7
+        versionName = "0.1.6"
     }
     buildTypes {
         release {
@@ -40,4 +40,24 @@ dependencies {
     implementation(libs.androidx.work)
     implementation(libs.okhttp)
     implementation(libs.androidx.security.crypto)
+}
+
+/** Bundles the website's intro film (site/intro.html and its animation library) into the app, so both always match. */
+abstract class IntroAssetsTask : DefaultTask() {
+    @get:InputFile abstract val introHtml: RegularFileProperty
+    @get:InputFile abstract val gsap: RegularFileProperty
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+    @TaskAction fun copy() {
+        val out = outputDir.get().asFile.resolve("intro")
+        out.deleteRecursively(); out.resolve("vendor").mkdirs()
+        introHtml.get().asFile.copyTo(out.resolve("intro.html"), overwrite = true)
+        gsap.get().asFile.copyTo(out.resolve("vendor/gsap.min.js"), overwrite = true)
+    }
+}
+val introAssets = tasks.register<IntroAssetsTask>("introAssets") {
+    introHtml.set(rootProject.layout.projectDirectory.file("../site/intro.html"))
+    gsap.set(rootProject.layout.projectDirectory.file("../site/vendor/gsap.min.js"))
+}
+androidComponents {
+    onVariants { variant -> variant.sources.assets?.addGeneratedSourceDirectory(introAssets, IntroAssetsTask::outputDir) }
 }
