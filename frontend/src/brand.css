@@ -1,6 +1,6 @@
 /* Lakshya brand pass, loaded after the other stylesheets.
    Lime = "act here or win here" only: the main button, match scores, highlighted words, the hero.
-   Wide display font (Syne) only for big page titles. One primary button style. Brighter small text. */
+   One typeface (Unbounded) everywhere; heavy weights for titles. One primary button style. Brighter small text. */
 :root{--muted:#b3c0da;--soft-icon:#c9d5ff;--ok:#5ee6a0;--ok-text:#8fe3b5;--navy:#060a1f}
 :root[data-theme='light']{--muted:#3a4966;--soft-icon:#2f4a8a;--ok:#11924f;--ok-text:#0f6b3d}
 
@@ -12,7 +12,7 @@
 /* ---- display font only for big page titles; everything else a normal bold sans ---- */
 .jp-panel h3,.jp-job-card h3,.jp-section-title h2,.jp-empty h2,.jp-ai-banner strong,.jp-upload-zone strong,.jp-modal h2,
 .jp-ap-section-head h2,.jp-ap-card h3,.jp-ap-empty h3,.jp-bell-head strong,.jp-answers-head h4,.jp-onboard h2{
-  font-family:'DM Sans',system-ui,sans-serif;font-weight:700;letter-spacing:-.02em}
+  font-family:Unbounded,sans-serif;font-weight:700;letter-spacing:-.02em}
 .jp-panel h3,.jp-job-card h3,.jp-ap-card h3{font-size:18px}
 .jp-section-title h2{font-size:22px}
 
@@ -288,3 +288,10 @@ html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{transition:
 /* the blue featured stat always has white numbers (an older rule made them navy in light mode) */
 .jp-stat.featured strong,:root[data-theme='light'] .jp-stat.featured strong{color:#fff}
 .jp-crumb{opacity:.85}
+
+/* Unbounded everywhere: also the tags browsers default to monospace. Wide labels may wrap on phones. */
+code,kbd,pre,samp{font-family:Unbounded,ui-monospace,monospace}
+@media (max-width:600px){.jp-eyebrow{white-space:normal;letter-spacing:1.2px;line-height:1.6}}
+/* Unbounded is wide: keep the little illustration chips on one line and inside their cards */
+.jp-auth-tile-head em{white-space:nowrap;font-size:9px}
+.jp-auth-chips{flex-wrap:wrap;row-gap:5px}.jp-auth-chips span{font-size:9px;padding:3px 7px;white-space:nowrap}

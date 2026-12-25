@@ -34,7 +34,7 @@ function StartupProblem({ message }: { message: string }) {
   const c = light ? { bg: '#f5f0e6', card: '#fcf9f2', text: '#0b1533', muted: '#4f5569', border: 'rgba(74,58,32,.16)', code: '#f1ebdf' }
     : { bg: '#090e1a', card: '#141e34', text: '#f4f6ff', muted: '#b3c0da', border: 'rgba(178,197,255,.16)', code: '#0b1426' }
   return createElement('main', {
-    style: { minHeight: '100vh', background: c.bg, color: c.text, display: 'grid', placeItems: 'center', padding: 22, fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif' },
+    style: { minHeight: '100vh', background: c.bg, color: c.text, display: 'grid', placeItems: 'center', padding: 22, fontFamily: 'Unbounded, system-ui, sans-serif' },
   }, createElement('section', {
     role: 'alert', style: { width: 'min(100%, 460px)', border: '1px solid ' + c.border, borderRadius: 20, padding: 30, background: c.card, textAlign: 'center' },
   }, [
