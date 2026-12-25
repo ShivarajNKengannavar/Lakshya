@@ -93,7 +93,15 @@
 .jp-intro-options button>span{display:flex;flex-direction:column;gap:4px;flex:1}
 .jp-intro-options small{font-size:12px;color:var(--muted);font-weight:400;line-height:1.4}
 .jp-intro-note{font-size:12px;color:var(--muted);margin:10px 0 0}
-.jp-auth-foot a{color:inherit;text-decoration:underline}
+/* "Watch the intro": a lime pill with a play button, so it is easy to spot */
+.jp-auth-foot .jp-intro-link{display:inline-flex;align-items:center;gap:7px;margin-left:4px;padding:5px 11px 5px 5px;border-radius:99px;
+  background:rgba(212,255,58,.12);border:1px solid rgba(212,255,58,.45);color:#D4FF3A;text-decoration:none;letter-spacing:.5px;
+  transition:background .2s,transform .2s,box-shadow .2s;vertical-align:middle}
+.jp-auth-foot .jp-intro-link i{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#D4FF3A;color:#060A1F;font-style:normal;font-size:8px;padding-left:2px;
+  animation:jp-intro-pulse 2.4s ease-in-out infinite}
+.jp-auth-foot .jp-intro-link:hover,.jp-auth-foot .jp-intro-link:focus-visible{background:rgba(212,255,58,.22);transform:translateY(-1px);box-shadow:0 0 18px rgba(212,255,58,.3)}
+@keyframes jp-intro-pulse{0%,100%{box-shadow:0 0 0 0 rgba(212,255,58,.55)}60%{box-shadow:0 0 0 7px rgba(212,255,58,0)}}
+@media(prefers-reduced-motion:reduce){.jp-auth-foot .jp-intro-link i{animation:none}}
 @media(max-width:700px){.jp-intro-options{grid-template-columns:1fr}}
 
 /* ---- résumé versions (Profile) and résumé pick (Approvals) ---- */
@@ -226,6 +234,9 @@ html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{transition:
 :root[data-theme='light'] .jp-auth-trust-icon{background:#e9eaf5;border-color:transparent;color:#002fa7}
 :root[data-theme='light'] .jp-auth-trust small{color:#4a5775}
 :root[data-theme='light'] .jp-auth-foot{color:#6f6a60}
+:root[data-theme='light'] .jp-auth-foot .jp-intro-link{background:rgba(0,47,167,.08);border-color:rgba(0,47,167,.35);color:#002fa7}
+:root[data-theme='light'] .jp-auth-foot .jp-intro-link i{background:#002fa7;color:#fff;animation-name:jp-intro-pulse-light}
+@keyframes jp-intro-pulse-light{0%,100%{box-shadow:0 0 0 0 rgba(0,47,167,.45)}60%{box-shadow:0 0 0 7px rgba(0,47,167,0)}}
 :root[data-theme='light'] .jp-auth-form hr,:root[data-theme='light'] .jp-auth-divider{border-color:rgba(74,58,32,.13)}
 :root[data-theme='light'] .jp-auth-poster{color:#f4f6ff}
 :root[data-theme='light'] .jp-auth-panel{background:radial-gradient(60% 40% at 100% 0%,#002fa714,transparent 70%),#f5f0e6;color:#0b1533}
