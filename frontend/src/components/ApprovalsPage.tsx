@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ArrowUpRight, Check, Inbox, RefreshCw, ScanSearch, Sparkles, UserRound, X } from 'lucide-react'
+import { ArrowUpRight, Check, ClipboardCopy, Inbox, RefreshCw, ScanSearch, Sparkles, UserRound, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../services/api'
 import type { Approval, AutoApplyMode, Job, ResumeItem } from '../services/api'
@@ -27,9 +27,22 @@ const MODES: { value: AutoApplyMode; label: string; hint: string }[] = [
   { value: 'PRACTICE', label: 'Practice', hint: 'The extension fills each approved form and stops. You check it and press Submit.' },
   { value: 'AUTO_SUBMIT', label: 'Auto-submit', hint: 'The extension submits when nothing needs you, and saves the confirmation.' },
 ]
+/** Friendly name of the site a job link opens, e.g. "Remotive" or "naukri.com". */
+function siteName(url: string | undefined): string {
+  try {
+    const host = new URL(url || '').hostname.toLowerCase().replace(/^www\./, '')
+    const known: [RegExp, string][] = [[/(^|\.)remotive\.com$/, 'Remotive'], [/(^|\.)remoteok\.com$/, 'RemoteOK'],
+      [/(^|\.)arbeitnow\.com$/, 'Arbeitnow'], [/(^|\.)adzuna\./, 'Adzuna'], [/(^|\.)jooble\.org$/, 'Jooble'],
+      [/(^|\.)himalayas\.app$/, 'Himalayas'], [/(^|\.)linkedin\.com$/, 'LinkedIn'], [/(^|\.)naukri\.com$/, 'Naukri'],
+      [/(^|\.)indeed\./, 'Indeed'], [/(^|\.)internshala\.com$/, 'Internshala'], [/(^|\.)wellfound\.com$/, 'Wellfound'],
+      [/(^|\.)glassdoor\./, 'Glassdoor']]
+    return known.find(([re]) => re.test(host))?.[1] || host
+  } catch { return 'the job site' }
+}
+
 /** Where an approved application stands, in plain words. */
 function applyStatus(item: Approval, mode: AutoApplyMode | null): { tone: string; text: string } {
-  if (!item.autoApplySupported) return { tone: 'muted', text: 'Apply yourself: this site is not supported by auto-apply' }
+  if (!item.autoApplySupported) return { tone: 'muted', text: 'Apply yourself on ' + siteName(item.job?.url) + ': Lakshya can\'t fill this site\'s form' }
   switch (item.applyState) {
     case 'FILLING': return { tone: 'busy', text: 'Filling the application now…' }
     case 'REVIEW': return { tone: 'lime', text: item.applyNote || 'Filled. Check the open tab and press Submit' }
@@ -37,7 +50,7 @@ function applyStatus(item: Approval, mode: AutoApplyMode | null): { tone: string
     case 'FAILED': return item.applyAttempts >= 3
       ? { tone: 'warn', text: (item.applyNote || 'Auto-apply could not finish') + ' Apply yourself.' }
       : { tone: 'muted', text: 'Will retry (' + item.applyAttempts + '/3): ' + (item.applyNote || '') }
-    default: return mode === 'OFF' || !mode ? { tone: 'muted', text: 'Auto-apply is off' } : { tone: 'blue', text: 'Queued for auto-apply on your computer' }
+    default: return mode === 'OFF' || !mode ? { tone: 'muted', text: 'Auto-apply is off' } : { tone: 'blue', text: 'Queued for auto-apply (cloud or your computer)' }
   }
 }
 
@@ -153,12 +166,41 @@ export default function ApprovalsPage({ items, busy, profileReady, onApprove, on
             <ResumePick item={item} resumes={resumes} busy={busy} onResume={onResume} compact />
             {['NEEDS_YOU', 'FAILED', 'REVIEW'].includes(item.applyState || '') &&
               <button type="button" className="jp-outline-action" disabled={busy !== null} onClick={() => onRetry(item)}><RefreshCw size={14} /> Try again</button>}
+            {!item.autoApplySupported && <CopyDetails />}
             <button type="button" className="jp-cta" disabled={busy !== null || !item.job} onClick={() => onApply(item)}>Apply myself <ArrowUpRight size={16} /></button>
           </motion.div>)}
         </AnimatePresence>
       </div>
     </section>}
   </div>
+}
+
+type Details = { name?: string; email?: string; phone?: string; location?: string }
+type AppDetails = Record<string, string | null | undefined>
+type Answer = { question: string; answer: string }
+const DETAIL_LABELS: [string, string][] = [['linkedinUrl', 'LinkedIn'], ['githubUrl', 'GitHub'], ['portfolioUrl', 'Portfolio'],
+  ['workAuthorization', 'Work authorisation'], ['noticePeriod', 'Notice period'], ['expectedSalary', 'Expected salary'],
+  ['relocation', 'Relocation'], ['yearsExperience', 'Years of experience']]
+
+/** For sites Lakshya cannot fill: your details and saved answers on the clipboard, ready to paste into the form. */
+function CopyDetails() {
+  const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle')
+  const copy = async () => {
+    setState('busy')
+    try {
+      const [p, extra, answers] = await Promise.all([api<Details>('/profile'), api<AppDetails>('/profile/application-details').catch(() => ({} as AppDetails)),
+        api<Answer[]>('/answers').catch(() => [] as Answer[])])
+      const lines = [['Name', p.name], ['Email', p.email], ['Phone', p.phone], ['Location', p.location],
+        ...DETAIL_LABELS.map(([k, label]) => [label, extra[k]])].filter(([, v]) => v && String(v).trim()).map(([k, v]) => k + ': ' + String(v).trim())
+      const qa = answers.filter(a => a.question && a.answer).map(a => 'Q: ' + a.question.trim() + '\nA: ' + a.answer.trim())
+      await navigator.clipboard.writeText([...lines, ...(qa.length ? ['', 'Saved answers', ...qa] : [])].join('\n'))
+      setState('done'); setTimeout(() => setState('idle'), 2500)
+    } catch { setState('error'); setTimeout(() => setState('idle'), 3000) }
+  }
+  return <button type="button" className="jp-outline-action" disabled={state === 'busy'} onClick={() => void copy()}
+    title="Copies your profile details and saved answers, to paste into the application form">
+    {state === 'done' ? <><Check size={14} /> Copied</> : state === 'error' ? 'Could not copy' : <><ClipboardCopy size={14} /> Copy my details</>}
+  </button>
 }
 
 /** Which résumé auto-apply will send for this job, with a menu to change it (only when there is more than one). */
