@@ -217,129 +217,49 @@ function sfx(kind) {
 }
 
 
-/* ---------- the score: an Indian-cinematic soundtrack, generated live and cued by the film ----------
-   Tanpura drone (Sa–Pa), santoor plucks, a bansuri-like flute, tabla-like drums. D major pentatonic.
-   Night: drone + music box.  Dawn: each letter plays the next note as it wakes.  Aim: the music drops to a
-   heartbeat and a rising sweep.  Release: silence.  Hit: boom, then the theme.  End: a big chord and a sparkle. */
+/* ---------- the closing sound: when "Only the jobs that fit you." appears ----------
+   A wide D major chord, a low gong, a santoor-like strum and a sparkle. Generated live; plays only with sound on. */
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 const score = {
-  on: false, bus: null, rev: null, df: null, dg: null, droneT: null, riser: [],
+  on: false, bus: null, rev: null,
   start() {
     this.stop();
     const t = AC.currentTime, bus = AC.createGain(), comp = AC.createDynamicsCompressor();
-    bus.gain.setValueAtTime(.0001, t); bus.gain.exponentialRampToValueAtTime(.85, t + .4);
+    bus.gain.setValueAtTime(.85, t);
     comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = .005; comp.release.value = .2;
     bus.connect(comp).connect(AC.destination);
     const len = AC.sampleRate * 3, ir = AC.createBuffer(2, len, AC.sampleRate);   // a generated hall
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
     const rev = AC.createConvolver(), rg = AC.createGain(); rev.buffer = ir; rg.gain.value = .55; rev.connect(rg).connect(bus);
-    const df = AC.createBiquadFilter(), dg = AC.createGain();               // the drone has its own filter and level
-    df.type = "lowpass"; df.frequency.value = 1100; dg.gain.value = .55;
-    df.connect(dg); dg.connect(bus); dg.connect(rev);
-    Object.assign(this, { on: true, bus, rev, df, dg, riser: [] });
+    Object.assign(this, { on: true, bus, rev });
   },
   stop() {
-    clearInterval(this.droneT); this.droneT = null; this.on = false;
+    this.on = false;
     const b = this.bus; this.bus = null;
     if (b && AC) { const t = AC.currentTime; b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(0, t + .25); setTimeout(() => b.disconnect(), 400); }
   },
-  // one note: two slightly detuned oscillators, an envelope, optional filter, vibrato and glide, plus a reverb send
+  // one note: two slightly detuned oscillators (plus an optional overtone), an envelope, optional filter, a reverb send
   v(m, t, o = {}) {
     if (!this.bus) return;
-    const { type = "triangle", dur = 1, vol = .15, atk = .006, det = 5, cut = 0, rev = .3, vib = 0, from = 0, dest = this.bus, harm = 0 } = o;
+    const { type = "triangle", dur = 1, vol = .15, atk = .006, det = 5, cut = 0, rev = .3, harm = 0 } = o;
     const g = AC.createGain(), f = hz(m);
     g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + atk); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
     let out = g;
     if (cut) { const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = cut; g.connect(lp); out = lp; }
-    out.connect(dest); if (rev) { const s = AC.createGain(); s.gain.value = rev; out.connect(s).connect(this.rev); }
+    out.connect(this.bus); if (rev) { const s = AC.createGain(); s.gain.value = rev; out.connect(s).connect(this.rev); }
     [-det, det, ...(harm ? [0] : [])].forEach((d, k) => {
       const os = AC.createOscillator(); os.type = type;
-      const ff = k === 2 ? f * harm : f;
-      if (from) { os.frequency.setValueAtTime(hz(from) * (k === 2 ? harm : 1), t); os.frequency.exponentialRampToValueAtTime(ff, t + .07); } else os.frequency.value = ff;
-      os.detune.value = k === 2 ? 0 : d;
-      if (vib) { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = 5.3; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(vib, t + .25); l.connect(lg).connect(os.detune); l.start(t); l.stop(t + dur); }
+      os.frequency.value = k === 2 ? f * harm : f; os.detune.value = k === 2 ? 0 : d;
       const og = AC.createGain(); og.gain.value = k === 2 ? .25 : .5; os.connect(og).connect(g); os.start(t); os.stop(t + dur + .05);
     });
   },
-  noise(t, dur, vol, type, f1, f2 = f1, q = 1, rev = .2) {
-    if (!this.bus) return null;
-    const b = AC.createBuffer(1, AC.sampleRate * dur, AC.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const n = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
-    n.buffer = b; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f1, t); fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    n.connect(fl).connect(g).connect(this.bus); if (rev) { const s = AC.createGain(); s.gain.value = rev; g.connect(s).connect(this.rev); }
-    n.start(t); n.stop(t + dur); return g;
-  },
-  drum(t, kind) {                         // tabla-like strokes
-    if (kind === "dha" || kind === "ge") {
-      const o = AC.createOscillator(), g = AC.createGain(); o.type = "sine";
-      o.frequency.setValueAtTime(kind === "ge" ? 120 : 175, t); o.frequency.exponentialRampToValueAtTime(kind === "ge" ? 70 : 92, t + .22);
-      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.42, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .32);
-      o.connect(g).connect(this.bus); o.start(t); o.stop(t + .35);
-    }
-    if (kind !== "ge") {
-      const f = kind === "tin" ? 1480 : 1060;
-      this.v(f === 1480 ? 90 : 84, t, { type: "sine", dur: kind === "tin" ? .35 : .16, vol: .11, det: 0, rev: .15, harm: 2.76 });
-      this.noise(t, .03, .09, "highpass", 4000, 4000, .7, 0);
-    }
-  },
-  tanpura() {                             // Pa, Sa', Sa', Sa: the drone's endless cycle
-    const seq = [45, 50, 50, 38]; let k = 0;
-    const pluck = () => { if (!this.bus) return; const t = AC.currentTime + .03, m = seq[k++ % 4];
-      this.v(m, t, { type: "sawtooth", dur: 2.8, vol: .07, atk: .02, det: 7, cut: 1500, rev: .4, dest: this.df });
-      this.v(m + 12, t, { type: "sine", dur: 2.2, vol: .025, atk: .03, det: 3, rev: .3, dest: this.df }); };
-    pluck(); this.droneT = setInterval(pluck, 430);
-  },
-  cue(name, arg) {
+  end() {
     if (!this.on || !this.bus) return;
-    const t = AC.currentTime + .02, beat = 60 / 116;
-    const flute = (notes, t0, b = beat) => notes.forEach(([m, at, len], i) =>
-      this.v(m, t0 + at * b, { type: "sine", dur: len * b + .25, vol: .13, atk: .07, det: 3, rev: .45, vib: 14, from: i && notes[i - 1][1] + notes[i - 1][2] >= at ? notes[i - 1][0] : 0, harm: 2 }));
-    ({
-      night: () => { this.tanpura(); [[86, .15], [81, .75], [83, 1.25]].forEach(([m, d]) => this.v(m, t + d, { dur: 1.8, vol: .05, rev: .8, det: 2, harm: 3 })); },
-      dawn: () => { this.dg.gain.setTargetAtTime(.9, t, .6); this.df.frequency.setTargetAtTime(2200, t, .8); },
-      wake: () => { const m = [62, 64, 66, 69, 71, 74, 76][arg];                   // santoor: the name plays a scale as it wakes
-        this.v(m, t, { dur: 1.1, vol: .16, det: 4, rev: .35, harm: 3 }); this.v(m + 12, t + .01, { type: "sine", dur: .5, vol: .04, det: 0, rev: .3 }); },
-      loop: () => flute([[69, 0, .45], [71, .45, .45], [74, .9, 1.2]], t, .5),
-      land: () => { this.v(78, t, { dur: .8, vol: .12, harm: 3 }); this.v(81, t + .09, { dur: 1.2, vol: .12, harm: 3 }); },
-      aim: () => {                                                                   // everything drops to a heartbeat and a rising sweep
-        this.df.frequency.cancelScheduledValues(t); this.df.frequency.setTargetAtTime(240, t, .25); this.dg.gain.setTargetAtTime(.45, t, .3);
-        [0, .2, .78, .98].forEach((d, i) => { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(72, t + d); o.frequency.exponentialRampToValueAtTime(36, t + d + .2);
-          g.gain.setValueAtTime(.0001, t + d); g.gain.linearRampToValueAtTime(i % 2 ? .32 : .5, t + d + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d + .28); o.connect(g).connect(this.bus); o.start(t + d); o.stop(t + d + .3); });
-        const ns = this.noise(t, 1.5, .0001, "bandpass", 300, 4200, 2, .3); if (ns) { ns.gain.cancelScheduledValues(t); ns.gain.setValueAtTime(.0001, t); ns.gain.exponentialRampToValueAtTime(.16, t + 1.4); this.riser.push(ns); }
-        const o = AC.createOscillator(), g = AC.createGain(); o.type = "sawtooth"; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(440, t + 1.5);
-        const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900;
-        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05, t + 1.4); o.connect(lp).connect(g).connect(this.bus); o.start(t); o.stop(t + 1.8); this.riser.push(g);
-        [.12, .35, .47, .59].forEach((d, i) => this.v(i ? 100 : 96, t + d, { type: "sine", dur: .06, vol: i ? .05 : .09, det: 0, rev: .1 }));   // lock-on ticks
-      },
-      fire: () => { this.riser.forEach(g => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value || .0001, t); g.gain.exponentialRampToValueAtTime(.0001, t + .04); }); this.riser = [];
-        this.dg.gain.cancelScheduledValues(t); this.dg.gain.setTargetAtTime(.0001, t, .02); },
-      hit: () => {
-        const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(100, t); o.frequency.exponentialRampToValueAtTime(30, t + 1);   // the boom
-        g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.9, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + 1.1); o.connect(g).connect(this.bus); o.start(t); o.stop(t + 1.2);
-        this.noise(t, .6, .45, "lowpass", 900, 120, .8, .6); this.noise(t, .18, .3, "highpass", 2500, 1800, .7, .5);
-        // the theme: 8 beats of tabla, bass, chords and the flute hook, while the good news rises
-        const t0 = t + .32;
-        this.dg.gain.cancelScheduledValues(t0); this.dg.gain.setTargetAtTime(.8, t0, .3); this.df.frequency.cancelScheduledValues(t0); this.df.frequency.setTargetAtTime(1800, t0, .3);
-        const bol = { 0: "dha", 3: "dha", 4: "dha", 6: "na", 7: "tin", 8: "dha", 10: "na", 11: "dha", 12: "ge", 13: "na", 14: "dha", 15: "na" };
-        for (let e = 0; e < 16; e++) if (bol[e]) this.drum(t0 + e * beat / 2, bol[e]);
-        [[38, [62, 66, 69]], [35, [59, 62, 66]], [31, [59, 62, 67]], [33, [61, 64, 69]]].forEach(([root, ch], k) => {
-          const tt = t0 + k * 2 * beat;
-          this.v(root, tt, { dur: beat * 1.9, vol: .22, det: 2, rev: .05, cut: 600 }); this.v(root, tt + beat, { dur: beat * .9, vol: .16, det: 2, rev: 0, cut: 600 });
-          ch.forEach(m => this.v(m, tt, { type: "sawtooth", dur: beat * 1.8, vol: .035, atk: .02, det: 9, cut: 2000, rev: .45 }));
-        });
-        flute([[74, 0, .5], [76, .5, .5], [78, 1, 1], [81, 2, .75], [78, 2.75, .25], [76, 3, 1], [78, 4, .5], [81, 4.5, .5], [83, 5, 1], [81, 6, .5], [78, 6.5, .5], [76, 7, 1]], t0);
-      },
-      home: () => flute([[81, 0, .3], [74, .3, .8]], t, .5),
-      end: () => {                                                                   // the resolution: a wide D major chord and a sparkle
-        [38, 50, 57, 62, 66, 69, 74].forEach(m => this.v(m, t, { type: "sawtooth", dur: 5, vol: .055, atk: .25, det: 9, cut: 2600, rev: .6 }));
-        this.v(26, t, { type: "sine", dur: 5, vol: .4, atk: .01, det: 0, rev: .5, harm: 2.4 });          // a low gong under it
-        [62, 66, 69, 74].forEach((m, i) => this.v(m, t + i * .06, { dur: 2.8, vol: .15, det: 4, rev: .5, harm: 3 }));   // santoor strum
-        [86, 90, 93, 98].forEach((m, i) => this.v(m, t + .55 + i * .07, { dur: 1.6, vol: .08, det: 2, rev: .9, harm: 2 }));
-        this.dg.gain.setTargetAtTime(.0001, t + 2.5, 1.2); setTimeout(() => clearInterval(this.droneT), 6000);
-      },
-    })[name]?.();
+    const t = AC.currentTime + .02;
+    [38, 50, 57, 62, 66, 69, 74].forEach(m => this.v(m, t, { type: "sawtooth", dur: 5, vol: .055, atk: .25, det: 9, cut: 2600, rev: .6 }));
+    this.v(26, t, { type: "sine", dur: 5, vol: .4, atk: .01, det: 0, rev: .5, harm: 2.4 });          // a low gong under it
+    [62, 66, 69, 74].forEach((m, i) => this.v(m, t + i * .06, { dur: 2.8, vol: .15, det: 4, rev: .5, harm: 3 }));   // santoor strum
+    [86, 90, 93, 98].forEach((m, i) => this.v(m, t + .55 + i * .07, { dur: 1.6, vol: .08, det: 2, rev: .9, harm: 2 }));
   },
 };
 
@@ -449,7 +369,7 @@ function impact(tl, at, F) {
 function revealTag() {
   return gsap.timeline()
     .set("#tag", { opacity: 1, y: 0 })
-    .add(() => score.cue("end"))
+    .add(() => score.end())
     .fromTo("#tag .tw", { opacity: 0, y: M.F * .12, filter: "blur(10px)" },
       { opacity: 1, y: 0, filter: "blur(0px)", duration: .55, stagger: .08, ease: "expo.out" })
     .fromTo("#tag b", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: .45, ease: "power3.inOut" }, "-=.2")
@@ -628,7 +548,7 @@ function buildShort() {
   M = measure();
   const F = M.F, W = innerWidth, H = innerHeight;
   cinemaReset(); raysOn(.5, .4);
-  score.stop(); if (soundOn && AC) { score.start(); score.tanpura(); }
+  score.stop(); if (soundOn && AC) score.start();
   gsap.set(stage, { x: 0, y: 0 });
   gsap.set("#wash", { clipPath: `circle(${Math.hypot(W, H) * 2}px at 50% 50%)` });
   gsap.set("#stars", { opacity: 0 });
@@ -646,7 +566,7 @@ function buildShort() {
   tl.add(() => { speedDashes(M.lx - F * .4, M.ty, 1, F * .5); sfx("whoosh"); }, .55)
     .to(arrow, { x: (M.tx - M.lx) - M.lh / 2 + F * .05, duration: .8, ease: "power3.inOut" }, .25)
     .addLabel("hit")
-    .add(() => { targetFlash(M.tx, M.ty); starburst(M.tx, M.ty, F * .55); wobblyRings(M.tx, M.ty, F * .2); sfx("thwack"); score.cue("hit"); }, "hit")
+    .add(() => { targetFlash(M.tx, M.ty); starburst(M.tx, M.ty, F * .55); wobblyRings(M.tx, M.ty, F * .2); sfx("thwack"); }, "hit")
     .to(stage, { x: "random(-10,10)", y: "random(-8,8)", duration: .04, repeat: 5, yoyo: true, ease: "none" }, "hit")
     .set(stage, { x: 0, y: 0 }, "hit+=.24")
     .to(last, { x: F * .06, rotation: 9, duration: .06 }, "hit")
@@ -698,7 +618,7 @@ function build() {
   tl = gsap.timeline();
 
   // I. Night: the letters breathe in their sleep
-  tl.add(() => { snore(); score.cue("night"); }, 0)
+  tl.add(() => snore(), 0)
     .add(() => meteor(), .55)
     .to(L, { scaleY: .17, duration: .45, stagger: .08, yoyo: true, repeat: 1, ease: "sine.inOut" }, .1)
 
@@ -716,21 +636,18 @@ function build() {
       } }, "bird")
     .to("#wash", { clipPath: `circle(${Math.hypot(W, H) * 1.2}px at ${W + 40}px ${by}px)`, duration: flyDur + .4, ease: "power2.inOut" }, "bird")
     .to("#stars", { opacity: 0, duration: flyDur, ease: "power1.in" }, "bird")
-    .add(() => raysOn(.5, flyDur + .6), "bird+=.4")
-    .add(() => score.cue("dawn"), "bird");
+    .add(() => raysOn(.5, flyDur + .6), "bird+=.4");
 
   M.letters.forEach((m, i) => {
     const t = Math.max(0, (bx0 - m.cx) / (bx0 - bx1)) * flyDur;
-    const order = M.letters.length - 1 - i;            // the bird flies right to left: the scale rises as it goes
-    tl.add(() => score.on ? score.cue("wake", order) : sfx("spring"), `bird+=${t}`)
+    tl.add(() => sfx("spring"), `bird+=${t}`)
       .to(L[i], { scaleY: 1.3, scaleX: .85, duration: .14, ease: "power3.out" }, `bird+=${t}`)
       .to(L[i], { scaleY: 1, scaleX: 1, duration: .6, ease: "elastic.out(1.3,.3)" }, ">")
       .to(lids[i], { yPercent: -105, duration: .12, ease: "power2.out" }, `bird+=${t + .05}`);
   });
 
   // III. The bird loops up and around; every eye follows; it hovers... and lands inside the last "a"
-  tl.to("#bird", { scaleX: -1, duration: .2, svgOrigin: "50 35" }, `bird+=${flyDur}`)
-    .add(() => score.cue("loop"), `bird+=${flyDur}`);
+  tl.to("#bird", { scaleX: -1, duration: .2, svgOrigin: "50 35" }, `bird+=${flyDur}`);
   const loop = { p: 0 };
   const lx0 = bx1, ly0 = by, cx1 = M.wordL + (M.tx - M.wordL) * .5, cy1 = M.ty - F * 2.1;
   tl.to(loop, { p: 1, duration: 1.2, ease: "power1.inOut", onUpdate() {
@@ -744,7 +661,7 @@ function build() {
     .to(dot, { y: -F * .05, duration: .18, yoyo: true, repeat: 3, ease: "sine.inOut" }, "+=.05")
     .add(() => flapping(false))
     .to(dot, { top: M.ty, y: 0, duration: .5, ease: "bounce.out", onUpdate: () => lookAt(...birdPos(), .05) })
-    .add(() => { sfx("land"); startSonar(1.3, .7); score.cue("land"); }, "-=.38")
+    .add(() => { sfx("land"); startSonar(1.3, .7); }, "-=.38")
     .to(last, { scaleY: .9, scaleX: 1.06, duration: .08, yoyo: true, repeat: 1 }, "-=.38")
 
   // IV. The "l" stretches; everyone turns to it; it tips over and becomes the arrow
@@ -761,7 +678,7 @@ function build() {
     .to(lids.slice(1, -1), { yPercent: -58, duration: .15 }, "<")
 
   // the camera leans in on the target while the bow is drawn; the letters shiver
-    .add(() => { sfx("creak"); startSonar(.45, 1); score.cue("aim"); })
+    .add(() => { sfx("creak"); startSonar(.45, 1); })
     .addLabel("aim", "<")
     .to(cam, { scale: 1.12, duration: .9, ease: "power2.inOut", transformOrigin: `${M.tx}px ${M.ty}px` }, "<")
     .to(arrow, { x: Math.max(-F * .5, minX), scaleX: .92, duration: .4, ease: "power2.out" }, "<")
@@ -769,7 +686,7 @@ function build() {
     .to(arrow, { x: Math.max(-F * .47, minX + F * .03), duration: .04, repeat: 5, yoyo: true })
     .set(mid, { x: 0 })
     .addLabel("fire")
-    .add(() => { speedDashes(M.lx - F * .4, M.ty, 1, F * .5); sfx("whoosh"); score.cue("fire"); }, "fire")
+    .add(() => { speedDashes(M.lx - F * .4, M.ty, 1, F * .5); sfx("whoosh"); }, "fire")
     .to(arrow, { x: (M.tx - M.lx) - M.lh * .625 - F * .2, scaleX: 1, duration: .34, ease: "power2.in" }, "fire")
     .add(() => speedDashes(M.lx + (M.tx - M.lx) * .45, M.ty, 1, F * .55), "fire+=.2")
     .addLabel("hit", "fire+=.34");
@@ -790,7 +707,7 @@ function build() {
   });
 
   // V. BULLSEYE
-  tl.add(() => { targetFlash(M.tx, M.ty); starburst(M.tx, M.ty, F * .55); wobblyRings(M.tx, M.ty, F * .2); sfx("thwack"); score.cue("hit"); }, "hit")
+  tl.add(() => { targetFlash(M.tx, M.ty); starburst(M.tx, M.ty, F * .55); wobblyRings(M.tx, M.ty, F * .2); sfx("thwack"); }, "hit")
     .add(() => wordShatter(M.tx, M.ty), "hit+=.15")
     .set(word, { color: "#060A1F" }, "hit")
     .set(word, { color: "#fff" }, "hit+=.16")
@@ -808,7 +725,7 @@ function build() {
     .add(() => lookAt(M.tx, M.ty, .1), "hit+=1.1")
 
   // VI. The arrow flies home and becomes the "l"; eyes close; the logo remains
-    .add(() => { sfx("whoosh"); lookAt(M.lx, M.ly - F * .7, .2); score.cue("home"); }, "hit+=4.4")
+    .add(() => { sfx("whoosh"); lookAt(M.lx, M.ly - F * .7, .2); }, "hit+=4.4")
     .to(arrow, { x: 0, y: -F * .7, rotation: -270, duration: .6, ease: "power2.inOut" }, "hit+=4.4")
     .to("#arrow .fl, #arrow .nock", { scale: 0, duration: .3, ease: "back.in(2)" }, "hit+=4.6")
     .to(arrow, { y: 0, height: M.lh * 1.18, width: M.lw, left: M.lx - M.lw / 2, duration: .25, ease: "power3.in" })
