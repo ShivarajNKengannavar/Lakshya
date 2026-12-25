@@ -277,25 +277,38 @@ function wordShatter(x, y) {
   const list = phone ? PHONE : GOOD;
   const wr = word.getBoundingClientRect(), sr = stage.getBoundingClientRect();
   const cx = wr.left - sr.left + wr.width / 2, top = wr.top - sr.top + M.F * .12;
+  // keep every word inside the frame: never above the Sound button's line, and fit the arc to the room above the name
+  const snd = $("sound").getBoundingClientRect();
+  const safeTop = Math.max(12, snd.bottom - sr.top + 10);
+  // little room above the name (short screens): smaller words so they stay apart
+  const squeeze = Math.min(1, Math.max(.72, (top - safeTop) / (M.F * 1.7)));
   list.forEach((w, i) => {
     const hero = w === "Offer";
     const el = document.createElement("div"); el.className = "wp good";
-    el.style.fontSize = (hero ? gfs * 1.4 : gfs) + "px";
+    el.style.fontSize = (hero ? gfs * 1.4 : gfs) * (phone ? 1 : squeeze) + "px";
     el.innerHTML = `<span>${w}</span>`;
     cam.appendChild(el);
     const half = el.firstElementChild.offsetWidth / 2 + 10;
+    const halfH = el.firstElementChild.offsetHeight / 2;
+    const minY = safeTop + halfH + M.F * .08;            // .08F: the gentle float upwards while it is shown
     let tx, ty, order;
     if (phone) {                                         // ladder: Opportunities at the bottom, Offer on top
-      tx = innerWidth / 2; ty = top - M.F * .55 - i * M.F * .6; order = i;   // a little higher, clear of the eyes
-    } else {                                             // arc above the name
+      const base = top - M.F * .55;                      // a little higher, clear of the eyes
+      const step = Math.max(halfH * 2 + 4, Math.min(M.F * .6, (base - minY) / Math.max(1, list.length - 1)));
+      tx = innerWidth / 2; ty = base - i * step; order = i;
+    } else {                                             // arc above the name, flattened to fit the room above it
       const a = Math.PI * (1.1 + .8 * (i / (list.length - 1)));      // from left, over the top, to right
-      const rx = Math.min(innerWidth * .4, wr.width * .62), ry = M.F * 1.05;
-      tx = cx + Math.cos(a) * rx; ty = top + Math.sin(a) * ry - M.F * .15 - (hero ? M.F * .12 : 0);
+      const lift = M.F * .15 + (hero ? M.F * .12 : 0);
+      const room = top - lift - minY;
+      const rx = Math.min(innerWidth * .4, wr.width * .62), ry = Math.max(M.F * .3, Math.min(M.F * 1.05, room));
+      tx = cx + Math.cos(a) * rx; ty = top + Math.sin(a) * ry - lift;
       order = ORDER.indexOf(i);
     }
     tx = Math.min(innerWidth - half, Math.max(half, tx));
+    ty = Math.max(minY, ty);
     gsap.timeline({ delay: 1.2 + order * .18, onComplete: () => el.remove() })
-      .fromTo(el, { x, y, scale: 0, opacity: 1 }, { x: tx, y: ty, scale: 1, duration: .8, ease: "back.out(1.8)" })
+      .fromTo(el, { x, y, opacity: 1 }, { x: tx, y: ty, duration: .8, ease: "power3.out" })   // glide to the exact spot (no overshoot past the edge)
+      .fromTo(el, { scale: 0 }, { scale: 1, duration: .8, ease: "back.out(1.8)" }, "<")   // the bounce is in the size only
       .to(el, { y: ty - M.F * .08, duration: 2.2 - order * .12, ease: "sine.inOut" })
       .to(el, { y: ty - M.F * .22, opacity: 0, scale: .92, duration: .6, ease: "power2.in" });
   });
