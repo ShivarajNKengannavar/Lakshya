@@ -39,6 +39,10 @@ public class ApiAccessFilter extends OncePerRequestFilter {
     reject(res,403,"Device keys cannot manage devices. Sign in on the website to do that.");
     return;
    }
+   if(req.getRequestURI().startsWith("/api/contacts")){   // people's details stay with the signed-in owner
+    reject(res,403,"Recruiter contacts are only available when you sign in on the website.");
+    return;
+   }
    res.setHeader("Cache-Control","no-store");chain.doFilter(req,res);
    return;
   }

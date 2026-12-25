@@ -44,3 +44,7 @@ Thumbs.db
 # simple-workflow plugin artifacts (local-only; delete entries to share via git)
 .simple-workflow/
 .simple-workflow
+
+# Contact lists and other exports stay out of this public repository (import them in the app instead)
+*.csv
+*.xlsx

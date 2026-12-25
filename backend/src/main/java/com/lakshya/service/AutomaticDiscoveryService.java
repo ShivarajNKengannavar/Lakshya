@@ -341,7 +341,7 @@ public class AutomaticDiscoveryService {
   */
  private int findBoards(Run run,List<String> roles){
   if(sources==null||boards==null)return 0;
-  long existing=sources.countByAutoAddedTrue();
+  long existing=sources.countByAutoAddedTrueAndFromContactsFalse();
   List<JobSource> added=new ArrayList<>();
   java.util.function.Predicate<AtsLinks.Board> known=b->sources.findByProviderAndSlug(b.provider(),b.slug()).isPresent()
     ||added.stream().anyMatch(s->s.provider.equals(b.provider())&&s.slug.equals(b.slug()));

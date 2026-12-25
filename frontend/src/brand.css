@@ -93,6 +93,37 @@
 .jp-intro-options button>span{display:flex;flex-direction:column;gap:4px;flex:1}
 .jp-intro-options small{font-size:12px;color:var(--muted);font-weight:400;line-height:1.4}
 .jp-intro-note{font-size:12px;color:var(--muted);margin:10px 0 0}
+/* Settings: recruiter contacts */
+.jp-contacts-panel{margin-top:18px}
+.jp-contacts-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.jp-contacts-stats div{border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.jp-contacts-stats strong{font:700 18px Unbounded,sans-serif}
+.jp-contacts-stats span{font-size:11px;color:var(--muted)}
+.jp-contacts-progress,.jp-contacts-note,.jp-contacts-error{font-size:12px;margin:8px 0;display:flex;align-items:center;gap:7px}
+.jp-contacts-progress,.jp-contacts-note{color:var(--muted)}
+.jp-contacts-error{color:#ff8a8a}
+.jp-contacts-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+@media(max-width:560px){.jp-contacts-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Job details: people at this company from the owner's list */
+.jp-people{margin:16px 0;padding:14px 16px;border:1px solid var(--border);border-radius:14px}
+.jp-people ul{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.jp-people li{border-top:1px solid var(--border);padding-top:10px}
+.jp-people li:first-child{border-top:0;padding-top:0}
+.jp-people li.contacted .jp-person strong{opacity:.7}
+.jp-person{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.jp-person>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.jp-person strong{font:600 13px Unbounded,sans-serif}
+.jp-person small{font-size:11.5px;color:var(--muted)}
+.jp-person-done{display:flex;align-items:center;gap:4px;color:var(--ok-text)!important}
+.jp-person-actions{display:flex;gap:8px;flex-wrap:wrap}
+.jp-person-actions .jp-outline-action,.jp-draft-actions .jp-outline-action{padding:7px 11px;font-size:12px;text-decoration:none}
+.jp-draft{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.jp-draft textarea{width:100%;background:transparent;color:inherit;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font:400 13px/1.6 Unbounded,sans-serif;resize:vertical}
+.jp-draft-meta{font-size:11px;color:var(--muted)}
+.jp-draft-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.jp-draft-actions .jp-cta{padding:8px 14px;font-size:12px}
+
 /* Discover: one-click searches on other job sites */
 .jp-sites{background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:20px 22px;margin-bottom:18px}
 .jp-sites-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}

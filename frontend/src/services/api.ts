@@ -24,6 +24,11 @@ export type Application = {
 }
 export type Stats = { discovered: number; saved: number; applications: number; approvals: number; interviews: number }
 export type AIHealth = { connected: boolean; model: string; local: boolean; provider?: string; problem?: string | null }
+/** A recruiter from the owner's own list (private: only the signed-in owner can read these). */
+export type ContactView = { id: number; fullName: string; firstName: string | null; title: string | null; email: string | null; linkedinUrl: string | null; city: string | null; company: string; contactedAt: string | null }
+export type ContactSummary = { contacts: number; contacted: number; companies: number; checked: number; boardsFound: number; checking: boolean; progress: number; total: number; lastCheck: string | null }
+export type ContactImport = { rows: number; added: number; duplicates: number; skipped: number; companies: number; newCompanies: number }
+export type OutreachDraft = { subject: string; body: string; aiGenerated: boolean }
 export type Assessment = { jobTitle: string; company: string; model: string; result: string; aiGenerated: boolean }
 export type SyncReport = { sourceId: number; received: number; saved: number; error: string | null }
 export type SystemHealth = { backend: string; database: string }

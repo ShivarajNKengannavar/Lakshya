@@ -10,6 +10,8 @@ public class JobSource {
  public boolean enabled=true;
  /** Added by Lakshya from a discovered job link (only role-matching jobs are imported from it). */
  @Column(name="auto_added",nullable=false) public boolean autoAdded=false;
+ /** Found from the owner's recruiter list; does not count towards the daily search's own board limit. */
+ @Column(name="from_contacts",nullable=false) public boolean fromContacts=false;
  public Instant lastSync;
  @Column(length=300) public String lastError;
  public JobSource(){}

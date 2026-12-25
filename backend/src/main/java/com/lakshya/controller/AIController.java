@@ -95,6 +95,27 @@ public class AIController {
   }
  }
 
+ /**
+  * Free-form writing (e.g. an outreach draft) with whichever model is configured. Throws when the model cannot be
+  * reached, so callers can fall back to a template.
+  */
+ public String write(String system,String user,int maxTokens){
+  String out;
+  if(openai){
+   Map<String,Object> body=Map.of("model",model,"temperature",0.4,"max_tokens",Math.clamp(maxTokens,50,800),
+    "messages",List.of(Map.of("role","system","content",system),Map.of("role","user","content",user)));
+   Map<?,?> response=client.post().uri("/chat/completions").contentType(MediaType.APPLICATION_JSON).body(body).retrieve().body(Map.class);
+   out=response!=null&&response.get("choices") instanceof List<?> choices&&!choices.isEmpty()&&choices.get(0) instanceof Map<?,?> first
+      &&first.get("message") instanceof Map<?,?> message&&message.get("content")!=null?String.valueOf(message.get("content")):"";
+  }else{
+   Map<String,Object> body=Map.of("model",model,"prompt",system+"\n\n"+user,"stream",false,"options",Map.of("num_predict",Math.clamp(maxTokens,50,800),"temperature",0.4));
+   Map<?,?> response=client.post().uri("/api/generate").contentType(MediaType.APPLICATION_JSON).body(body).retrieve().body(Map.class);
+   out=response==null?"":String.valueOf(response.containsKey("response")?response.get("response"):"");
+  }
+  if(out.isBlank())throw new IllegalStateException("Empty response");
+  return out.strip();
+ }
+
  /** Ollama: POST /api/generate */
  private String generate(String prompt){
   Map<String,Object> body=Map.of("model",model,"prompt",prompt,"stream",false,"options",Map.of("num_predict",280,"temperature",0.2));

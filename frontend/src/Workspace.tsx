@@ -19,6 +19,8 @@ import NotificationBell from './components/NotificationBell'
 import DevicesPanel from './components/DevicesPanel'
 import AnswerBank from './components/AnswerBank'
 import JobSiteLinks from './components/JobSiteLinks'
+import RecruiterContacts from './components/RecruiterContacts'
+import JobContacts from './components/JobContacts'
 import './workspace.css'
 import './brand.css'
 import AuthScreen from './components/AuthScreen'
@@ -486,6 +488,7 @@ function Workspace() {
                   <section className="jp-panel jp-panel-cobalt"><div className="jp-eyebrow">SYSTEM STATUS</div><h3>Connections.</h3><HealthRow name="Spring Boot" value={system?.backend==='UP'?'Connected':'Unavailable'} good={system?.backend==='UP'}/><HealthRow name="PostgreSQL" value={system?.database==='UP'?'Connected':'Unverified'} good={system?.database==='UP'}/><HealthRow name={aiName(ai)} value={ai?.connected?'Connected':'Not set up · optional'} good={!!ai?.connected} optional/><button type="button" className="jp-outline-action" onClick={()=>void refresh()}><RefreshCw size={16}/> Refresh health</button></section>
                 </div>
                 <DevicesPanel/>
+                <RecruiterContacts/>
                 <section className="jp-panel jp-sources-panel"><div className="jp-panel-heading"><div><div className="jp-eyebrow">OFFICIAL JOB BOARDS</div><h3>Discover from your chosen companies.</h3></div><span className="jp-soft-tag">{sourceCount} CONNECTED</span></div>
                   <p>Lakshya adds boards by itself when it sees companies hiring for your roles (marked "Found automatically"). To add one yourself, pick the system the company uses and type the board name from its careers link, for example <b>{PROVIDERS.find(p=>p.value===sourceProvider)?.hint}</b>. Only official public job lists are read.</p>
                   <form className="jp-source-form" onSubmit={e=>{e.preventDefault();void run('add-source',async()=>{
@@ -522,6 +525,7 @@ function Workspace() {
           {!ai?.connected && <p className="jp-ai-offline">{aiHint(ai)}</p>}
           {busy==='match-'+selectedJob.id && <p className="jp-ai-wait" role="status">Reading the job against your profile. Small local models can take a minute or two; keep this window open.</p>}
           {assessment && <div className="jp-assessment"><span className="jp-eyebrow">AI ASSESSMENT · {assessment.model}</span><p>{assessment.result}</p></div>}
+          <JobContacts key={selectedJob.id} jobId={selectedJob.id} company={selectedJob.company}/>
           <div className="jp-description"><div className="jp-eyebrow">PUBLISHED DESCRIPTION</div><p>{jobDetail?.id===selectedJob.id ? (jobDetail.description||'No description included by this provider. Open the listing for more details.') : 'Loading description...'}</p></div>
           <div className="jp-modal-footnote">External jobs open in your browser. No application is submitted by this action.</div>
         </motion.section></div>}
