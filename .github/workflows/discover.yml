@@ -22,8 +22,8 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$LAKSHYA_BACKEND_URL" || -z "$LAKSHYA_CRON_SECRET" ]]; then
-            echo "::error::Configure LAKSHYA_BACKEND_URL and LAKSHYA_CRON_SECRET in GitHub Actions secrets."
-            exit 1
+            echo "::notice::Daily discovery is not set up (LAKSHYA_BACKEND_URL and LAKSHYA_CRON_SECRET secrets). Skipping."
+            exit 0
           fi
           if [[ "$LAKSHYA_BACKEND_URL" != https://* ]]; then
             echo "::error::Backend URL must use HTTPS."
