@@ -4,9 +4,11 @@
  *  - PRACTICE mode: leaves the filled tab for the owner to review and submit;
  *  - AUTO_SUBMIT mode: submits only when nothing needs the owner, then waits for the employer's confirmation.
  * Safety: after Submit is clicked it never retries automatically (no duplicate applications). */
+importScripts('sites.js') // supported company application systems, shared with the popup and the cloud worker
+const { supportedHost, applicationUrl, allowedLanding, NAMES } = globalThis.__lakshyaSites
 const ALARM = 'lakshya-autoapply'
-const ALLOWED = h => ['boards.greenhouse.io', 'job-boards.greenhouse.io', 'jobs.lever.co', 'jobs.eu.lever.co'].includes(h)
-  || h === '127.0.0.1' || h === 'localhost' // local test pages served by your own machine only
+const LOCAL = h => h === '127.0.0.1' || h === 'localhost' // local test pages served by your own machine only
+const ALLOWED = h => supportedHost(h) || LOCAL(h)
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 chrome.runtime.onInstalled.addListener(() => { chrome.alarms.clear('jobpilot-autoapply'); chrome.alarms.create(ALARM, { periodInMinutes: 2 }) }) // drops the pre-rename alarm
@@ -57,13 +59,14 @@ function toBase64(buffer) {
 
 async function runOnce(base, key) {
   const next = await api(base, key, '/autoapply/next')
-  if (next.status === 204) { await log('Nothing waiting. Approved jobs on Greenhouse or Lever are applied to here.'); return }
+  if (next.status === 204) { await log('Nothing waiting. Approved jobs on ' + NAMES + ' are applied to here.'); return }
   if (!next.ok) throw new Error('Backend returned HTTP ' + next.status)
   const task = await next.json()
   let url = new URL(task.url)
   if (url.protocol !== 'https:' && !['127.0.0.1', 'localhost'].includes(url.hostname)) throw new Error('Refusing non-https application page')
   if (!ALLOWED(url.hostname)) { await report(base, key, task.applicationId, { outcome: 'FAILED', message: 'Unsupported application site.' }); return }
-  if (/lever\.co$/.test(url.hostname) && !/\/apply\/?$/.test(url.pathname)) url = new URL(url.pathname.replace(/\/?$/, '/apply'), url.origin)
+  const startHost = url.hostname
+  if (!LOCAL(url.hostname)) url = applicationUrl(url.href) // straight to the form (Ashby /application, Workable /apply/, ...)
 
   let resume = null
   if (task.resumeAvailable) {
@@ -75,9 +78,27 @@ async function runOnce(base, key) {
     await report(base, key, task.applicationId, { outcome: 'FAILED', message: e.message }); return
   }
   await sleep(3000) // let the application form render
-  const lite = { fill: task.fill, answers: task.answers }
-  const result = await inPage(tab.id, (t, r) => globalThis.__lakshya.fill(t, r), [lite, resume])
   const what = `${task.title} at ${task.company}`
+  const lite = { fill: task.fill, answers: task.answers }
+  let result
+  try {
+    const landed = (await chrome.tabs.get(tab.id)).url
+    // A closed job can redirect anywhere; only the expected application form is filled.
+    if (landed && !LOCAL(startHost) && !allowedLanding(startHost, landed)) {
+      await report(base, key, task.applicationId, { outcome: 'FAILED', message: 'The job link led to a different website; the job may be closed.' }); return
+    }
+    result = await inPage(tab.id, (t, r) => globalThis.__lakshya.fill(t, r), [lite, resume])
+  } catch (e) {
+    // Recruitee forms often live on the company's own careers domain, which this extension may not have access to.
+    await report(base, key, task.applicationId, { outcome: 'NEEDS_YOU',
+      message: "This company's application form is on its own website, which Lakshya can't fill in the background. " +
+        'Open the tab and click the Lakshya extension, then "Fill known fields".', unanswered: ['Fill on the company website'] })
+    await log('Needs you (company website): ' + what); return
+  }
+  if (result && result.fieldsSeen === 0 && result.captcha) {
+    await report(base, key, task.applicationId, { outcome: 'NEEDS_YOU', message: 'The site shows a bot check (CAPTCHA). Finish it in the open tab and apply yourself.', unanswered: ['CAPTCHA check'] })
+    await log('Needs you (CAPTCHA): ' + what); return
+  }
   if (!result || result.fieldsSeen === 0) {
     await report(base, key, task.applicationId, { outcome: 'FAILED', message: 'Could not find the application form on the page.' })
     await log('No form found for ' + what); return
@@ -98,6 +119,15 @@ async function runOnce(base, key) {
   }
   if (!result.canSubmit) {
     await report(base, key, task.applicationId, { outcome: 'FAILED', message: 'Filled the form but could not find its Submit button.' }); return
+  }
+  // Forms disable Submit while the résumé uploads (Workable): wait until it can be pressed. Nothing has been sent yet.
+  let ready = false
+  for (let waited = 0; waited <= 20000 && !ready; waited += 1000) {
+    try { ready = await inPage(tab.id, () => globalThis.__lakshya.submitReady()) } catch { /* re-rendering */ }
+    if (!ready) await sleep(1000)
+  }
+  if (!ready) {
+    await report(base, key, task.applicationId, { outcome: 'FAILED', message: 'The Submit button stayed disabled (the résumé may not have finished uploading).' }); return
   }
 
   // Point of no return: from here on, never report FAILED (that would allow a retry and a duplicate application).

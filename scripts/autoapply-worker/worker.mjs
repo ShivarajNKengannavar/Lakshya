@@ -1,9 +1,11 @@
 // Lakshya cloud auto-apply worker. Run by .github/workflows/autoapply.yml (every 2 hours), so applications
 // continue while your computer is off. It does what the browser extension does (extension/background.js), with
 // the same filler (extension/autofill.js) and the same safety rules:
-//   - only jobs you approved, only on Greenhouse and Lever application pages;
+//   - only jobs you approved, only on company application systems listed in extension/sites.js (Greenhouse, Lever,
+//     Ashby, Workable, SmartRecruiters, Recruitee): public forms that need no login. Never job boards such as
+//     LinkedIn or Naukri, which forbid automation;
 //   - Practice mode never submits; Auto-submit submits only when every required question has a known answer;
-//   - CAPTCHAs are never solved or bypassed: that job becomes "Needs you";
+//   - CAPTCHAs and bot checks are never solved or bypassed: that job becomes "Needs you";
 //   - once Submit has been pressed it never retries, so you never apply twice.
 // Logs show counts only (the repository's logs are public): no names, emails, answers, job links or keys.
 //
@@ -17,14 +19,17 @@ import { chromium } from 'playwright-core'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import vm from 'node:vm'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const FILLER = readFileSync(join(here, '..', '..', 'extension', 'autofill.js'), 'utf8')
+// The same list of supported sites and form addresses as the extension (one file, so they cannot drift apart).
+vm.runInThisContext(readFileSync(join(here, '..', '..', 'extension', 'sites.js'), 'utf8'))
+const { supportedHost, applicationUrl, allowedLanding } = globalThis.__lakshyaSites
 const BASE = (process.env.LAKSHYA_BACKEND_URL || '').trim().replace(/\/+$/, '')
 const KEY = (process.env.LAKSHYA_WORKER_KEY || '').trim()
 const MAX_JOBS = Math.max(1, Math.min(20, parseInt(process.env.LAKSHYA_MAX_JOBS || '5', 10) || 5))
 const TEST_PAGE = (process.env.LAKSHYA_WORKER_TEST_PAGE || '').trim()
-const ALLOWED = h => ['boards.greenhouse.io', 'job-boards.greenhouse.io', 'jobs.lever.co', 'jobs.eu.lever.co'].includes(h)
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const counts = { submitted: 0, practice: 0, needsYou: 0, failed: 0, errors: 0 }
 
@@ -67,10 +72,11 @@ async function fill(page, task, resume) {
 async function applyOne(browser, task) {
   let url
   try { url = new URL(task.url) } catch { await report(task.applicationId, { outcome: 'FAILED', message: 'The job link is not valid.' }); counts.failed++; return }
-  if (url.protocol !== 'https:' || !ALLOWED(url.hostname)) {
+  if (url.protocol !== 'https:' || !supportedHost(url.hostname)) {
     await report(task.applicationId, { outcome: 'FAILED', message: 'Unsupported application site.' }); counts.failed++; return
   }
-  if (/lever\.co$/.test(url.hostname) && !/\/apply\/?$/.test(url.pathname)) url = new URL(url.pathname.replace(/\/?$/, '/apply'), url.origin)
+  const startHost = url.hostname
+  url = applicationUrl(url.href) // straight to the form, e.g. Ashby /application, Workable /apply/, Recruitee /c/new
   const target = TEST_PAGE || url.href
 
   let resume = null
@@ -85,8 +91,20 @@ async function applyOne(browser, task) {
     try { await page.goto(target, { waitUntil: 'load', timeout: 45000 }) }
     catch { await report(task.applicationId, { outcome: 'FAILED', message: 'The application page did not load.' }); counts.failed++; return }
     await sleep(3000) // let the application form render
+    // A closed job can redirect anywhere; fill only the application form we expected (Recruitee may use the company's domain).
+    if (!TEST_PAGE && !allowedLanding(startHost, page.url())) {
+      await report(task.applicationId, { outcome: 'FAILED', message: 'The job link led to a different website; the job may be closed.' }); counts.failed++; return
+    }
+    await inject(page)
+    await page.evaluate(() => globalThis.__lakshya.dismissCookies()).catch(() => null) // fresh browser: close the cookie banner (prefers "reject")
+    await sleep(500)
 
     const result = await fill(page, task, resume)
+    if (result && result.fieldsSeen === 0 && result.captcha) {
+      // Some sites (e.g. SmartRecruiters) show a bot check instead of the form to automated browsers. Never bypassed.
+      await report(task.applicationId, { outcome: 'NEEDS_YOU', message: 'This site shows a bot check (CAPTCHA) to automated browsers. Open the job and apply yourself.', unanswered: ['CAPTCHA check'] })
+      counts.needsYou++; return
+    }
     if (!result || result.fieldsSeen === 0) {
       await report(task.applicationId, { outcome: 'FAILED', message: 'Could not find the application form on the page.' }); counts.failed++; return
     }
@@ -108,6 +126,16 @@ async function applyOne(browser, task) {
     }
     if (!result.canSubmit) {
       await report(task.applicationId, { outcome: 'FAILED', message: 'Filled the form but could not find its Submit button.' }); counts.failed++; return
+    }
+    // Forms disable Submit while the résumé uploads (Workable): wait until it can be pressed. Nothing has been sent yet,
+    // so if it never becomes ready a later retry is safe.
+    let ready = false
+    for (let waited = 0; waited <= 20000 && !ready; waited += 1000) {
+      try { await inject(page); ready = await page.evaluate(() => globalThis.__lakshya.submitReady()) } catch { /* re-rendering */ }
+      if (!ready) await sleep(1000)
+    }
+    if (!ready) {
+      await report(task.applicationId, { outcome: 'FAILED', message: 'The Submit button stayed disabled (the résumé may not have finished uploading).' }); counts.failed++; return
     }
 
     // Point of no return: from here on, never report FAILED (that would allow a retry and a duplicate application).
