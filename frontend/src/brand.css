@@ -142,7 +142,7 @@
 /* cards lift off the page with a soft shadow instead of a muddy tint */
 :root[data-theme='light'] .jp-panel:not(.jp-panel-cobalt),:root[data-theme='light'] .jp-stat:not(.featured),:root[data-theme='light'] .jp-job-card,
 :root[data-theme='light'] .jp-ap-card,:root[data-theme='light'] .jp-ap-row,:root[data-theme='light'] .jp-onboard,
-:root[data-theme='light'] .jp-explainer:not([class*=cobalt]),:root[data-theme='light'] .jp-query{background:var(--panel);border-color:var(--border);box-shadow:var(--card-shadow)}
+:root[data-theme='light'] .jp-query{background:var(--panel);border-color:var(--border);box-shadow:var(--card-shadow)}
 :root[data-theme='light'] .jp-action-step,:root[data-theme='light'] .jp-onboard li,:root[data-theme='light'] .jp-resumes-list li,
 :root[data-theme='light'] .jp-intro-options button,:root[data-theme='light'] .jp-theme-options button{background:var(--panel-strong);border-color:var(--border);color:var(--text)}
 :root[data-theme='light'] .jp-theme-options button.selected,:root[data-theme='light'] .jp-intro-options button.selected{background:#e9eaf5;border-color:#002fa7}
@@ -230,3 +230,61 @@ html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{transition:
 :root[data-theme='light'] .jp-auth-poster{color:#f4f6ff}
 :root[data-theme='light'] .jp-auth-panel{background:radial-gradient(60% 40% at 100% 0%,#002fa714,transparent 70%),#f5f0e6;color:#0b1533}
 :root[data-theme='light'] .jp-auth-form h2,:root[data-theme='light'] .jp-auth-trust strong{color:#0b1533}
+
+
+/* =====================================================================
+   Frosted glass (macOS-style), both modes.
+   A soft, fixed colour glow sits behind the page; cards, sidebar and top bar are frosted over it.
+   Brand-blue surfaces (hero, status card, featured stat, info banner) stay solid.
+   Falls back to solid surfaces without blur support or when the user asks for less transparency.
+   ===================================================================== */
+.jp-shell{position:relative;isolation:isolate}
+.jp-shell::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(42vw 42vw at 8% 6%, rgba(0,47,167,.30), transparent 62%),
+    radial-gradient(34vw 34vw at 72% 18%, rgba(169,184,255,.16), transparent 60%),
+    radial-gradient(38vw 38vw at 94% 92%, rgba(212,255,58,.10), transparent 62%)}
+:root[data-theme='light'] .jp-shell::before{
+  background:
+    radial-gradient(44vw 44vw at 6% 4%, rgba(0,47,167,.16), transparent 62%),
+    radial-gradient(36vw 36vw at 74% 16%, rgba(169,184,255,.30), transparent 60%),
+    radial-gradient(40vw 40vw at 96% 94%, rgba(212,255,58,.22), transparent 62%)}
+
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .jp-panel:not(.jp-panel-cobalt),.jp-stat:not(.featured),.jp-job-card,.jp-ap-card,.jp-ap-row,.jp-onboard,.jp-query{
+    background:rgba(20,28,48,.56);border-color:rgba(255,255,255,.08);
+    -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 18px 40px -24px rgba(0,0,0,.6)}
+  .jp-sidebar{background:rgba(13,22,40,.62);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%)}
+  .jp-topbar{position:sticky;top:0;z-index:15;background:rgba(9,14,26,.55);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%)}
+
+  :root[data-theme='light'] .jp-panel:not(.jp-panel-cobalt),:root[data-theme='light'] .jp-stat:not(.featured),:root[data-theme='light'] .jp-job-card,
+  :root[data-theme='light'] .jp-ap-card,:root[data-theme='light'] .jp-ap-row,:root[data-theme='light'] .jp-onboard,:root[data-theme='light'] .jp-query{
+    background:rgba(252,249,242,.62);border-color:rgba(255,255,255,.75);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 1px 2px rgba(74,52,20,.05),0 16px 36px -18px rgba(74,52,20,.22)}
+  :root[data-theme='light'] .jp-sidebar{background:rgba(252,249,242,.60);border-right-color:rgba(255,255,255,.7)}
+  :root[data-theme='light'] .jp-topbar{background:rgba(245,240,230,.55);border-bottom-color:rgba(74,58,32,.10)}
+  /* rows inside frosted cards: a lighter frost so they still read as separate */
+  :root[data-theme='light'] .jp-action-step,:root[data-theme='light'] .jp-onboard li,:root[data-theme='light'] .jp-resumes-list li,
+  :root[data-theme='light'] .jp-intro-options button,:root[data-theme='light'] .jp-theme-options button{background:rgba(255,253,248,.55);border-color:rgba(74,58,32,.12)}
+  .jp-action-step,.jp-onboard li,.jp-resumes-list li{background:rgba(255,255,255,.04)}
+
+  @media(max-width:700px){
+    .jp-panel:not(.jp-panel-cobalt),.jp-stat:not(.featured),.jp-job-card,.jp-ap-card,.jp-ap-row,.jp-onboard,.jp-query,.jp-topbar{
+      -webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%)}
+  }
+}
+@media (prefers-reduced-transparency:reduce){
+  .jp-shell::before{display:none}
+  .jp-panel:not(.jp-panel-cobalt),.jp-stat:not(.featured),.jp-job-card,.jp-ap-card,.jp-ap-row,.jp-onboard,.jp-query,.jp-sidebar,.jp-topbar{
+    -webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+  .jp-panel:not(.jp-panel-cobalt),.jp-stat:not(.featured),.jp-job-card,.jp-ap-card,.jp-ap-row,.jp-onboard,.jp-query{background:var(--panel)}
+  .jp-sidebar{background:#0d1628}
+  :root[data-theme='light'] .jp-sidebar{background:#fcf9f2}
+}
+/* the profile avatar is always blue with a white letter; the breadcrumb separator is a little stronger */
+.jp-avatar{color:#fff}
+.jp-crumb{color:var(--muted)}
+/* the blue featured stat always has white numbers (an older rule made them navy in light mode) */
+.jp-stat.featured strong,:root[data-theme='light'] .jp-stat.featured strong{color:#fff}
+.jp-crumb{opacity:.85}
