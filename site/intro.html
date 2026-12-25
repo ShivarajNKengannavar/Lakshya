@@ -15,12 +15,48 @@
   .stage { position:fixed; inset:0; overflow:hidden; background:var(--night); }
   .stars { position:absolute; inset:0; }
   .star  { position:absolute; width:3px; height:3px; border-radius:50%; background:#fff; }
-  .wash  { position:absolute; inset:0; background:var(--blue); clip-path:circle(0px at 100% 0%); }
+  .wash  { position:absolute; inset:0; overflow:hidden; clip-path:circle(0px at 100% 0%);
+           background:radial-gradient(circle at var(--tx,60%) var(--ty,50%), #3566FF 0, #1243D6 20%, #002FA7 46%, #001C77 78%, #00104D 100%); }
+  /* light rays turning slowly behind the target */
+  .rays  { position:absolute; left:0; top:0; width:300vmax; height:300vmax; opacity:0; pointer-events:none;
+           background:repeating-conic-gradient(from 0deg, rgba(255,255,255,.10) 0deg 5deg, rgba(255,255,255,0) 5deg 15deg);
+           -webkit-mask:radial-gradient(circle, #000 0, #000 6%, rgba(0,0,0,.55) 18%, transparent 42%);
+                   mask:radial-gradient(circle, #000 0, #000 6%, rgba(0,0,0,.55) 18%, transparent 42%); }
+  .dolly { position:absolute; inset:0; z-index:2; }
   .cam   { position:absolute; inset:0; transform-origin:50% 50%; z-index:2; }
+  .meteor { position:absolute; left:0; top:0; height:2px; border-radius:2px; transform-origin:0 50%;
+            background:linear-gradient(90deg, #fff, rgba(255,255,255,0)); }
+  svg.sonar { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; z-index:1; }
+  /* "target locked": crosshair and brackets while the arrow is drawn */
+  .lock  { position:absolute; inset:0; pointer-events:none; z-index:3; }
+  .lock .hl, .lock .vl { position:absolute; opacity:0; }
+  .lock .hl { left:0; width:100%; height:2px; margin-top:-1px;
+              background:linear-gradient(90deg, rgba(212,255,58,0), rgba(212,255,58,.85) 25%, rgba(212,255,58,0) 44%, rgba(212,255,58,0) 56%, rgba(212,255,58,.85) 75%, rgba(212,255,58,0)); }
+  .lock .vl { top:0; height:100%; width:2px; margin-left:-1px;
+              background:linear-gradient(180deg, rgba(212,255,58,0), rgba(212,255,58,.85) 25%, rgba(212,255,58,0) 42%, rgba(212,255,58,0) 58%, rgba(212,255,58,.85) 75%, rgba(212,255,58,0)); }
+  .lock .bk { position:absolute; left:0; top:0; width:100%; height:100%; opacity:0; filter:drop-shadow(0 0 6px rgba(212,255,58,.8)); }
+  .lock .lbl { position:absolute; right:0; bottom:100%; margin-bottom:.6em; font-weight:600; letter-spacing:.22em; color:var(--lime); white-space:nowrap; text-shadow:0 0 8px rgba(212,255,58,.7); }
+  .lock .bk i { position:absolute; width:28%; height:28%; border:0 solid var(--lime); }
+  .lock .bk i:nth-child(1) { left:0; top:0; border-width:4px 0 0 4px; }
+  .lock .bk i:nth-child(2) { right:0; top:0; border-width:4px 4px 0 0; }
+  .lock .bk i:nth-child(3) { left:0; bottom:0; border-width:0 0 4px 4px; }
+  .lock .bk i:nth-child(4) { right:0; bottom:0; border-width:0 4px 4px 0; }
+  .lock .bkw { position:absolute; }
+  .bar   { position:absolute; left:0; right:0; height:11vh; background:#000; transform:scaleY(0); z-index:5; pointer-events:none; }
+  .bar.top { top:0; transform-origin:50% 0; }
+  .bar.bot { bottom:0; transform-origin:50% 100%; }
+  .flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:4; }
+  .vignette { position:absolute; inset:0; pointer-events:none; z-index:4;
+              background:radial-gradient(ellipse at 50% 50%, rgba(0,4,30,0) 52%, rgba(0,4,30,.6) 100%); }
+  .grain { position:absolute; inset:-50%; pointer-events:none; z-index:5; opacity:.10; mix-blend-mode:overlay;
+           background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+           animation:grain .6s steps(5) infinite; }
+  @keyframes grain { 0%{transform:translate(0,0)} 20%{transform:translate(-3%,2%)} 40%{transform:translate(2%,-3%)} 60%{transform:translate(-2%,-1%)} 80%{transform:translate(3%,3%)} 100%{transform:translate(0,0)} }
+  @media (prefers-reduced-motion: reduce) { .grain { animation:none; } }
 
   .word  { position:absolute; left:50%; top:50%; transform:translate(-50%,-58%); display:flex; white-space:nowrap;
            font-weight:900; font-size:var(--F); line-height:1; letter-spacing:-0.04em; color:var(--white);
-           text-shadow:.045em .055em 0 var(--shade); }
+           text-shadow:.045em .055em 0 var(--shade), 0 .22em .8em rgba(0,8,50,.35); }
   .ch    { position:relative; display:inline-block; transform-origin:50% 100%; }
   .bl    { display:inline-block; width:0; height:0; vertical-align:baseline; }
 
@@ -56,9 +92,11 @@
   .wp.good span { background:var(--lime); color:var(--navy); text-shadow:none; }
   svg.fx { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; z-index:5; }
   svg.flashfx { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:1; }
-  .tag   { position:absolute; left:50%; transform:translateX(-50%); font-weight:500; font-size:clamp(13px,1.6vw,22px);
-           color:var(--white); opacity:0; white-space:nowrap; }
-  .tag b { font-weight:500; color:var(--navy); background:var(--lime); padding:.05em .4em; border-radius:6px; }
+  .tag   { position:absolute; left:50%; transform:translateX(-50%); font-weight:600; font-size:clamp(15px,2.3vw,32px);
+           color:var(--white); opacity:0; white-space:nowrap; letter-spacing:-.01em; text-shadow:0 .1em .5em rgba(0,8,50,.45); }
+  .tag .tw { display:inline-block; }
+  .tag b { display:inline-block; font-weight:700; color:var(--navy); background:var(--lime); padding:.08em .45em; border-radius:.3em;
+           text-shadow:none; box-shadow:0 0 1.2em rgba(212,255,58,.45); }
   .ui    { position:absolute; background:none; color:rgba(255,255,255,.75); border:1px solid rgba(255,255,255,.35);
            padding:9px 16px; border-radius:40px; cursor:pointer; font:500 12px Unbounded, sans-serif; z-index:6; }
   .replay { bottom:28px; right:28px; opacity:0; }
@@ -70,8 +108,10 @@
 <body>
 <div class="stage" id="stage">
   <div class="stars" id="stars"></div>
-  <div class="wash" id="wash"></div>
+  <div class="wash" id="wash"><div class="rays" id="rays"></div></div>
   <svg class="flashfx" id="flashfx"></svg>
+  <svg class="sonar" id="sonar"></svg>
+  <div class="dolly" id="dolly">
   <div class="cam" id="cam">
     <h1 class="word" id="word" aria-label="Lakshya"></h1>
     <div class="dot" id="dot">
@@ -86,8 +126,14 @@
   </div>
     <div class="arrow" id="arrow"><i class="fl f2"></i><i class="fl f1"></i><i class="nock"></i></div>
     <svg class="fx" id="fx"></svg>
-    <p class="tag" id="tag">Only the jobs that <b>fit you.</b></p>
+    <p class="tag" id="tag"><span class="tw">Only</span> <span class="tw">the</span> <span class="tw">jobs</span> <span class="tw">that</span> <b>fit you.</b></p>
   </div>
+  </div>
+  <div class="lock" id="lock"><i class="hl"></i><i class="vl"></i><div class="bkw" id="bkw"><div class="bk"><i></i><i></i><i></i><i></i><span class="lbl">TARGET LOCKED</span></div></div></div>
+  <div class="vignette"></div>
+  <div class="flash" id="flash"></div>
+  <i class="bar top" id="bart"></i><i class="bar bot" id="barb"></i>
+  <div class="grain" aria-hidden="true"></div>
   <button class="ui replay" id="replay">↻ Replay</button>
   <button class="ui sound" id="sound">Sound off</button>
   <button class="ui skip" id="skip" hidden>Skip intro &rarr;</button>
@@ -106,6 +152,7 @@
 const $ = id => document.getElementById(id);
 const stage = $("stage"), cam = $("cam"), word = $("word"), fx = $("fx"), flashfx = $("flashfx"), dot = $("dot"), arrow = $("arrow");
 const NS = "http://www.w3.org/2000/svg";
+const dolly = $("dolly"), rays = $("rays"), sonarSvg = $("sonar"), flash = $("flash");
 const NAME = "lakshya";
 
 NAME.split("").forEach(c => {
@@ -167,7 +214,7 @@ function sfx(kind) {
 /* ---------- measurements ---------- */
 let tl, M;
 function measure() {
-  gsap.set(cam, { scale: 1, x: 0, y: 0 });
+  gsap.set([cam, dolly], { scale: 1, x: 0, y: 0 });
   word.style.top = Math.round(innerHeight / 2) + "px";   // lock the word so a mobile address bar can't shift it mid-film
   gsap.set(L, { clearProps: "transform" });
   const F = parseFloat(getComputedStyle(word).fontSize);
@@ -192,6 +239,89 @@ function measure() {
   m.wordL = fl.r.left - sr.left; m.base = fl.r.top - sr.top + fl.base;
   gsap.set("#tag", { top: m.base + F * .34 });
   return m;
+}
+
+/* ---------- cinema: light, sonar, lock-on, impact ---------- */
+let amb = [], sonarT = null;
+const baseShadow = F => `${F * .045}px ${F * .055}px 0px #001768, 0px ${F * .22}px ${F * .8}px rgba(0,8,50,.35)`;
+function cinemaReset() {
+  amb.forEach(t => t.kill()); amb = []; stopSonar(); sonarSvg.innerHTML = "";
+  document.querySelectorAll(".meteor").forEach(m => m.remove());
+  stage.style.setProperty("--tx", M.tx + "px"); stage.style.setProperty("--ty", M.ty + "px");
+  gsap.set(rays, { left: M.tx, top: M.ty, xPercent: -50, yPercent: -50, opacity: 0, scale: 1, rotation: 0 });
+  gsap.set(dolly, { scale: 1, transformOrigin: `${M.tx}px ${M.ty}px` });
+  gsap.set(".lock .hl", { top: M.ty, opacity: 0, scaleX: 0 });
+  gsap.set(".lock .vl", { left: M.tx, opacity: 0, scaleY: 0 });
+  const s = M.F * 1.05;
+  gsap.set("#bkw", { left: M.tx - s / 2, top: M.ty - s / 2, width: s, height: s, fontSize: Math.max(9, M.F * .075) });
+  gsap.set(".lock .bk", { opacity: 0, scale: 2.4, rotation: 45, transformOrigin: "50% 50%" });
+  gsap.set(["#bart", "#barb"], { scaleY: 0 });
+  gsap.set(flash, { opacity: 0 });
+  gsap.set(dot, { boxShadow: "0 0 0px 0px rgba(212,255,58,0)" });
+  gsap.set(word, { textShadow: baseShadow(M.F) });
+  gsap.set("#tag .tw", { opacity: 0, y: 0, filter: "blur(0px)" });
+  gsap.set("#tag b", { clipPath: "inset(0 0% 0 0)" });
+}
+function raysOn(opacity, dur) {
+  amb.push(gsap.to(rays, { rotation: 360, duration: 120, repeat: -1, ease: "none" }));
+  return gsap.to(rays, { opacity, duration: dur, ease: "power1.inOut" });
+}
+function ping(strength = 1) {
+  const c = document.createElementNS(NS, "circle");
+  c.setAttribute("cx", M.tx); c.setAttribute("cy", M.ty); c.setAttribute("r", M.F * .1);
+  c.setAttribute("fill", "none"); c.setAttribute("stroke", "#D4FF3A"); c.setAttribute("stroke-width", M.F * .025);
+  sonarSvg.appendChild(c);
+  gsap.fromTo(c, { attr: { r: M.F * .1 }, opacity: .75 * strength },
+    { attr: { r: M.F * 2.2 }, opacity: 0, duration: 1.8, ease: "power2.out", onComplete: () => c.remove() });
+}
+function startSonar(period, strength) { stopSonar(); ping(strength); sonarT = setInterval(() => ping(strength), period * 1000); }
+function stopSonar() { clearInterval(sonarT); sonarT = null; }
+function shockwave() {
+  const c = document.createElementNS(NS, "circle"), R = Math.hypot(innerWidth, innerHeight);
+  c.setAttribute("cx", M.tx); c.setAttribute("cy", M.ty); c.setAttribute("r", M.F * .2);
+  c.setAttribute("fill", "none"); c.setAttribute("stroke", "#D4FF3A");
+  sonarSvg.appendChild(c);
+  gsap.fromTo(c, { attr: { r: M.F * .2, "stroke-width": M.F * .16 }, opacity: 1 },
+    { attr: { r: R, "stroke-width": 2 }, opacity: .2, duration: .9, ease: "power2.out", onComplete: () => c.remove() });
+}
+function meteor() {
+  const W = innerWidth, H = innerHeight, m = document.createElement("i"); m.className = "meteor";
+  m.style.width = Math.max(80, W * .12) + "px"; $("stars").appendChild(m);
+  gsap.fromTo(m, { x: W * .82, y: H * .08, rotation: 152, opacity: 0, scaleX: .3 },
+    { x: W * .45, y: H * .3, opacity: 1, scaleX: 1, duration: .7, ease: "power1.in" });
+  gsap.to(m, { opacity: 0, duration: .25, delay: .55, onComplete: () => m.remove() });
+}
+// "target locked": bars close in, crosshair draws, brackets snap round the target
+function lockOn(tl, at) {
+  tl.to(["#bart", "#barb"], { scaleY: 1, duration: .6, ease: "power3.inOut" }, at)
+    .to(".lock .hl", { opacity: 1, scaleX: 1, duration: .5, ease: "expo.out" }, at)
+    .to(".lock .vl", { opacity: 1, scaleY: 1, duration: .5, ease: "expo.out" }, `${at}+=.06`)
+    .to(".lock .bk", { opacity: 1, scale: 1, rotation: 0, duration: .45, ease: "back.out(2.2)" }, `${at}+=.12`)
+    .to(".lock .bk", { scale: .86, duration: .5, ease: "sine.inOut", yoyo: true, repeat: 1 }, `${at}+=.6`)
+    .fromTo(".lock .lbl", { opacity: 0 }, { opacity: 1, duration: .06, repeat: 5, yoyo: true, ease: "none", immediateRender: false }, `${at}+=.35`)
+    .set(".lock .lbl", { opacity: 1 }, `${at}+=.7`)
+    .to(rays, { opacity: .75, duration: .6 }, at);
+}
+// the shot lands: flash, shockwave, colour split, light burst; the bars snap open
+function impact(tl, at, F) {
+  tl.add(() => { shockwave(); stopSonar(); }, at)
+    .fromTo(flash, { opacity: .7 }, { opacity: 0, duration: .35, ease: "power2.out", immediateRender: false }, at)
+    .set(word, { textShadow: `${-F * .045}px 0px 0px rgba(255,61,127,1), ${F * .045}px 0px 0px rgba(34,230,255,1)` }, at)
+    .to(word, { textShadow: baseShadow(F), duration: .5, ease: "power2.out" }, `${at}+=.16`)
+    .to(".lock .bk", { scale: .2, opacity: 0, duration: .18, ease: "power3.in" }, at)
+    .to([".lock .hl", ".lock .vl"], { opacity: 0, duration: .25 }, at)
+    .to(["#bart", "#barb"], { scaleY: 0, duration: .35, ease: "expo.out" }, `${at}+=.05`)
+    .fromTo(rays, { opacity: 1, scale: 1.18 }, { opacity: .5, scale: 1, duration: 1.4, ease: "power2.out", immediateRender: false }, at);
+}
+// the line arrives word by word out of a blur; the lime pill wipes in
+function revealTag() {
+  return gsap.timeline()
+    .set("#tag", { opacity: 1, y: 0 })
+    .fromTo("#tag .tw", { opacity: 0, y: M.F * .12, filter: "blur(10px)" },
+      { opacity: 1, y: 0, filter: "blur(0px)", duration: .55, stagger: .08, ease: "expo.out" })
+    .fromTo("#tag b", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: .45, ease: "power3.inOut" }, "-=.2")
+    .fromTo("#tag b", { scale: 1 }, { scale: 1.08, duration: .16, yoyo: true, repeat: 1, ease: "sine.inOut" })
+    .add(() => { ping(1); amb.push(gsap.to(dot, { boxShadow: `0 0 ${M.F * .25}px ${M.F * .06}px rgba(212,255,58,.55)`, duration: 1.1, yoyo: true, repeat: -1, ease: "sine.inOut" })); });
 }
 
 /* ---------- drawn effects ---------- */
@@ -364,6 +494,7 @@ function buildShort() {
   document.querySelectorAll(".z, .wp").forEach(z => z.remove());
   M = measure();
   const F = M.F, W = innerWidth, H = innerHeight;
+  cinemaReset(); raysOn(.5, .4);
   gsap.set(stage, { x: 0, y: 0 });
   gsap.set("#wash", { clipPath: `circle(${Math.hypot(W, H) * 2}px at 50% 50%)` });
   gsap.set("#stars", { opacity: 0 });
@@ -388,8 +519,9 @@ function buildShort() {
     .to(last, { x: 0, rotation: 0, duration: .9, ease: "elastic.out(1.4,.3)" }, "hit+=.06")
     .to(arrow, { opacity: 0, duration: .35 }, "hit+=.5")
     .fromTo(first, { opacity: 1, scaleY: .2 }, { scaleY: 1, duration: .75, ease: "elastic.out(1.2,.4)" }, "hit+=.55")
-    .fromTo("#tag", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .6, ease: "expo.out" }, "hit+=.75")
-    .add(() => { gsap.set(arrow, { display: "none", opacity: 1 }); if (APP) setTimeout(enter, 700); }, "hit+=1.3");
+    .add(revealTag(), "hit+=.7")
+    .add(() => { gsap.set(arrow, { display: "none", opacity: 1 }); if (APP) setTimeout(enter, 900); }, "hit+=1.5");
+  impact(tl, "hit", F);
 }
 
 /* ---------- the film ---------- */
@@ -400,6 +532,7 @@ function build() {
   document.querySelectorAll(".z, .wp").forEach(z => z.remove());
   M = measure();
   const F = M.F, W = innerWidth, H = innerHeight;
+  cinemaReset();
 
   gsap.set(stage, { x: 0, y: 0 });
   gsap.set(L, { opacity: 1 });
@@ -420,7 +553,8 @@ function build() {
     gsap.set(L, { scaleY: 1, scaleX: 1 }); gsap.set(eyes, { scale: 0 });
     gsap.set("#wash", { clipPath: `circle(${Math.hypot(W, H) * 2}px at 50% 50%)` });
     gsap.set(dot, { scale: 1, left: M.tx, top: M.ty, backgroundColor: "#D4FF3A" }); gsap.set("#birdsvg", { opacity: 0 });
-    gsap.set(["#tag", "#replay"], { opacity: 1 }); if (APP) setTimeout(enter, 1200); return;
+    gsap.set(rays, { opacity: .45 });
+    gsap.set(["#tag", "#replay", "#tag .tw"], { opacity: 1 }); if (APP) setTimeout(enter, 1200); return;
   }
 
   // furthest the arrow may pull back and still keep its feathers on screen
@@ -430,6 +564,7 @@ function build() {
 
   // I. Night: the letters breathe in their sleep
   tl.add(() => snore(), 0)
+    .add(() => meteor(), .55)
     .to(L, { scaleY: .17, duration: .45, stagger: .08, yoyo: true, repeat: 1, ease: "sine.inOut" }, .1)
 
   // II. The bird flies across the word; dawn spreads behind it; each letter springs awake as it passes
@@ -445,7 +580,8 @@ function build() {
         lookAt(x, y, .06);
       } }, "bird")
     .to("#wash", { clipPath: `circle(${Math.hypot(W, H) * 1.2}px at ${W + 40}px ${by}px)`, duration: flyDur + .4, ease: "power2.inOut" }, "bird")
-    .to("#stars", { opacity: 0, duration: flyDur, ease: "power1.in" }, "bird");
+    .to("#stars", { opacity: 0, duration: flyDur, ease: "power1.in" }, "bird")
+    .add(() => raysOn(.5, flyDur + .6), "bird+=.4");
 
   M.letters.forEach((m, i) => {
     const t = Math.max(0, (bx0 - m.cx) / (bx0 - bx1)) * flyDur;
@@ -470,7 +606,7 @@ function build() {
     .to(dot, { y: -F * .05, duration: .18, yoyo: true, repeat: 3, ease: "sine.inOut" }, "+=.05")
     .add(() => flapping(false))
     .to(dot, { top: M.ty, y: 0, duration: .5, ease: "bounce.out", onUpdate: () => lookAt(...birdPos(), .05) })
-    .add(() => sfx("land"), "-=.38")
+    .add(() => { sfx("land"); startSonar(1.3, .7); }, "-=.38")
     .to(last, { scaleY: .9, scaleX: 1.06, duration: .08, yoyo: true, repeat: 1 }, "-=.38")
 
   // IV. The "l" stretches; everyone turns to it; it tips over and becomes the arrow
@@ -487,7 +623,8 @@ function build() {
     .to(lids.slice(1, -1), { yPercent: -58, duration: .15 }, "<")
 
   // the camera leans in on the target while the bow is drawn; the letters shiver
-    .add(() => sfx("creak"))
+    .add(() => { sfx("creak"); startSonar(.45, 1); })
+    .addLabel("aim", "<")
     .to(cam, { scale: 1.12, duration: .9, ease: "power2.inOut", transformOrigin: `${M.tx}px ${M.ty}px` }, "<")
     .to(arrow, { x: Math.max(-F * .5, minX), scaleX: .92, duration: .4, ease: "power2.out" }, "<")
     .to(mid, { x: () => gsap.utils.random(-3, 3), duration: .035, repeat: 13, yoyo: true, ease: "none" }, "<")
@@ -498,6 +635,11 @@ function build() {
     .to(arrow, { x: (M.tx - M.lx) - M.lh * .625 - F * .2, scaleX: 1, duration: .34, ease: "power2.in" }, "fire")
     .add(() => speedDashes(M.lx + (M.tx - M.lx) * .45, M.ty, 1, F * .55), "fire+=.2")
     .addLabel("hit", "fire+=.34");
+  lockOn(tl, "aim");
+  // the camera creeps toward the target from dawn to the shot, then punches back out on impact
+  tl.fromTo(dolly, { scale: 1 }, { scale: 1.07, duration: tl.labels.fire - tl.labels.bird, ease: "sine.inOut" }, "bird")
+    .to(dolly, { scale: 1, duration: .14, ease: "expo.out" }, "hit");
+  impact(tl, "hit", F);
 
   // the ducking wave
   const x0 = M.lx - F * .47 + M.lh / 2, x1 = M.tx + F * .05;
@@ -538,8 +680,8 @@ function build() {
     .to(lids, { yPercent: 0, duration: .12, stagger: .05 }, "+=.35")
     .to(eyes, { scale: 0, duration: .2, stagger: .05, ease: "back.in(2)" }, "<.1")
     .to(dot, { scale: 1.25, duration: .2, yoyo: true, repeat: 1, ease: "sine.inOut" })
-    .fromTo("#tag", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .6, ease: "expo.out" }, "-=.1")
-    .to("#replay", { opacity: 1, duration: .4 })
+    .add(revealTag(), "-=.1")
+    .to("#replay", { opacity: 1, duration: .4 }, "+=.9")
     .add(() => { if (APP) setTimeout(enter, 1400); });
 }
 
