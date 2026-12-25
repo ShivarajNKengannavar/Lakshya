@@ -26,7 +26,7 @@ data class Alert(val id: Long, val title: String, val body: String, val createdA
 /** Lakshya backend client, authenticated with a device key. */
 class Api(private val baseUrl: String, private val key: String) {
     private val client = OkHttpClient.Builder()
-        .connectTimeout(12, TimeUnit.SECONDS).readTimeout(25, TimeUnit.SECONDS).build()
+        .connectTimeout(20, TimeUnit.SECONDS).readTimeout(75, TimeUnit.SECONDS).build()
 
     private suspend fun call(method: String, path: String, body: JSONObject? = null): String = withContext(Dispatchers.IO) {
         val builder = Request.Builder().url(baseUrl.trimEnd('/') + "/api" + path).header("Authorization", "Bearer $key")
@@ -78,7 +78,7 @@ class Api(private val baseUrl: String, private val key: String) {
         fun friendly(e: Throwable, baseUrl: String): String = when (e) {
             is ApiException -> e.message ?: "Request failed"
             is ConnectException, is SocketTimeoutException, is UnknownHostException, is NoRouteToHostException ->
-                "Can't reach Lakshya at $baseUrl. Check that your computer is on the same Wi-Fi or hotspot, Lakshya is running, and phone access is turned on (allow-phone.ps1)."
+                "Can't reach Lakshya at $baseUrl. Check your internet connection and try again: a free server can take up to a minute to wake up. If you run Lakshya on your own computer, make sure it is on and on the same Wi-Fi."
             else -> e.message ?: "Something went wrong"
         }
     }

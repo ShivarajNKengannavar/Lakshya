@@ -114,6 +114,9 @@ fun App(store: Store) {
 
 private val KEY_PATTERN = Regex("^(lkd|jpd)_[A-Za-z0-9_-]{43}$")
 
+/** The hosted Lakshya app. People running Lakshya themselves can type their own address instead. */
+private const val DEFAULT_URL = "https://lakshya-misl.onrender.com"
+
 @Composable
 fun Wordmark(size: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -129,7 +132,7 @@ fun Wordmark(size: Int) {
 fun SetupScreen(store: Store, onDone: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var url by remember { mutableStateOf(store.baseUrl) }
+    var url by remember { mutableStateOf(store.baseUrl.ifBlank { DEFAULT_URL }) }
     var key by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -141,12 +144,12 @@ fun SetupScreen(store: Store, onDone: () -> Unit) {
         Spacer(Modifier.height(18.dp))
         Text("Approve jobs from your phone.", color = TextMain, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
-        Text("Connect to Lakshya on your computer. In Lakshya, open Settings, Connected devices, and create a key of type \"Phone app\".",
+        Text("Open Lakshya on the web, go to Settings, Connected devices, and create a key of type \"Phone app\". Paste it below.",
             color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
         Spacer(Modifier.height(24.dp))
-        OutlinedTextField(url, { url = it.trim() }, label = { Text("Computer address") },
-            placeholder = { Text("http://192.168.1.5:8080") }, singleLine = true,
-            supportingText = { Text("Shown by allow-phone.ps1 on your computer") },
+        OutlinedTextField(url, { url = it.trim() }, label = { Text("Lakshya address") },
+            placeholder = { Text(DEFAULT_URL) }, singleLine = true,
+            supportingText = { Text("Already filled in. Change it only if you run Lakshya on your own computer.") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(key, { key = it.trim() }, label = { Text("Device key") }, placeholder = { Text("lkd_…") }, singleLine = true,
@@ -256,7 +259,7 @@ fun Home(store: Store, onDisconnect: () -> Unit) {
                         }
                     }
                     1 -> {
-                        item { Heading("Approved", "Auto-apply runs in Chrome on your computer.") }
+                        item { Heading("Approved", "Auto-apply runs in the cloud or in Chrome on your computer.") }
                         if (approved.isEmpty() && error == null) item { Empty("No approved jobs yet.") }
                         items(approved, key = { it.id }) { a -> ApplyingCard(a, mode, onRetry = { act("Queued again.") { api.retry(a.id) } }) }
                     }
@@ -370,7 +373,7 @@ fun applyStatus(a: Approval, mode: String?): Pair<String, Color> {
         "NEEDS_YOU" -> (a.applyNote ?: "Needs you") to Danger
         "FAILED" -> if (a.applyAttempts >= 3) ((a.applyNote ?: "Auto-apply couldn't finish.") + " Apply yourself.") to Danger
                     else "Will try again (${a.applyAttempts}/3). ${a.applyNote ?: ""}" to Muted
-        else -> if (mode == null || mode == "OFF") "Auto-apply is off" to Muted else "Waiting for auto-apply on your computer" to Muted
+        else -> if (mode == null || mode == "OFF") "Auto-apply is off" to Muted else "Waiting for auto-apply" to Muted
     }
 }
 
@@ -440,8 +443,8 @@ fun SettingsPanel(store: Store, mode: String?, onMode: (String) -> Unit, onDisco
             }
             Spacer(Modifier.height(10.dp))
             Text(when (mode) {
-                "PRACTICE" -> "Your computer fills each approved form and stops. You check it and press Submit."
-                "AUTO_SUBMIT" -> "Your computer submits when every question has a known answer, and saves the confirmation."
+                "PRACTICE" -> "Lakshya fills each approved form and stops. You check it and press Submit."
+                "AUTO_SUBMIT" -> "Lakshya submits when every question has a known answer, and saves the confirmation."
                 else -> "Approved jobs wait for you to apply yourself."
             }, color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
         }

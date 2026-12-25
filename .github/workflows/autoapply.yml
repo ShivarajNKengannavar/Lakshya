@@ -40,13 +40,17 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: scripts/autoapply-worker/package-lock.json
-      - name: Install the worker and its browser
+      # Uses the Google Chrome that GitHub preinstalls on its Ubuntu runners, so a new Ubuntu release
+      # can't break the run while Playwright catches up with it.
+      - name: Install the worker
         if: steps.setup.outputs.ready == 'true'
         working-directory: scripts/autoapply-worker
         run: |
           npm ci --no-audit --no-fund
-          npx playwright-core install --with-deps chromium
+          google-chrome --version
       - name: Apply to approved jobs
         if: steps.setup.outputs.ready == 'true'
         working-directory: scripts/autoapply-worker
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
         run: node worker.mjs
