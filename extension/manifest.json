@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Lakshya Assisted Apply",
-  "version": "0.3.1",
-  "description": "Fills approved job applications on Greenhouse and Lever from your Lakshya answer bank. Practice mode never submits.",
+  "version": "0.4.0",
+  "description": "Fills approved job applications on company career sites (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee) from your Lakshya answer bank. Practice mode never submits.",
   "permissions": [
     "activeTab",
     "alarms",
@@ -14,7 +14,11 @@
     "https://boards.greenhouse.io/*",
     "https://job-boards.greenhouse.io/*",
     "https://jobs.eu.lever.co/*",
-    "https://jobs.lever.co/*"
+    "https://jobs.lever.co/*",
+    "https://jobs.ashbyhq.com/*",
+    "https://apply.workable.com/*",
+    "https://jobs.smartrecruiters.com/*",
+    "https://*.recruitee.com/*"
   ],
   "action": {
     "default_popup": "popup.html",

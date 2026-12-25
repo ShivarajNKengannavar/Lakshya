@@ -6,7 +6,7 @@
 <main>
 <header><img class="mark" src="icons/lakshya-mark-on-dark.svg" alt=""><div><h1>lakshya</h1><small>ASSISTED APPLY</small></div></header>
 <h2>Your details.<br><em>Your control.</em></h2>
-<p>Fill familiar personal information fields on an official Greenhouse or Lever application page. Review everything yourself before submitting.</p>
+<p>Fill familiar personal information fields on a company application form (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee). Review everything yourself before submitting.</p>
 <label for="backend-url" style="display:block;font-size:11px;margin:12px 0 7px">Lakshya backend URL</label><input id="backend-url" type="url" autocomplete="off" spellcheck="false" placeholder="http://127.0.0.1:8080" style="box-sizing:border-box;width:100%;background:#142541;border:1px solid #546785;color:white;border-radius:9px;padding:11px" />
 <label for="extension-key" style="display:block;font-size:11px;margin:12px 0 7px">Extension key (LAKSHYA_EXTENSION_KEY)</label><input id="extension-key" type="password" autocomplete="off" placeholder="Kept only until the browser closes" style="box-sizing:border-box;width:100%;background:#142541;border:1px solid #546785;color:white;border-radius:9px;padding:11px" />
 <section class="target"><span class="dot"></span><span id="site">Checking current tab...</span></section>
@@ -14,11 +14,11 @@
 <div id="result" role="status" aria-live="polite"></div>
 <section class="autoapply" style="margin-top:18px;padding-top:14px;border-top:1px solid #2a3b5c">
 <h3 style="margin:0 0 6px;font-size:14px">Auto-apply on this computer</h3>
-<p style="margin:0 0 10px;font-size:11px;color:#a8b8d6">Applies to jobs you approved, on Greenhouse and Lever. The mode (Practice or Auto-submit) is set in Lakshya.</p>
+<p style="margin:0 0 10px;font-size:11px;color:#a8b8d6">Applies to jobs you approved, on Greenhouse, Lever, Ashby, Workable, SmartRecruiters and Recruitee. The mode (Practice or Auto-submit) is set in Lakshya.</p>
 <label for="device-key" style="display:block;font-size:11px;margin:8px 0 7px">Device key (Settings, Connected devices)</label><input id="device-key" type="password" autocomplete="off" placeholder="lkd_..." style="box-sizing:border-box;width:100%;background:#142541;border:1px solid #546785;color:white;border-radius:9px;padding:11px" />
 <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin:10px 0"><input id="autoapply-enabled" type="checkbox" /> Run auto-apply while Chrome is open</label>
 <div style="display:flex;gap:8px"><button id="autoapply-save" type="button">Save</button><button id="autoapply-run" type="button">Run now</button></div>
 <div id="autoapply-status" role="status" aria-live="polite" style="margin-top:8px;font-size:11px;color:#cfe0ff"></div>
 </section>
 <footer>Fill known fields never submits. Auto-apply submits only in Auto-submit mode, only for jobs you approved, and never bypasses CAPTCHAs or answers demographic questions.</footer>
-</main><script src="popup.js"></script><script src="autoapply-popup.js"></script></body></html>
+</main><script src="sites.js"></script><script src="popup.js"></script><script src="autoapply-popup.js"></script></body></html>

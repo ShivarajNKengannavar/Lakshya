@@ -5,10 +5,9 @@ const result = document.getElementById('result')
 const backendInput = document.getElementById('backend-url')
 const keyInput = document.getElementById('extension-key')
 const DEFAULT_BACKEND = 'http://127.0.0.1:8080'
-const allowed = hostname =>
-  hostname === 'boards.greenhouse.io' ||
-  hostname === 'job-boards.greenhouse.io' ||
-  hostname === 'jobs.lever.co'
+// Supported company application systems (sites.js), plus Recruitee forms served from a company's own careers domain
+// (they keep Recruitee's /o/{job}/c/new address). Opening this popup gives access to the current tab only.
+const allowedPage = url => globalThis.__lakshyaSites.supportedHost(url.hostname) || /^\/o\/[^/]+\/c\/new\/?$/.test(url.pathname)
 let targetTab = null
 
 // Backend URL is not secret: remember it. The key lives in session storage (cleared when the browser closes).
@@ -29,8 +28,8 @@ async function currentTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
   if (!tab?.id || !tab.url) return
   const url = new URL(tab.url)
-  if (url.protocol !== 'https:' || !allowed(url.hostname)) {
-    site.textContent = 'Open an official Greenhouse or Lever application.'
+  if (url.protocol !== 'https:' || !allowedPage(url)) {
+    site.textContent = 'Open an application form on ' + globalThis.__lakshyaSites.NAMES + '.'
     return
   }
   targetTab = tab
@@ -54,7 +53,7 @@ fillButton.addEventListener('click', async () => {
     result.textContent = 'Reading your Lakshya profile...'
     const latest = await chrome.tabs.get(targetTab.id)
     const url = new URL(latest.url)
-    if (url.protocol !== 'https:' || !allowed(url.hostname)) throw new Error('The tab changed to an unsupported site.')
+    if (url.protocol !== 'https:' || !allowedPage(url)) throw new Error('The tab changed to an unsupported site.')
     let profileResponse
     try {
       profileResponse = await fetch(origin + '/api/extension/profile', {
@@ -102,7 +101,8 @@ fillButton.addEventListener('click', async () => {
           let key = (input.getAttribute('name') || input.id || '').toLowerCase()
             .replace(/\[[^\]]*\]/g, '_').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
           // Strip common provider prefixes but keep only exact known field names.
-          key = key.replace(/^(job_application_|candidate_|applicant_)/,'')
+          // (Ashby "_systemfield_name", Recruitee "candidate.name", Greenhouse "job_application[first_name]")
+          key = key.replace(/^(job_application_|candidate_|applicant_|systemfield_)/,'')
           const value = values[key]
           if (!value) { skipped.push(key); return }
           // Native setter ensures controlled React forms receive input events.
