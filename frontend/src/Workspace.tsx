@@ -18,6 +18,7 @@ import ApprovalsPage from './components/ApprovalsPage'
 import NotificationBell from './components/NotificationBell'
 import DevicesPanel from './components/DevicesPanel'
 import AnswerBank from './components/AnswerBank'
+import JobSiteLinks from './components/JobSiteLinks'
 import './workspace.css'
 import './brand.css'
 import AuthScreen from './components/AuthScreen'
@@ -410,6 +411,7 @@ function Workspace() {
                   <button type="button" className="jp-outline-action" onClick={() => navigate('Settings')}><Plus size={17}/> Optional sources ({sourceCount})</button>
                 </div>
                 <div className="jp-explainer"><Radar size={20}/><span>Lakshya searches public remote-job listings using your target roles. No company links are required. {autoStatus?.lastSuccess ? 'Last feed refresh: '+formatDate(autoStatus.lastSuccess) : 'Automatic discovery starts when the backend is running.'} {autoStatus?.lastError || ''}</span></div>
+                {page === 'Discover' && <JobSiteLinks profile={profile} onEditProfile={() => navigate('Profile')}/>}
                 <div className="jp-results-bar"><strong>{searching ? 'Searching...' : filteredJobs.length + ' opportunities'}</strong><span>{page==='Saved jobs'?'Saved by you':'Most recently discovered first'}</span></div>
                 {filteredJobs.length===0 && !searching ? <EmptyState icon={Compass} title={query?'No matches found.':'Your opportunity radar is clear.'} subtitle={query?'Try a different keyword.':'Choose Find jobs automatically. Lakshya searches public remote listings using your preferred roles.'} action="Set job preferences" onAction={()=>navigate('Profile')}/> :
                   <div className="jp-jobs">{filteredJobs.map(job=><JobCard key={job.id} job={job} busy={busy} tracked={hasJob(job.id)} onView={()=>{setSelectedJob(job);setAssessment(null)}} onBookmark={()=>void run('save-'+job.id,()=>api<Job>('/jobs/'+job.id+'/saved',put({saved:!job.saved})),job.saved?'Removed from saved jobs.':'Saved to shortlist.')}/>)}</div>}
