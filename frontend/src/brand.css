@@ -295,3 +295,6 @@ code,kbd,pre,samp{font-family:Unbounded,ui-monospace,monospace}
 /* Unbounded is wide: keep the little illustration chips on one line and inside their cards */
 .jp-auth-tile-head em{white-space:nowrap;font-size:9px}
 .jp-auth-chips{flex-wrap:wrap;row-gap:5px}.jp-auth-chips span{font-size:9px;padding:3px 7px;white-space:nowrap}
+
+/* "Found automatically" tag on company boards Lakshya added by itself */
+.jp-source-auto{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;background:rgba(169,184,255,.16);color:var(--text);font-size:10px;font-style:normal;font-weight:600;vertical-align:middle}

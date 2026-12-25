@@ -8,6 +8,8 @@ public class JobSource {
  @Column(nullable=false,length=100) public String slug;
  @Column(length=160) public String label;
  public boolean enabled=true;
+ /** Added by Lakshya from a discovered job link (only role-matching jobs are imported from it). */
+ @Column(name="auto_added",nullable=false) public boolean autoAdded=false;
  public Instant lastSync;
  @Column(length=300) public String lastError;
  public JobSource(){}

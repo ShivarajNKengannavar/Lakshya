@@ -3,7 +3,6 @@ package com.lakshya.service;
 import com.lakshya.entity.*;
 import com.lakshya.repository.*;
 import org.springframework.stereotype.Service;
-import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
@@ -20,7 +19,6 @@ public class AutoApplyService {
  public static final Set<String> OUTCOMES=Set.of("SUBMITTED","REVIEW","NEEDS_YOU","FAILED");
  static final int MAX_ATTEMPTS=3;
  static final Duration LEASE=Duration.ofMinutes(10);
- private static final Set<String> HOSTS=Set.of("boards.greenhouse.io","job-boards.greenhouse.io","jobs.lever.co","jobs.eu.lever.co");
 
  private final ApplicationRepository apps;
  private final JobRepository jobs;
@@ -42,10 +40,7 @@ public class AutoApplyService {
  public record Report(String outcome,String message,List<String> unanswered,String confirmation){}
 
  public static boolean supported(String url){
-  try{
-   URI u=URI.create(url);
-   return "https".equalsIgnoreCase(u.getScheme())&&u.getHost()!=null&&HOSTS.contains(u.getHost().toLowerCase(Locale.ROOT));
-  }catch(Exception e){return false;}
+  return AtsLinks.supported(url);   // Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee
  }
 
  public String mode(){return profile().autoApplyMode==null?"PRACTICE":profile().autoApplyMode;}

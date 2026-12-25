@@ -34,7 +34,7 @@ class CronDiscoveryControllerTest {
  }
  @Test void treatsSkippedRefreshAsSuccess(){
   var source=mock(AutomaticDiscoveryService.class);
-  when(source.refresh()).thenReturn(AutomaticDiscoveryService.DiscoverResult.skipped(java.time.Instant.now()));
+  when(source.refresh()).thenReturn(AutomaticDiscoveryService.DiscoverResult.skipped(java.time.Instant.now(),"Himalayas"));
   var api=new CronDiscoveryController(source,"a-very-long-independent-secret-of-32-plus-characters");
   assertEquals(HttpStatus.OK,api.discover("a-very-long-independent-secret-of-32-plus-characters",null).getStatusCode());
  }

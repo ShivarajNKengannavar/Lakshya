@@ -80,7 +80,7 @@ export default function ApprovalsPage({ items, busy, profileReady, onApprove, on
         {MODES.map(m => <button key={m.value} type="button" role="radio" aria-checked={mode === m.value}
           className={mode === m.value ? 'on ' + m.value.toLowerCase() : ''} disabled={busy !== null || !mode} onClick={() => onMode(m.value)}>{m.label}</button>)}
       </div>
-      <span className="jp-ap-mode-hint">{MODES.find(m => m.value === mode)?.hint || 'Loading…'} Works on Greenhouse and Lever pages through the Lakshya extension on your computer.</span>
+      <span className="jp-ap-mode-hint">{MODES.find(m => m.value === mode)?.hint || 'Loading…'} Works on company application pages (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee) through the Lakshya extension on your computer.</span>
     </div>
 
     {!profileReady && <div className="jp-ap-setup">

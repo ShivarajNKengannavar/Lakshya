@@ -81,8 +81,9 @@ public class WorkspaceController {
  @PostMapping("/sources") public JobSource addSource(@Valid @RequestBody SourceInput input){
   String provider=input.provider().strip().toUpperCase(Locale.ROOT);
   String slug=input.slug().strip().toLowerCase(Locale.ROOT);
-  if(!Set.of("GREENHOUSE","LEVER").contains(provider)||!slug.matches("[a-z0-9][a-z0-9-]{0,79}"))
-   throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Use GREENHOUSE or LEVER and a valid company board slug");
+  if(!com.lakshya.service.AtsLinks.validSlug(provider,slug))
+   throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Use one of "+String.join(", ",com.lakshya.service.AtsLinks.PROVIDERS)
+     +" and the company's board name (letters, numbers, dots, dashes)");
   if(sources.findByProviderAndSlug(provider,slug).isPresent())throw new ResponseStatusException(HttpStatus.CONFLICT,"Board already added");
   return sources.save(new JobSource(provider,slug,DiscoveryService.trim(input.label()==null?slug:input.label(),160)));
  }

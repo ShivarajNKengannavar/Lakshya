@@ -58,6 +58,17 @@ function formatDate(value: string | null | undefined): string {
   const time = new Date(value)
   return Number.isNaN(time.getTime()) ? 'Unknown' : time.toLocaleString()
 }
+/** Company application systems Lakshya reads boards from and can auto-apply on (same list as the backend's AtsLinks). */
+const PROVIDERS: { value: string; label: string; hint: string }[] = [
+  { value: 'GREENHOUSE', label: 'Greenhouse', hint: 'boards.greenhouse.io/<board>' },
+  { value: 'LEVER', label: 'Lever', hint: 'jobs.lever.co/<board>' },
+  { value: 'ASHBY', label: 'Ashby', hint: 'jobs.ashbyhq.com/<board>' },
+  { value: 'WORKABLE', label: 'Workable', hint: 'apply.workable.com/<board>' },
+  { value: 'SMARTRECRUITERS', label: 'SmartRecruiters', hint: 'jobs.smartrecruiters.com/<board>' },
+  { value: 'RECRUITEE', label: 'Recruitee', hint: '<board>.recruitee.com' },
+]
+const providerLabel = (p: string) => PROVIDERS.find(x => x.value === p)?.label || p
+
 function validExternalJobUrl(url: string) {
   try {
     const u = new URL(url)
@@ -474,18 +485,18 @@ function Workspace() {
                 </div>
                 <DevicesPanel/>
                 <section className="jp-panel jp-sources-panel"><div className="jp-panel-heading"><div><div className="jp-eyebrow">OFFICIAL JOB BOARDS</div><h3>Discover from your chosen companies.</h3></div><span className="jp-soft-tag">{sourceCount} CONNECTED</span></div>
-                  <p>Enter a company board slug from Greenhouse or Lever. Only their published public endpoints are queried, and unsupported domains are rejected.</p>
+                  <p>Lakshya adds boards by itself when it sees companies hiring for your roles (marked "Found automatically"). To add one yourself, pick the system the company uses and type the board name from its careers link, for example <b>{PROVIDERS.find(p=>p.value===sourceProvider)?.hint}</b>. Only official public job lists are read.</p>
                   <form className="jp-source-form" onSubmit={e=>{e.preventDefault();void run('add-source',async()=>{
                     await api<Source>('/sources',json({provider:sourceProvider,slug:sourceSlug,label:sourceLabel}))
                     setSourceSlug('');setSourceLabel('')
                   },'Source added. Choose Sync to retrieve its current listings.')}}>
-                    <label className="jp-field"><span>Provider</span><select value={sourceProvider} onChange={e=>setSourceProvider(e.target.value)}><option value="GREENHOUSE">Greenhouse</option><option value="LEVER">Lever</option></select></label>
-                    <Field name="Company board slug" value={sourceSlug} onChange={setSourceSlug} placeholder="e.g. company-board-slug" required/>
+                    <label className="jp-field"><span>Provider</span><select value={sourceProvider} onChange={e=>setSourceProvider(e.target.value)}>{PROVIDERS.map(p=><option key={p.value} value={p.value}>{p.label}</option>)}</select></label>
+                    <Field name="Board name" value={sourceSlug} onChange={setSourceSlug} placeholder="e.g. gitlab" required/>
                     <Field name="Company label" value={sourceLabel} onChange={setSourceLabel} placeholder="Company name (optional)"/>
                     <button type="submit" className="jp-cta" disabled={busy!==null||!sourceSlug.trim()}><Plus size={17}/> Add source</button>
                   </form>
                   {sources.length===0?<div className="jp-no-sources">No sources configured. Add a company board to begin.</div>:
-                    <div className="jp-source-list">{sources.map(source=><div className="jp-source-row" key={source.id}><span className="jp-source-icon">{source.provider==='GREENHOUSE'?'G':'L'}</span><div><strong>{source.label||source.slug}</strong><small>{source.provider} · {source.slug} · Synced {formatDate(source.lastSync)}</small>{source.lastError&&<small className="jp-source-error">{source.lastError}</small>}</div><div className="jp-source-actions"><button type="button" className="jp-outline-action" disabled={busy!==null} onClick={()=>void run('sync-'+source.id,()=>api('/sources/'+source.id+'/sync',{method:'POST'}),'Source synchronization finished. Check last error if listings are missing.')}><RefreshCw size={15}/> Sync</button><button type="button" className="jp-icon" aria-label={'Remove '+source.label} disabled={busy!==null} onClick={()=>void run('delete-'+source.id,()=>api('/sources/'+source.id,{method:'DELETE'}),'Source removed. Previously imported jobs are preserved.')}><Trash2 size={17}/></button></div></div>)}</div>}
+                    <div className="jp-source-list">{sources.map(source=><div className="jp-source-row" key={source.id}><span className="jp-source-icon">{providerLabel(source.provider).slice(0,1)}</span><div><strong>{source.label||source.slug}{source.autoAdded&&<em className="jp-source-auto">Found automatically</em>}</strong><small>{providerLabel(source.provider)} · {source.slug} · Synced {formatDate(source.lastSync)}</small>{source.lastError&&<small className="jp-source-error">{source.lastError}</small>}</div><div className="jp-source-actions"><button type="button" className="jp-outline-action" disabled={busy!==null} onClick={()=>void run('sync-'+source.id,()=>api('/sources/'+source.id+'/sync',{method:'POST'}),'Source synchronization finished. Check last error if listings are missing.')}><RefreshCw size={15}/> Sync</button><button type="button" className="jp-icon" aria-label={'Remove '+source.label} disabled={busy!==null} onClick={()=>void run('delete-'+source.id,()=>api('/sources/'+source.id,{method:'DELETE'}),'Source removed. Previously imported jobs are preserved.')}><Trash2 size={17}/></button></div></div>)}</div>}
                   <button type="button" className="jp-outline-action" disabled={busy!==null||sources.length===0} onClick={()=>void run('sync-all',()=>api<SyncReport[]>('/sources/sync',{method:'POST'}),'All available sources refreshed.')}><RefreshCw size={17}/> Sync all sources</button>
                 </section>
               </>}

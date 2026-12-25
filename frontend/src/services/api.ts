@@ -9,6 +9,8 @@ export type Candidate = {
 export type Source = {
   id: number; provider: string; slug: string; label: string; enabled: boolean
   lastSync: string | null; lastError: string | null
+  /** Added by Lakshya from a discovered job; only jobs matching your target roles are imported from it. */
+  autoAdded?: boolean
 }
 /** List row from GET /api/jobs: no full description, just a short snippet. */
 export type Job = {

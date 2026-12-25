@@ -31,6 +31,12 @@ services:
         sync: false
       - key: LAKSHYA_CRON_SECRET      # only for the daily discovery GitHub Action
         sync: false
+      - key: LAKSHYA_ADZUNA_APP_ID    # optional: more job search (free key from developer.adzuna.com)
+        sync: false
+      - key: LAKSHYA_ADZUNA_APP_KEY
+        sync: false
+      - key: LAKSHYA_JOOBLE_KEY       # optional: more job search (free key from jooble.org/api/about)
+        sync: false
       - key: LAKSHYA_AI_BASE_URL
         sync: false
       - key: LAKSHYA_AI_API_KEY

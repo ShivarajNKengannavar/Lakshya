@@ -5,4 +5,5 @@ import java.util.*;
 public interface SourceRepository extends JpaRepository<JobSource,Long>{
  Optional<JobSource> findByProviderAndSlug(String provider,String slug);
  List<JobSource> findAllByEnabledTrue();
+ long countByAutoAddedTrue();
 }

@@ -70,7 +70,11 @@ public class ShortlistService {
 
   int checked=0,shortlisted=0;
   List<String> picked=new ArrayList<>();
-  for(JobListing job:jobs.findTop200ByEvaluatedFalseOrderByCreatedAtDesc()){
+  // Jobs Lakshya can auto-apply to first: when a feed and the company's own board list the same job, the
+  // auto-apply copy wins and the one-application-per-company rule skips the other.
+  List<JobListing> batch=new ArrayList<>(jobs.findTop200ByEvaluatedFalseOrderByCreatedAtDesc());
+  batch.sort(Comparator.comparing((JobListing j)->!AtsLinks.supported(j.url)));
+  for(JobListing job:batch){
    if(shortlisted>=budget)break; // leave the rest unchecked for the next day
    checked++;
    job.evaluated=true;
