@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Check, Copy, Hash, KeyRound, Laptop, Plus, RefreshCw, ShieldOff, Smartphone, X } from 'lucide-react'
 import { api } from '../services/api'
 import { timeAgo } from './time'
@@ -15,9 +16,21 @@ type PairingStarted = { code: string; expiresAt: string }
 type PairingStatus = { state: 'NONE' | 'WAITING' | 'PAIRED' | 'EXPIRED' | 'LOCKED'; expiresAt: string | null; deviceName: string | null; triesLeft: number }
 const PAIR_SECONDS = 300
 
+/** Rolls a digit into place like a slot machine: a column of numbers slides up and stops on the right one. */
+function RollDigit({ digit, delay }: { digit: string; delay: number }) {
+  const d = Number(digit)
+  return <span className="jp-pm-roll" aria-hidden="true">
+    <span className="jp-pm-reel" style={{ ['--to' as string]: String(20 + d), animationDelay: delay + 'ms' }}>
+      {Array.from({ length: 30 }, (_, i) => <span key={i}>{i % 10}</span>)}
+    </span>
+  </span>
+}
+
 /**
- * The code the phone types instead of a long key: shown as two groups of three digits, with a countdown. Waits (checking
- * every 2 seconds) until the phone uses it, then celebrates. Codes last 5 minutes, work once, and lock after 5 wrong tries.
+ * Premium pairing panel. A full-screen focus view with the code in six glass tiles (digits roll into place), a laptop
+ * and phone joined by a live connection line, a countdown ring and three steps. It checks every 2 seconds whether the
+ * phone has used the code; then the tiles flip lime one by one and collapse into a check. Codes last 5 minutes, work
+ * once, and lock after 5 wrong tries.
  */
 function PairingCard({ started, onNew, onClose, onPaired }: { started: PairingStarted; onNew: () => void; onClose: () => void; onPaired: () => void }) {
   const [status, setStatus] = useState<PairingStatus['state']>('WAITING')
@@ -36,37 +49,74 @@ function PairingCard({ started, onNew, onClose, onPaired }: { started: PairingSt
     }
     const timer = window.setInterval(() => { if (!done) void poll() }, 2000)
     const ticker = window.setInterval(() => setNow(Date.now()), 250)
-    return () => { done = true; window.clearInterval(timer); window.clearInterval(ticker) }
-  }, [started.code, onPaired])
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => { done = true; window.clearInterval(timer); window.clearInterval(ticker); window.removeEventListener('keydown', onKey) }
+  }, [started.code, onPaired, onClose])
   const left = Math.max(0, Math.round((new Date(started.expiresAt).getTime() - now) / 1000))
   const shown = status === 'WAITING' && left === 0 ? 'EXPIRED' : status
-  const groups = [started.code.slice(0, 3), started.code.slice(3)]
-  const copy = async () => { try { await navigator.clipboard.writeText(started.code); setCopied(true); window.setTimeout(() => setCopied(false), 1500) } catch { /* ignore */ } }
+  const paired = shown === 'PAIRED', stale = shown === 'EXPIRED' || shown === 'LOCKED'
+  const digits = started.code.split('')
+  const ring = 2 * Math.PI * 22, frac = left / PAIR_SECONDS
+  const urgency = left <= 20 ? 'red' : left <= 60 ? 'amber' : ''
+  const copy = async () => { try { await navigator.clipboard.writeText(started.code); setCopied(true); window.setTimeout(() => setCopied(false), 1600) } catch { /* ignore */ } }
+  const steps = ['Open Lakshya on your phone', 'Tap Pair with a code', 'Type these 6 digits']
 
-  if (shown === 'PAIRED') return <div className="jp-pair jp-pair-done" role="status">
-    <span className="jp-pair-check" aria-hidden="true"><Check size={30} strokeWidth={3} /></span>
-    <div><strong>Paired with {deviceName ? `"${deviceName}"` : 'your phone'}</strong><span>Your phone is connected. You can revoke it below at any time.</span></div>
-    <button type="button" className="jp-outline-action" onClick={onClose}>Done</button>
-  </div>
-  return <div className={'jp-pair' + (shown !== 'WAITING' ? ' jp-pair-stale' : '')} role="status" aria-live="polite">
-    <button type="button" className="jp-pair-close" onClick={onClose} aria-label="Cancel pairing"><X size={16} /></button>
-    <div className="jp-pair-label">PAIRING CODE</div>
-    <div className="jp-pair-code" aria-label={'Pairing code ' + started.code.split('').join(' ')}>
-      {groups.map((g, i) => <span key={i} className="jp-pair-group">{g.split('').map((d, k) => <span key={k} className="jp-pair-digit" style={{ animationDelay: (i * 3 + k) * 60 + 'ms' }}>{d}</span>)}</span>)}
-      <button type="button" className="jp-pair-copy" onClick={() => void copy()} aria-label="Copy code">{copied ? <Check size={15} /> : <Copy size={15} />}</button>
-    </div>
-    {shown === 'WAITING' ? <>
-      <div className="jp-pair-timer"><span style={{ width: (left / PAIR_SECONDS) * 100 + '%' }} /></div>
-      <p className="jp-pair-help"><strong>Open the Lakshya app</strong>, tap <strong>Pair with a code</strong>, and enter this code. <span className="jp-pair-left">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} left</span></p>
-      <p className="jp-pair-waiting"><span className="jp-pair-dot" aria-hidden="true" /> Waiting for your phone…</p>
-    </> : <>
-      <p className="jp-pair-help">{shown === 'LOCKED' ? 'Too many wrong codes were tried, so this one is locked.' : 'This code has expired.'} Make a new one to pair your phone.</p>
-      <button type="button" className="jp-cta" onClick={onNew}><RefreshCw size={15} /> New code</button>
-    </>}
-  </div>
+  // A portal to <body>: the Settings page sits in a transformed container, which would trap position:fixed.
+  return createPortal(<div className="jp-pm-backdrop" onMouseDown={onClose}>
+    <section className={'jp-pm' + (paired ? ' paired' : '') + (stale ? ' stale' : '')} role="dialog" aria-modal="true" aria-label="Pair your phone" onMouseDown={e => e.stopPropagation()}>
+      <span className="jp-pm-glow" aria-hidden="true" />
+      <button type="button" className="jp-pm-close" onClick={onClose} aria-label="Close"><X size={18} /></button>
+
+      <div className="jp-pm-link" aria-hidden="true">
+        <span className="jp-pm-node"><Laptop size={22} /></span>
+        <svg className="jp-pm-line" viewBox="0 0 200 8" preserveAspectRatio="none"><line x1="0" y1="4" x2="200" y2="4" /></svg>
+        <span className="jp-pm-node phone"><Smartphone size={22} /></span>
+      </div>
+
+      <div className="jp-pm-eyebrow">{paired ? 'CONNECTED' : 'PAIR YOUR PHONE'}</div>
+      <h3 className="jp-pm-title">{paired ? <>Paired with {deviceName ? <span>“{deviceName}”</span> : 'your phone'}</> : stale ? (shown === 'LOCKED' ? 'This code is locked' : 'This code has expired') : 'Enter this code in the Lakshya app'}</h3>
+
+      <div className="jp-pm-stage">
+        <div className="jp-pm-code" aria-label={paired ? 'Paired' : 'Pairing code ' + digits.join(' ')} role="img">
+          {digits.map((d, i) => <span key={i} className="jp-pm-slot" style={{ ['--i' as string]: String(i) }}>
+            {i === 3 && <span className="jp-pm-sep" aria-hidden="true" />}
+            <span className="jp-pm-tile"><RollDigit digit={d} delay={140 + i * 90} /></span>
+          </span>)}
+        </div>
+        <span className="jp-pm-done" aria-hidden="true">
+          <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" /><path d="M15 27 l7.5 7.5 L37 19" /></svg>
+          {Array.from({ length: 12 }, (_, i) => <i key={i} style={{ ['--a' as string]: i * 30 + 'deg' }} />)}
+        </span>
+      </div>
+
+      {!paired && !stale && <>
+        <div className="jp-pm-meta">
+          <span className={'jp-pm-timer ' + urgency} aria-label={`${Math.floor(left / 60)} minutes ${left % 60} seconds left`}>
+            <svg viewBox="0 0 52 52"><circle className="track" cx="26" cy="26" r="22" /><circle className="bar" cx="26" cy="26" r="22" style={{ strokeDasharray: ring, strokeDashoffset: ring * (1 - frac) }} /></svg>
+            <b>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</b>
+          </span>
+          <button type="button" className="jp-pm-copy" onClick={() => void copy()}>{copied ? <><Check size={15} /> Copied</> : <><Copy size={15} /> Copy code</>}</button>
+        </div>
+        <ol className="jp-pm-steps">
+          {steps.map((t, i) => <li key={i} className={i === 2 ? 'now' : ''}><span>{i + 1}</span>{t}</li>)}
+        </ol>
+        <p className="jp-pm-wait" role="status"><span className="jp-pm-dot" aria-hidden="true" />Waiting for your phone… <small>Works once · locks after 5 wrong tries</small></p>
+      </>}
+
+      {stale && <div className="jp-pm-actions">
+        <p className="jp-pm-note">{shown === 'LOCKED' ? 'Too many wrong codes were tried.' : 'Codes last 5 minutes.'} Make a new one to pair your phone.</p>
+        <button type="button" className="jp-cta" onClick={onNew}><RefreshCw size={15} /> New code</button>
+      </div>}
+
+      {paired && <div className="jp-pm-actions">
+        <p className="jp-pm-note">Approvals, alerts and auto-apply now reach your phone. You can revoke it any time in Connected devices.</p>
+        <button type="button" className="jp-cta" onClick={onClose}>Done</button>
+      </div>}
+    </section>
+  </div>, document.body)
 }
 
-/** Settings panel: pair the phone app / extension with a revocable device key (shown once). */
 export default function DevicesPanel() {
   const [devices, setDevices] = useState<Device[]>([])
   const [name, setName] = useState('')
