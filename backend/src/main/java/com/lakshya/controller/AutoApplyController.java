@@ -57,12 +57,32 @@ public class AutoApplyController {
  @PostMapping("/{id}/heartbeat") public ResponseEntity<Void> heartbeat(@PathVariable Long id){
   return service.heartbeat(id)?ResponseEntity.noContent().build():ResponseEntity.status(HttpStatus.CONFLICT).build();
  }
- public record QueueView(com.lakshya.queue.WorkQueue.Stats stats,List<com.lakshya.queue.WorkQueue.Item> recent){}
- /** Queue health for the dashboard: counts by state, due now, oldest waiting, throughput and recent items. */
+ /** One queue item with the job it is for (title and company), for the dashboard. */
+ public record QueueRow(long id,long applicationId,String state,int attempts,int maxAttempts,java.time.Instant runAfter,String worker,
+   java.time.Instant leaseUntil,String lastError,java.time.Instant createdAt,java.time.Instant startedAt,java.time.Instant finishedAt,
+   String title,String company,String applyState){}
+ public record QueueView(String mode,com.lakshya.queue.WorkQueue.Stats stats,List<QueueRow> recent,List<AutoApplyService.WorkerView> workers){}
+ /** Queue health for the dashboard: counts, throughput, workers and recent items (optionally in one state). */
  @GetMapping("/queue") public QueueView queue(@RequestParam(required=false) String state){
   String s=state==null||state.isBlank()?null:state.strip().toUpperCase(java.util.Locale.ROOT);
   if(s!=null&&!List.of("READY","RUNNING","DONE","DEAD","CANCELLED").contains(s))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unknown state.");
-  return new QueueView(queue.stats(AutoApplyService.KIND),queue.recent(AutoApplyService.KIND,s,50));
+  List<com.lakshya.queue.WorkQueue.Item> items=queue.recent(AutoApplyService.KIND,s,50);
+  Map<Long,ApplicationRecord> byApp=new java.util.HashMap<>();
+  apps.findAllById(items.stream().map(com.lakshya.queue.WorkQueue.Item::refId).distinct().toList()).forEach(a->byApp.put(a.id,a));
+  Map<Long,com.lakshya.entity.JobListing> byJob=new java.util.HashMap<>();
+  jobs.findAllById(byApp.values().stream().map(a->a.jobId).distinct().toList()).forEach(j->byJob.put(j.id,j));
+  List<QueueRow> rows=items.stream().map(i->{
+   ApplicationRecord a=byApp.get(i.refId());
+   com.lakshya.entity.JobListing j=a==null?null:byJob.get(a.jobId);
+   return new QueueRow(i.id(),i.refId(),i.state(),i.attempts(),i.maxAttempts(),i.runAfter(),i.leaseOwner(),i.leaseUntil(),i.lastError(),
+     i.createdAt(),i.startedAt(),i.finishedAt(),j==null?null:j.title,j==null?null:j.company,a==null?null:a.applyState);
+  }).toList();
+  return new QueueView(service.mode(),queue.stats(AutoApplyService.KIND),rows,service.workers());
+ }
+ /** Skip a retry's remaining backoff: the item becomes due now (and waiting workers are woken). */
+ @PostMapping("/queue/{itemId}/run-now") public ResponseEntity<Void> runNow(@PathVariable long itemId){
+  queue.runNow(itemId);
+  return ResponseEntity.noContent().build();
  }
  /** The resume for one application (the owner's choice or the best match); without applicationId, the main resume. */
  @GetMapping("/resume") public ResponseEntity<byte[]> resume(@RequestParam(required=false) Long applicationId){

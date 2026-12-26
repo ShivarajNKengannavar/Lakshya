@@ -72,6 +72,8 @@ class WorkQueueIntegrationTest {
   var first = queue.claim(kind, "w", Duration.ofMinutes(5)).orElseThrow();
   assertEquals(1, first.attempts());
   assertEquals("READY", queue.fail(first.id(), "Page took too long"));
+  assertEquals(1, queue.stats(kind).scheduled(), "waiting for its backoff");
+  assertEquals(0, queue.stats(kind).dueNow());
   assertTrue(queue.claim(kind, "w", Duration.ofMinutes(5)).isEmpty(), "not claimable before the backoff ends");
   Integer waitSeconds = db.queryForObject("select extract(epoch from run_after - now())::int from work_item where id=?", Integer.class, first.id());
   assertTrue(waitSeconds >= 40 && waitSeconds <= 80, "about a minute of backoff, got " + waitSeconds);

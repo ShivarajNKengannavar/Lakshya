@@ -69,7 +69,8 @@ public class WorkQueue {
  public record Claim(long id,long refId,int attempts,int maxAttempts){}
  public record Item(long id,String kind,long refId,String state,int attempts,int maxAttempts,Instant runAfter,
    String leaseOwner,Instant leaseUntil,String lastError,Instant createdAt,Instant startedAt,Instant finishedAt){}
- public record Stats(Map<String,Long> byState,long dueNow,Long oldestDueSeconds,long doneLastHour,long failedLastHour,Double avgSeconds){}
+ /** scheduled: waiting for a retry's backoff to end. */
+ public record Stats(Map<String,Long> byState,long dueNow,long scheduled,Long oldestDueSeconds,long doneLastHour,long failedLastHour,Double avgSeconds){}
 
  /** Adds an item unless one is already live for this kind and ref. Returns true when a new item was added. */
  public boolean enqueue(String kind,long refId,int priority,int maxAttempts,int attemptsSoFar){
@@ -180,6 +181,7 @@ public class WorkQueue {
   Map<String,Object> m=db.queryForMap("""
     select
       count(*) filter (where state='READY' and run_after <= now()) as due,
+      count(*) filter (where state='READY' and run_after > now()) as scheduled,
       extract(epoch from now() - min(run_after) filter (where state='READY' and run_after <= now())) as oldest,
       count(*) filter (where state='DONE' and finished_at > now() - interval '1 hour') as done_hour,
       count(*) filter (where last_error is not null and updated_at > now() - interval '1 hour' and state in ('READY','DEAD')) as failed_hour,
@@ -188,7 +190,7 @@ public class WorkQueue {
     from work_item where kind=?
     """,kind,kind);
   Number oldest=(Number)m.get("oldest"), avg=(Number)m.get("avg_seconds");
-  return new Stats(byState,((Number)m.get("due")).longValue(),oldest==null?null:Math.round(oldest.doubleValue()),
+  return new Stats(byState,((Number)m.get("due")).longValue(),((Number)m.get("scheduled")).longValue(),oldest==null?null:Math.round(oldest.doubleValue()),
     ((Number)m.get("done_hour")).longValue(),((Number)m.get("failed_hour")).longValue(),avg==null?null:Math.round(avg.doubleValue()*10)/10.0);
  }
 

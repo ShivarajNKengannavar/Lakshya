@@ -141,6 +141,21 @@ class AutoApplyServiceTest {
   verify(queue,times(2)).claim(any(),any(),any());
  }
 
+ @Test void workersAreListedAndShownWaitingDuringALongPoll() throws Exception{
+  when(queue.claim(any(),any(),any())).thenReturn(Optional.empty());
+  when(queue.recent(AutoApplyService.KIND,"RUNNING",50)).thenReturn(List.of());
+  service.next("github-actions-1");
+  var executor=java.util.concurrent.Executors.newSingleThreadExecutor();
+  var poll=executor.submit(()->service.await("laptop",Duration.ofMillis(800)));
+  Thread.sleep(300);
+  var during=service.workers();
+  assertEquals("laptop",during.get(0).name());
+  assertTrue(during.get(0).waiting(),"on a long poll right now");
+  assertFalse(during.stream().filter(w->w.name().equals("github-actions-1")).findFirst().orElseThrow().waiting());
+  poll.get();executor.shutdown();
+  assertFalse(service.workers().get(0).waiting(),"the poll ended");
+ }
+
  @Test void submittedOutcomeRecordsProofAndNotifies(){
   var r=approved(3,30,"https://jobs.lever.co/acme/abc");
   when(queue.running(AutoApplyService.KIND,3L)).thenReturn(Optional.of(77L));

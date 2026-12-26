@@ -60,6 +60,26 @@ public class AutoApplyService {
 
  public Optional<Task> next(){return next("worker");}
 
+ /** A worker that asked for work recently: waiting now (on a long poll) and/or filling an application. */
+ public record WorkerView(String name,Instant lastSeen,boolean waiting,Long fillingApplicationId){}
+ private final Map<String,Instant> seen=new java.util.concurrent.ConcurrentHashMap<>();
+ private final Map<String,java.util.concurrent.atomic.AtomicInteger> waits=new java.util.concurrent.ConcurrentHashMap<>();
+ private void saw(String worker){seen.put(worker,Instant.now());}
+ /** Workers seen in the last 24 hours, most recent first (kept in memory; a restart starts the list afresh). */
+ public List<WorkerView> workers(){
+  Instant cutoff=Instant.now().minus(Duration.ofHours(24));
+  seen.entrySet().removeIf(e->e.getValue().isBefore(cutoff));
+  Map<String,Long> filling=new HashMap<>();
+  for(com.lakshya.queue.WorkQueue.Item i:queue.recent(KIND,"RUNNING",50))if(i.leaseOwner()!=null)filling.put(i.leaseOwner(),i.refId());
+  List<WorkerView> out=new ArrayList<>();
+  for(Map.Entry<String,Instant> e:seen.entrySet()){
+   var w=waits.get(e.getKey());
+   out.add(new WorkerView(e.getKey(),e.getValue(),w!=null&&w.get()>0,filling.get(e.getKey())));
+  }
+  out.sort(Comparator.comparing(WorkerView::lastSeen).reversed());
+  return out;
+ }
+
  /** Longest a waiting worker goes without one database check, as a safety net. */
  static final Duration IDLE_CHECK=Duration.ofMinutes(10);
  private volatile long checkedVersion=-1;
@@ -71,6 +91,12 @@ public class AutoApplyService {
   * the waiters at once, and they check at least every {@link #IDLE_CHECK}.
   */
  public Optional<Task> await(String worker,Duration wait) throws InterruptedException {
+  var counter=waits.computeIfAbsent(worker,k->new java.util.concurrent.atomic.AtomicInteger());
+  counter.incrementAndGet();
+  try{return awaitTask(worker,wait);}
+  finally{counter.decrementAndGet();saw(worker);}
+ }
+ private Optional<Task> awaitTask(String worker,Duration wait) throws InterruptedException {
   Instant deadline=Instant.now().plus(wait);
   com.lakshya.queue.WorkQueue.Signal signal=queue.signal(KIND);
   while(true){
@@ -94,6 +120,7 @@ public class AutoApplyService {
   * them. Empty when nothing is due or the mode is OFF.
   */
  public Optional<Task> next(String worker){
+  if(worker!=null&&!worker.isBlank())saw(worker);
   String mode=mode();
   if("OFF".equals(mode))return Optional.empty();
   sweep();

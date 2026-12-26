@@ -20,6 +20,7 @@ import DevicesPanel from './components/DevicesPanel'
 import AnswerBank from './components/AnswerBank'
 import JobSiteLinks from './components/JobSiteLinks'
 import RecruiterContacts from './components/RecruiterContacts'
+import QueueDashboard from './components/QueueDashboard'
 import JobContacts from './components/JobContacts'
 import './workspace.css'
 import './brand.css'
@@ -488,6 +489,7 @@ function Workspace() {
                   <section className="jp-panel jp-panel-cobalt"><div className="jp-eyebrow">SYSTEM STATUS</div><h3>Connections.</h3><HealthRow name="Spring Boot" value={system?.backend==='UP'?'Connected':'Unavailable'} good={system?.backend==='UP'}/><HealthRow name="PostgreSQL" value={system?.database==='UP'?'Connected':'Unverified'} good={system?.database==='UP'}/><HealthRow name={aiName(ai)} value={ai?.connected?'Connected':'Not set up · optional'} good={!!ai?.connected} optional/><button type="button" className="jp-outline-action" onClick={()=>void refresh()}><RefreshCw size={16}/> Refresh health</button></section>
                 </div>
                 <DevicesPanel/>
+                <QueueDashboard/>
                 <RecruiterContacts/>
                 <section className="jp-panel jp-sources-panel"><div className="jp-panel-heading"><div><div className="jp-eyebrow">OFFICIAL JOB BOARDS</div><h3>Discover from your chosen companies.</h3></div><span className="jp-soft-tag">{sourceCount} CONNECTED</span></div>
                   <p>Lakshya adds boards by itself when it sees companies hiring for your roles (marked "Found automatically"). To add one yourself, pick the system the company uses and type the board name from its careers link, for example <b>{PROVIDERS.find(p=>p.value===sourceProvider)?.hint}</b>. Only official public job lists are read.</p>

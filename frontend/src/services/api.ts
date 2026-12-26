@@ -44,6 +44,12 @@ export type Approval = {
 /** A résumé: the main one (id 0) or a named version. */
 export type ResumeItem = { id: number; label: string; filename: string; main: boolean; uploadedAt: string }
 export type AutoApplyMode = 'OFF' | 'PRACTICE' | 'AUTO_SUBMIT'
+/** Auto-apply work queue, for the live dashboard (GET /autoapply/queue). */
+export type QueueState = 'READY' | 'RUNNING' | 'DONE' | 'DEAD' | 'CANCELLED'
+export type QueueStats = { byState: Record<QueueState, number>; dueNow: number; scheduled: number; oldestDueSeconds: number | null; doneLastHour: number; failedLastHour: number; avgSeconds: number | null }
+export type QueueRow = { id: number; applicationId: number; state: QueueState; attempts: number; maxAttempts: number; runAfter: string; worker: string | null; leaseUntil: string | null; lastError: string | null; createdAt: string; startedAt: string | null; finishedAt: string | null; title: string | null; company: string | null; applyState: string | null }
+export type QueueWorker = { name: string; lastSeen: string; waiting: boolean; fillingApplicationId: number | null }
+export type QueueView = { mode: AutoApplyMode; stats: QueueStats; recent: QueueRow[]; workers: QueueWorker[] }
 export type AppNotification = { id: number; type: string; title: string; body: string | null; link: string | null; createdAt: string; readAt: string | null }
 export type NotificationFeed = { items: AppNotification[]; unread: number }
 export type ScanResult = { checked: number; shortlisted: number; message: string }
