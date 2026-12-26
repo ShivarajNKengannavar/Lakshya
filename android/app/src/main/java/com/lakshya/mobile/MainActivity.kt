@@ -136,6 +136,16 @@ fun Wordmark(size: Int) {
     }
 }
 
+/** Checks the key works, saves the connection and starts alert checks (shared by pairing code and device key). */
+suspend fun finishSetup(context: android.content.Context, store: Store, url: String, key: String) {
+    val api = Api(url, key)
+    api.approvals()
+    val (alerts, _) = api.alerts()
+    store.baseUrl = url; store.deviceKey = key
+    store.lastNotifiedId = alerts.maxOfOrNull { it.id } ?: 0L // only alerts from now on
+    AlertWorker.schedule(context)
+}
+
 @Composable
 fun SetupScreen(store: Store, onDone: () -> Unit) {
     val context = LocalContext.current
@@ -144,6 +154,11 @@ fun SetupScreen(store: Store, onDone: () -> Unit) {
     var key by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var useKey by rememberSaveable { mutableStateOf(false) }
+    if (!useKey) {
+        PairScreen(baseUrl = url, onBaseUrl = { url = it }, onPaired = { k, _ -> finishSetup(context, store, url, k); onDone() }, onUseKey = { useKey = true })
+        return
+    }
     Column(
         Modifier.fillMaxSize().background(Ink).systemBarsPadding().imePadding().padding(24.dp),
         verticalArrangement = Arrangement.Center
@@ -152,7 +167,7 @@ fun SetupScreen(store: Store, onDone: () -> Unit) {
         Spacer(Modifier.height(18.dp))
         Text("Approve jobs from your phone.", color = TextMain, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
-        Text("Open Lakshya on the web, go to Settings, Connected devices, and create a key of type \"Phone app\". Paste it below.",
+        Text("Open Lakshya on the web, go to Settings, Connected devices, choose Phone app and Create key. Paste it below.",
             color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
         Spacer(Modifier.height(24.dp))
         OutlinedTextField(url, { url = it.trim() }, label = { Text("Lakshya address") },
@@ -172,12 +187,7 @@ fun SetupScreen(store: Store, onDone: () -> Unit) {
                 busy = true; error = null
                 scope.launch {
                     try {
-                        val api = Api(url, key)
-                        api.approvals()
-                        val (alerts, _) = api.alerts()
-                        store.baseUrl = url; store.deviceKey = key
-                        store.lastNotifiedId = alerts.maxOfOrNull { it.id } ?: 0L // only alerts from now on
-                        AlertWorker.schedule(context)
+                        finishSetup(context, store, url, key)
                         onDone()
                     } catch (e: Exception) {
                         error = Api.friendly(e, url)
@@ -186,6 +196,9 @@ fun SetupScreen(store: Store, onDone: () -> Unit) {
             },
             modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(28.dp)
         ) { Text(if (busy) "Connecting…" else "Connect", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+        TextButton(onClick = { useKey = false; error = null }, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp)) {
+            Text("Pair with a code instead", color = Lime, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 

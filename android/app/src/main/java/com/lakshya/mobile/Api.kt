@@ -23,6 +23,13 @@ data class Approval(
 )
 data class Alert(val id: Long, val title: String, val body: String, val createdAt: String, val read: Boolean)
 
+/** What Lakshya said about a pairing code. */
+sealed interface PairResult {
+    data class Paired(val key: String, val deviceName: String) : PairResult
+    data class Wrong(val triesLeft: Int) : PairResult
+    data class Refused(val message: String) : PairResult
+}
+
 /** Lakshya backend client, authenticated with a device key. */
 class Api(private val baseUrl: String, private val key: String) {
     private val client = OkHttpClient.Builder()
@@ -64,6 +71,26 @@ class Api(private val baseUrl: String, private val key: String) {
     suspend fun markAllRead() { call("POST", "/notifications/read-all") }
 
     companion object {
+        /**
+         * Exchanges a 6-digit pairing code (shown in Lakshya: Settings, Connected devices) for this phone's device key.
+         * No key is needed yet: the short-lived, single-use code is the credential. Network problems are thrown.
+         */
+        suspend fun pair(baseUrl: String, code: String): PairResult = withContext(Dispatchers.IO) {
+            val client = OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(75, TimeUnit.SECONDS).build()
+            val request = Request.Builder().url(baseUrl.trimEnd('/') + "/api/pair")
+                .post(JSONObject().put("code", code).toString().toRequestBody("application/json".toMediaType())).build()
+            client.newCall(request).execute().use { res ->
+                val o = runCatching { JSONObject(res.body?.string() ?: "") }.getOrNull()
+                when {
+                    res.isSuccessful && o != null && o.optString("key").isNotBlank() ->
+                        PairResult.Paired(o.getString("key"), o.optString("deviceName", "this phone"))
+                    res.code == 400 && o != null && o.has("triesLeft") -> PairResult.Wrong(o.optInt("triesLeft"))
+                    o != null && o.optString("message").isNotBlank() -> PairResult.Refused(o.getString("message"))
+                    res.code == 404 -> PairResult.Refused("This Lakshya is too old for pairing codes. Update it, or use a device key.")
+                    else -> PairResult.Refused("Lakshya returned an error (HTTP ${res.code}).")
+                }
+            }
+        }
         private fun str(o: JSONObject, k: String) = if (o.isNull(k)) "" else o.optString(k, "")
         private fun opt(o: JSONObject, k: String) = if (o.isNull(k)) null else o.optString(k)
         fun parseApproval(o: JSONObject) = Approval(

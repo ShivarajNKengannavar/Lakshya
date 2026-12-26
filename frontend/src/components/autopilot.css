@@ -111,6 +111,45 @@
 .jp-devices-icon{display:grid;place-items:center;width:38px;height:38px;flex-shrink:0;border-radius:11px;background:#002fa7;color:#d4ff3a}
 .jp-devices-none{color:var(--muted);font-size:12px;border-bottom:0!important}
 @media(max-width:760px){.jp-devices-form{grid-template-columns:1fr}}
+/* Pairing the phone with a 6-digit code */
+.jp-devices-buttons{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.jp-devices-buttons .jp-cta,.jp-devices-buttons .jp-outline-action{height:45px;white-space:nowrap}
+.jp-pair{position:relative;margin:4px 0 18px;padding:22px 22px 18px;border:1px solid #d4ff3a44;border-radius:18px;background:radial-gradient(120% 140% at 0% 0%,#d4ff3a12,transparent 55%),var(--panel);display:flex;flex-direction:column;align-items:flex-start;gap:12px;animation:jp-pair-in .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes jp-pair-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.jp-pair-close{position:absolute;top:12px;right:12px;border:0;background:transparent;color:var(--muted);cursor:pointer;padding:6px;border-radius:8px}
+.jp-pair-close:hover{color:inherit;background:#ffffff0d}
+.jp-pair-label{font:700 10px Unbounded,sans-serif;letter-spacing:2px;color:#d4ff3a}
+.jp-pair-code{display:flex;align-items:center;gap:12px}
+.jp-pair-group{display:flex;gap:4px;padding:10px 16px;border-radius:999px;background:#060a1f;border:1px solid #ffffff1c;box-shadow:inset 0 1px 0 #ffffff10}
+.jp-pair-digit{font:700 34px/1 Unbounded,sans-serif;font-variant-numeric:tabular-nums;color:#fff;width:.82em;text-align:center;display:inline-block;animation:jp-pair-digit .45s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes jp-pair-digit{from{opacity:0;transform:translateY(10px) scale(.7)}to{opacity:1;transform:none}}
+.jp-pair-copy{border:1px solid var(--border);background:transparent;color:var(--muted);border-radius:10px;padding:8px;cursor:pointer;display:grid;place-items:center}
+.jp-pair-copy:hover{color:#d4ff3a;border-color:#d4ff3a66}
+.jp-pair-timer{width:min(100%,360px);height:4px;border-radius:99px;background:#ffffff12;overflow:hidden}
+.jp-pair-timer span{display:block;height:100%;background:linear-gradient(90deg,#d4ff3a,#9fd02a);border-radius:99px;transition:width .25s linear}
+.jp-pair-help{font-size:12.5px;color:var(--muted);line-height:1.6;margin:0}
+.jp-pair-help strong{color:inherit;font-weight:600;filter:brightness(1.3)}
+.jp-pair-left{font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:4px;color:#d4ff3a}
+.jp-pair-waiting{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:0}
+.jp-pair-dot{width:8px;height:8px;border-radius:50%;background:#7ea2ff;animation:jp-pair-breathe 1.6s ease-in-out infinite}
+@keyframes jp-pair-breathe{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+.jp-pair-stale .jp-pair-digit{color:#ffffff55;animation:none}
+.jp-pair-stale{border-color:var(--border)}
+.jp-pair-done{flex-direction:row;align-items:center;gap:16px;border-color:#d4ff3a66}
+.jp-pair-done>div{display:flex;flex-direction:column;gap:3px;flex:1}
+.jp-pair-done strong{font:700 15px Unbounded,sans-serif}
+.jp-pair-done>div span{font-size:12px;color:var(--muted)}
+.jp-pair-check{width:54px;height:54px;border-radius:50%;background:#d4ff3a;color:#060a1f;display:grid;place-items:center;flex-shrink:0;animation:jp-pair-check .6s cubic-bezier(.2,1.6,.4,1) both;box-shadow:0 0 0 0 #d4ff3a66}
+@keyframes jp-pair-check{0%{transform:scale(.2) rotate(-40deg);opacity:0}60%{transform:scale(1.12) rotate(6deg);opacity:1;box-shadow:0 0 0 14px #d4ff3a00}100%{transform:none}}
+:root[data-theme='light'] .jp-pair{border-color:#002fa733;background:radial-gradient(120% 140% at 0% 0%,#002fa70c,transparent 55%),var(--panel)}
+:root[data-theme='light'] .jp-pair-label,:root[data-theme='light'] .jp-pair-left{color:#002fa7}
+:root[data-theme='light'] .jp-pair-group{background:#0a1b42}
+:root[data-theme='light'] .jp-pair-timer{background:#0a1b4214}
+:root[data-theme='light'] .jp-pair-timer span{background:linear-gradient(90deg,#002fa7,#3d63d8)}
+:root[data-theme='light'] .jp-pair-check{background:#002fa7;color:#fff}
+:root[data-theme='light'] .jp-pair-done{border-color:#002fa755}
+@media(max-width:560px){.jp-pair-digit{font-size:26px}.jp-pair-group{padding:8px 12px}.jp-pair-code{gap:8px}.jp-pair-done{flex-direction:column;align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){.jp-pair,.jp-pair-digit,.jp-pair-check,.jp-pair-dot{animation:none!important}}
 
 /* ---------- Answer bank (Profile) ---------- */
 .jp-answers{margin-top:17px;display:grid;gap:16px}

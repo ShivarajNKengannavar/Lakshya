@@ -23,7 +23,8 @@ public class ApiAccessFilter extends OncePerRequestFilter {
  public ApiAccessFilter(String secret,GoogleOwnerVerifier google){this(secret,google,null);}
  @Override protected boolean shouldNotFilter(HttpServletRequest req){
   return !req.getRequestURI().startsWith("/api/") || req.getRequestURI().equals("/api/cron/discover")
-   || req.getRequestURI().equals("/api/extension/profile");
+   || req.getRequestURI().equals("/api/extension/profile")
+   || req.getRequestURI().equals("/api/pair");   // the single-use pairing code is the credential (PairingService)
  }
  @Override protected void doFilterInternal(HttpServletRequest req,HttpServletResponse res,FilterChain chain)throws ServletException,IOException{
   if("OPTIONS".equalsIgnoreCase(req.getMethod())){chain.doFilter(req,res);return;}
