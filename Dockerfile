@@ -33,6 +33,6 @@ COPY --from=web /web/dist/ /app/web/
 USER 10001
 ENV LAKSHYA_FRONTEND_DIST=/app/web/ \
     LAKSHYA_BIND_ADDRESS=0.0.0.0 \
-    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC"
+    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
 EXPOSE 8080
 ENTRYPOINT ["java","-jar","/app/lakshya.jar"]
