@@ -128,7 +128,7 @@ A free cloud server is too small to run Ollama, so the cloud copy uses a free ho
    |---|---|
    | `LAKSHYA_AI_BASE_URL` | `https://api.groq.com/openai/v1` |
    | `LAKSHYA_AI_API_KEY` | your Groq key (starts with `gsk_`) |
-   | `LAKSHYA_AI_MODEL` | `llama-3.3-70b-versatile` (or `llama-3.1-8b-instant` for a higher free limit) |
+   | `LAKSHYA_AI_MODEL` | `openai/gpt-oss-120b` (or `openai/gpt-oss-20b`, faster with a higher free limit) |
 
 3. Save. After the redeploy, Settings shows "AI (Groq)" as connected.
 

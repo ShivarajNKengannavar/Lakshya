@@ -95,6 +95,17 @@ class AIControllerTest {
   assertTrue(e.getReason().contains("free limit"), e.getReason());
  }
 
+ @Test void reasoningModelsThinkBrieflyAndGetRoomToAnswer() {
+  var gptOss = ai("openai/gpt-oss-120b").chatBody("sys", "user", 320, 0.2);
+  assertEquals("low", gptOss.get("reasoning_effort"));
+  assertEquals(1500, gptOss.get("max_tokens"));
+  var plain = ai("llama-3.1-8b-instant").chatBody("sys", "user", 320, 0.2);
+  assertFalse(plain.containsKey("reasoning_effort"));
+  assertEquals(320, plain.get("max_tokens"));
+  assertTrue(AIController.reasoning("o4-mini"));
+  assertFalse(AIController.reasoning("gemini-2.5-flash"));
+ }
+
  @Test void localhostStaysOnOllama() {
   var local = new AIController(jobs, profiles, "http://127.0.0.1:1", "qwen2.5:1.5b", "", 30, "auto");
   var h = local.health();

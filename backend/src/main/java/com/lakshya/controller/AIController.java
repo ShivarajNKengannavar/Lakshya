@@ -102,8 +102,7 @@ public class AIController {
  public String write(String system,String user,int maxTokens){
   String out;
   if(openai){
-   Map<String,Object> body=Map.of("model",model,"temperature",0.4,"max_tokens",Math.clamp(maxTokens,50,800),
-    "messages",List.of(Map.of("role","system","content",system),Map.of("role","user","content",user)));
+   Map<String,Object> body=chatBody(system,user,Math.clamp(maxTokens,50,800),0.4);
    Map<?,?> response=client.post().uri("/chat/completions").contentType(MediaType.APPLICATION_JSON).body(body).retrieve().body(Map.class);
    out=response!=null&&response.get("choices") instanceof List<?> choices&&!choices.isEmpty()&&choices.get(0) instanceof Map<?,?> first
       &&first.get("message") instanceof Map<?,?> message&&message.get("content")!=null?String.valueOf(message.get("content")):"";
@@ -123,10 +122,26 @@ public class AIController {
   return response==null?"":String.valueOf(response.containsKey("response")?response.get("response"):"");
  }
 
+ /**
+  * Request body for an OpenAI-compatible chat. Reasoning models (gpt-oss, o-series, DeepSeek R1, Qwen3) spend part of the
+  * token budget thinking before they answer: ask them to think briefly and give them room, or the answer comes back empty.
+  */
+ Map<String,Object> chatBody(String system,String user,int maxTokens,double temperature){
+  Map<String,Object> body=new LinkedHashMap<>();
+  body.put("model",model);body.put("temperature",temperature);
+  body.put("messages",List.of(Map.of("role","system","content",system),Map.of("role","user","content",user)));
+  if(reasoning(model)){body.put("max_tokens",Math.max(maxTokens,1500));body.put("reasoning_effort","low");}
+  else body.put("max_tokens",maxTokens);
+  return body;
+ }
+ static boolean reasoning(String model){
+  String m=model==null?"":model.toLowerCase(Locale.ROOT);
+  return m.contains("gpt-oss")||m.matches("(.*/)?o[1-9].*")||m.contains("deepseek-r1")||m.contains("qwen3");
+ }
+
  /** OpenAI-compatible: POST /chat/completions, answer in choices[0].message.content */
  private String chat(String evidence){
-  Map<String,Object> body=Map.of("model",model,"temperature",0.2,"max_tokens",320,
-   "messages",List.of(Map.of("role","system","content",COACH),Map.of("role","user","content",evidence)));
+  Map<String,Object> body=chatBody(COACH,evidence,320,0.2);
   Map<?,?> response=client.post().uri("/chat/completions").contentType(MediaType.APPLICATION_JSON).body(body).retrieve().body(Map.class);
   if(response!=null&&response.get("choices") instanceof List<?> choices&&!choices.isEmpty()
      &&choices.get(0) instanceof Map<?,?> first&&first.get("message") instanceof Map<?,?> message&&message.get("content")!=null)

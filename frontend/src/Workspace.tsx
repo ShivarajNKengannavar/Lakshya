@@ -599,7 +599,7 @@ function aiName(ai: AIHealth | null): string {
 function aiHint(ai: AIHealth | null): string {
   if (ai?.connected) return ai.provider && ai.provider !== 'Ollama' ? `Runs on ${ai.provider}. Your profile and the job description are sent to ${ai.provider} for each assessment.` : 'Runs through your configured Ollama endpoint.'
   if (ai?.problem) return 'AI is offline: ' + ai.problem
-  if (!ai || ai.local) return 'Local AI is optional and not set up. Everything else in Lakshya works without it. To use AI match assessments, install Ollama (ollama.com) on the computer running Lakshya and run: ollama pull qwen2.5:1.5b. On a free cloud server, use a free hosted AI instead: set LAKSHYA_AI_BASE_URL to https://api.groq.com/openai/v1, LAKSHYA_AI_API_KEY to your Groq key and LAKSHYA_AI_MODEL to llama-3.3-70b-versatile.'
+  if (!ai || ai.local) return 'Local AI is optional and not set up. Everything else in Lakshya works without it. To use AI match assessments, install Ollama (ollama.com) on the computer running Lakshya and run: ollama pull qwen2.5:1.5b. On a free cloud server, use a free hosted AI instead: set LAKSHYA_AI_BASE_URL to https://api.groq.com/openai/v1, LAKSHYA_AI_API_KEY to your Groq key and LAKSHYA_AI_MODEL to openai/gpt-oss-120b.'
   return `AI is offline: ${ai.provider || 'the configured AI endpoint'} is not reachable. Check LAKSHYA_AI_BASE_URL and LAKSHYA_AI_API_KEY.`
 }
 export default Workspace
