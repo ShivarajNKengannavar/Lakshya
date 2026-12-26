@@ -5,11 +5,17 @@
 
 **Only the jobs that fit you.**
 
-Lakshya is a private job-search assistant that you run on your own computer. It finds new openings, keeps only the ones that match your roles and skills, and asks you to approve each one. When you approve a job, its browser extension can fill in the application for you. Nothing is sent without your approval.
+[![Verify Lakshya](https://github.com/ShivarajNKengannavar/Lakshya/actions/workflows/ci.yml/badge.svg)](https://github.com/ShivarajNKengannavar/Lakshya/actions/workflows/ci.yml)
+[![Website](https://github.com/ShivarajNKengannavar/Lakshya/actions/workflows/pages.yml/badge.svg)](https://shivarajnkengannavar.github.io/Lakshya/)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-002FA7)](LICENSE)
 
-Your profile, résumé and applications stay in your own database. There is no Lakshya server and no account to create.
+**[Website and intro film](https://shivarajnkengannavar.github.io/Lakshya/)** · [Run it free in the cloud](docs/CLOUD.md) · [Self-hosting](docs/SELF-HOSTING.md)
 
-<img src="docs/screenshots/approvals.png" alt="The Approvals page: a matched Java Developer job with Skip and Approve buttons" width="820">
+Lakshya is a private job-search assistant. It finds new openings, keeps only the ones that match your roles and skills, and asks you to approve each one. When you approve a job, it can fill in the application for you. Nothing is sent without your approval.
+
+Run it on your own computer, or on free cloud services (Render and Neon) so it works while your computer is off. Either way it is your own copy: your profile, résumé and applications stay in your own database, and there is no shared Lakshya service or account.
+
+<img src="docs/demo.gif" alt="Lakshya in 20 seconds: matched jobs in Discover, a job with a recruiter and a drafted message, then approving it and Lakshya filling the application" width="820">
 
 ## What it does
 
@@ -19,10 +25,12 @@ Your profile, résumé and applications stay in your own database. There is no L
 - **Fills applications** (optional). The cloud worker or the Chrome/Edge extension opens approved jobs on Greenhouse, Lever, Ashby, Workable and Recruitee and fills them from your profile and saved answers. Other jobs show as "Apply yourself", with a button that copies your details for pasting:
   - **Practice mode** (the default) fills the form and stops, so you check it and press Submit yourself.
   - **Auto-submit mode** submits only when every required question has a known answer. Otherwise it stops and asks you.
-- **Approve from your phone** (optional). The Android app lets you swipe to approve or skip, follow auto-apply, and get notifications. It talks only to your own computer.
+- **Searches the big job sites in one click.** Discover has ready-made searches for LinkedIn, Naukri, Indeed, Internshala, Glassdoor and more, filled in with your role and city, newest first. You apply on those sites yourself.
+- **Knows who to write to** (optional). Import your own list of recruiter contacts: Lakshya finds the companies' job boards, shows the right people on matching jobs, and drafts a short note for you to send yourself.
+- **Approve from your phone** (optional). The Android app lets you swipe to approve or skip, follow auto-apply, and get notifications. It talks only to your own Lakshya.
 - **The right résumé for each job.** Keep up to 4 résumés (say "Backend Java" and "Full-stack"). Lakshya picks the best match for each job from your own words, with no AI, and you can change the pick.
 - **Tracks your applications**, including the employer's confirmation when there is one.
-- **Matches with local AI** (optional). [Ollama](https://ollama.com) on your own machine can write a match assessment based only on your real experience.
+- **AI match assessments** (optional). [Ollama](https://ollama.com) on your own machine, or a free hosted model such as Groq, writes an assessment based only on your real experience.
 
 ## What it does not do
 
