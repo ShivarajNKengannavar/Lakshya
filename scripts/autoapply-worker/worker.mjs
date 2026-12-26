@@ -20,6 +20,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import vm from 'node:vm'
+import { hostname } from 'node:os'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const FILLER = readFileSync(join(here, '..', '..', 'extension', 'autofill.js'), 'utf8')
@@ -35,13 +36,18 @@ const counts = { submitted: 0, practice: 0, needsYou: 0, failed: 0, errors: 0 }
 
 function say(text) { console.log(text) } // never pass personal data here
 
+// The queue records which worker holds each job (shown on Lakshya's queue dashboard).
+const WORKER = (process.env.LAKSHYA_WORKER_NAME || (process.env.GITHUB_RUN_ID ? 'github-actions-' + process.env.GITHUB_RUN_ID : 'worker-' + hostname()))
+  .replace(/[^A-Za-z0-9 ._:-]/g, '').slice(0, 80) || 'worker'
+const HEARTBEAT_MS = 60000
+
 class StopRun extends Error {}
 
 async function api(path, options = {}) {
   let res
   try {
     res = await fetch(BASE + '/api' + path, { ...options, cache: 'no-store',
-      headers: { Authorization: 'Bearer ' + KEY, ...(options.body ? { 'Content-Type': 'application/json' } : {}) } })
+      headers: { Authorization: 'Bearer ' + KEY, 'X-Lakshya-Worker': WORKER, ...(options.body ? { 'Content-Type': 'application/json' } : {}) } })
   } catch { throw new StopRun('Lakshya could not be reached.') }
   if (res.status === 401 || res.status === 403) throw new StopRun('The worker key was refused. Create a new "Browser extension" key in Lakshya and update the LAKSHYA_WORKER_KEY secret.')
   return res
@@ -186,13 +192,15 @@ async function main() {
       if (!next.ok) { say('Lakshya returned an error when asked for the next job.'); counts.errors++; break }
       const task = await next.json()
       handled++
+      // Keep the lease while the form is being filled (the queue hands the job to another worker if we go quiet).
+      const heartbeat = setInterval(() => { api('/autoapply/' + task.applicationId + '/heartbeat', { method: 'POST' }).catch(() => {}) }, HEARTBEAT_MS)
       try { await applyOne(browser, task) }
       catch (e) {
         if (e instanceof StopRun) throw e
         counts.errors++
-        // Before Submit: safe to let Lakshya retry later (it allows 3 attempts).
+        // Before Submit: safe to let Lakshya retry later (the queue retries with backoff, 3 attempts in all).
         await report(task.applicationId, { outcome: 'FAILED', message: 'The cloud worker hit an unexpected problem.' }).catch(() => {})
-      }
+      } finally { clearInterval(heartbeat) }
     }
   } catch (e) {
     if (e instanceof StopRun) { say(e.message); return 1 }

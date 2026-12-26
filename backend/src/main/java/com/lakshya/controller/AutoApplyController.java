@@ -8,6 +8,7 @@ import com.lakshya.service.AutoApplyService;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 
@@ -19,7 +20,9 @@ public class AutoApplyController {
  private final ResumeService resumes;
  private final ApplicationRepository apps;
  private final JobRepository jobs;
- public AutoApplyController(AutoApplyService service,ResumeService resumes,ApplicationRepository apps,JobRepository jobs){
+ private final com.lakshya.queue.WorkQueue queue;
+ public AutoApplyController(AutoApplyService service,ResumeService resumes,ApplicationRepository apps,JobRepository jobs,com.lakshya.queue.WorkQueue queue){
+  this.queue=queue;
   this.service=service;this.resumes=resumes;this.apps=apps;this.jobs=jobs;
  }
  public record ModeInput(String mode){}
@@ -32,8 +35,21 @@ public class AutoApplyController {
   try{return Map.of("mode",service.setMode(in.mode()));}
   catch(IllegalArgumentException e){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,e.getMessage());}
  }
- @GetMapping("/next") public ResponseEntity<AutoApplyService.Task> next(){
-  return service.next().map(ResponseEntity::ok).orElseGet(()->ResponseEntity.noContent().build());
+ /** Next application to fill. Workers name themselves with the X-Lakshya-Worker header (shown on the queue dashboard). */
+ @GetMapping("/next") public ResponseEntity<AutoApplyService.Task> next(@RequestHeader(value="X-Lakshya-Worker",required=false) String worker){
+  String name=worker==null?"worker":worker.replaceAll("[^A-Za-z0-9 ._:-]","").strip();
+  return service.next(name.isEmpty()?"worker":name.length()>80?name.substring(0,80):name).map(ResponseEntity::ok).orElseGet(()->ResponseEntity.noContent().build());
+ }
+ /** A worker still filling this application extends its lease; 409 when the lease was lost (stop and do not submit). */
+ @PostMapping("/{id}/heartbeat") public ResponseEntity<Void> heartbeat(@PathVariable Long id){
+  return service.heartbeat(id)?ResponseEntity.noContent().build():ResponseEntity.status(HttpStatus.CONFLICT).build();
+ }
+ public record QueueView(com.lakshya.queue.WorkQueue.Stats stats,List<com.lakshya.queue.WorkQueue.Item> recent){}
+ /** Queue health for the dashboard: counts by state, due now, oldest waiting, throughput and recent items. */
+ @GetMapping("/queue") public QueueView queue(@RequestParam(required=false) String state){
+  String s=state==null||state.isBlank()?null:state.strip().toUpperCase(java.util.Locale.ROOT);
+  if(s!=null&&!List.of("READY","RUNNING","DONE","DEAD","CANCELLED").contains(s))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unknown state.");
+  return new QueueView(queue.stats(AutoApplyService.KIND),queue.recent(AutoApplyService.KIND,s,50));
  }
  /** The resume for one application (the owner's choice or the best match); without applicationId, the main resume. */
  @GetMapping("/resume") public ResponseEntity<byte[]> resume(@RequestParam(required=false) Long applicationId){

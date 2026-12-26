@@ -8,8 +8,10 @@ import java.time.Instant;
 import java.util.*;
 
 /**
- * Auto-apply queue for the browser extension. Approved applications on supported company application pages
- * (Greenhouse, Lever) are handed out one at a time with everything needed to fill the form, under a short lease.
+ * Auto-apply on top of the work queue (com.lakshya.queue.WorkQueue). Approving a job on a supported application page
+ * (Greenhouse, Lever, Ashby, Workable, Recruitee) queues it; workers (the browser extension, the cloud worker) claim one
+ * at a time with everything needed to fill the form, under a lease they can extend. Failures are retried with backoff
+ * and dead-lettered after the last attempt.
  * The extension reports the outcome; every outcome that needs the owner creates a notification.
  * Modes: OFF (nothing handed out), PRACTICE (fill, never submit), AUTO_SUBMIT (fill and submit when nothing needs the owner).
  */
@@ -19,6 +21,8 @@ public class AutoApplyService {
  public static final Set<String> OUTCOMES=Set.of("SUBMITTED","REVIEW","NEEDS_YOU","FAILED");
  static final int MAX_ATTEMPTS=3;
  static final Duration LEASE=Duration.ofMinutes(10);
+ /** Queue kind for auto-apply work (table work_item). */
+ public static final String KIND="AUTO_APPLY";
 
  private final ApplicationRepository apps;
  private final JobRepository jobs;
@@ -26,9 +30,11 @@ public class AutoApplyService {
  private final SavedAnswerRepository answers;
  private final ResumeService resumes;
  private final NotificationRepository notifications;
+ private final com.lakshya.queue.WorkQueue queue;
  public AutoApplyService(ApplicationRepository apps,JobRepository jobs,ProfileRepository profiles,SavedAnswerRepository answers,
-   ResumeService resumes,NotificationRepository notifications){
+   ResumeService resumes,NotificationRepository notifications,com.lakshya.queue.WorkQueue queue){
   this.apps=apps;this.jobs=jobs;this.profiles=profiles;this.answers=answers;this.resumes=resumes;this.notifications=notifications;
+  this.queue=queue;
  }
 
  public record Fill(String firstName,String lastName,String fullName,String email,String phone,String location,
@@ -51,16 +57,27 @@ public class AutoApplyService {
   return m;
  }
 
- /** Next approved application to fill, leased for 10 minutes; empty when nothing is due or the mode is OFF. */
- public synchronized Optional<Task> next(){
+ public Optional<Task> next(){return next("worker");}
+
+ /**
+  * Next approved application to fill, claimed from the work queue for this worker under a 10-minute lease (the worker
+  * can extend it with {@link #heartbeat}). Any number of workers can ask at once; each application goes to one of
+  * them. Empty when nothing is due or the mode is OFF.
+  */
+ public Optional<Task> next(String worker){
   String mode=mode();
   if("OFF".equals(mode))return Optional.empty();
-  Instant now=Instant.now();
-  for(ApplicationRecord r:apps.findByStatusInOrderByUpdatedAtDesc(List.of("APPROVED"))){
-   if(!due(r,now))continue;
+  sweep();
+  for(int guard=0;guard<25;guard++){
+   Optional<com.lakshya.queue.WorkQueue.Claim> claim=queue.claim(KIND,worker==null||worker.isBlank()?"worker":worker,LEASE);
+   if(claim.isEmpty())return Optional.empty();
+   long itemId=claim.get().id();
+   ApplicationRecord r=apps.findById(claim.get().refId()).orElse(null);
+   if(r==null||!"APPROVED".equals(r.status)){queue.cancelItem(itemId,"The job is no longer approved.");continue;}
    Optional<JobListing> job=jobs.findById(r.jobId);
-   if(job.isEmpty()||!supported(job.get().url))continue;
-   r.applyState="FILLING";r.applyAttempts++;r.leaseUntil=now.plus(LEASE);
+   if(job.isEmpty()||!supported(job.get().url)){queue.cancelItem(itemId,"Not an application site Lakshya can fill.");continue;}
+   Instant now=Instant.now();
+   r.applyState="FILLING";r.applyAttempts=claim.get().attempts();r.leaseUntil=now.plus(LEASE);
    apps.save(r);
    JobListing j=job.get();
    CandidateProfile p=profile();
@@ -76,11 +93,31 @@ public class AutoApplyService {
   return Optional.empty();
  }
 
- static boolean due(ApplicationRecord r,Instant now){
+ /**
+  * Queues approved applications that are waiting but have no live queue item: approvals made before the queue existed,
+  * or ones that missed the approve hook. Enqueueing is idempotent, so this is safe to run on every claim.
+  */
+ void sweep(){
+  for(ApplicationRecord r:apps.findByStatusInOrderByUpdatedAtDesc(List.of("APPROVED")))
+   if(waiting(r))jobs.findById(r.jobId).filter(j->supported(j.url)).ifPresent(j->queue.enqueue(KIND,r.id,0,MAX_ATTEMPTS,r.applyAttempts));
+ }
+ /** Still to be filled: never started, or failed with attempts left (finished outcomes are never queued again). */
+ static boolean waiting(ApplicationRecord r){
   if(r.applyAttempts>=MAX_ATTEMPTS)return false;
-  String s=r.applyState;
-  if(s==null||"FAILED".equals(s))return true;
-  return "FILLING".equals(s)&&(r.leaseUntil==null||r.leaseUntil.isBefore(now)); // abandoned lease
+  return r.applyState==null||"FAILED".equals(r.applyState)||"FILLING".equals(r.applyState);
+ }
+ /** Called when the owner approves a job: queue it at once if Lakshya can fill its form. */
+ public void enqueue(ApplicationRecord r){
+  if(r==null||r.id==null||!"APPROVED".equals(r.status))return;
+  jobs.findById(r.jobId).filter(j->supported(j.url)).ifPresent(j->queue.enqueue(KIND,r.id,0,MAX_ATTEMPTS,r.applyAttempts));
+ }
+ /** Called when the job leaves APPROVED (skipped, or applied to by hand): drop any queued work. */
+ public void cancel(Long applicationId,String reason){if(applicationId!=null)queue.cancel(KIND,applicationId,reason);}
+ /** A worker still filling this application extends its lease. False when the lease was lost. */
+ public boolean heartbeat(Long applicationId){
+  boolean ok=queue.heartbeat(KIND,applicationId,LEASE);
+  if(ok)apps.findById(applicationId).ifPresent(r->{r.leaseUntil=Instant.now().plus(LEASE);apps.save(r);});
+  return ok;
  }
 
  public ApplicationRecord report(Long id,Report report){
@@ -96,6 +133,8 @@ public class AutoApplyService {
   String message=cap(report.message()==null?"":report.message().strip(),400);
   Instant now=Instant.now();
   r.leaseUntil=null;r.updatedAt=now;
+  Optional<Long> item=queue.running(KIND,id);
+  if(!"FAILED".equals(outcome))item.ifPresent(queue::complete);
   switch(outcome){
    case "SUBMITTED"->{
     r.status="SUBMITTED_AUTO";r.applyState="SUBMITTED";
@@ -113,9 +152,12 @@ public class AutoApplyService {
     r.applyNote=cap((unanswered.isEmpty()?message:"Needs your answer: "+String.join("; ",unanswered)),1000);
     notify("NEEDS_YOU","Needs you: "+what,r.applyNote,"Approvals");
    }
-   default->{ // FAILED
-    r.applyState="FAILED";r.applyNote=cap(message.isEmpty()?"Auto-apply could not finish.":message,1000);
-    if(r.applyAttempts>=MAX_ATTEMPTS)notify("APPLY_FAILED","Couldn't apply to "+what,r.applyNote+" Open it and apply yourself.","Approvals");
+   default->{ // FAILED: retried after a backoff, or dead-lettered after the last attempt
+    String next=item.map(i->queue.fail(i,message.isEmpty()?"Auto-apply could not finish.":message)).orElse(r.applyAttempts>=MAX_ATTEMPTS?"DEAD":"READY");
+    boolean last="DEAD".equals(next)||r.applyAttempts>=MAX_ATTEMPTS;
+    r.applyState="FAILED";
+    r.applyNote=cap((message.isEmpty()?"Auto-apply could not finish.":message)+(last?"":" Lakshya will try again in a few minutes."),1000);
+    if(last)notify("APPLY_FAILED","Couldn't apply to "+what,r.applyNote+" Open it and apply yourself.","Approvals");
    }
   }
   return apps.save(r);
@@ -126,7 +168,9 @@ public class AutoApplyService {
   ApplicationRecord r=apps.findById(id).orElseThrow(()->new NoSuchElementException("Application not found."));
   if(!"APPROVED".equals(r.status))throw new IllegalStateException("Only approved applications can be retried.");
   r.applyState=null;r.applyAttempts=0;r.applyNote=null;r.leaseUntil=null;r.updatedAt=Instant.now();
-  return apps.save(r);
+  ApplicationRecord saved=apps.save(r);
+  queue.requeue(KIND,id,0,MAX_ATTEMPTS);
+  return saved;
  }
 
  static Fill fill(CandidateProfile p){
