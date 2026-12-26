@@ -65,7 +65,12 @@
 		<dependency>
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>
-			<scope>runtime</scope>
+			<!-- compile scope: QueueNotifier uses LISTEN/NOTIFY through the driver's PGConnection -->
+		</dependency>
+		<dependency>
+			<!-- /actuator/prometheus (opt-in via LAKSHYA_MANAGEMENT_EXPOSE): queue depth for dashboards and autoscaling -->
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-registry-prometheus</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

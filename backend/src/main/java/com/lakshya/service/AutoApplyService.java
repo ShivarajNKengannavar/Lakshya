@@ -54,7 +54,7 @@ public class AutoApplyService {
   String m=mode==null?"":mode.strip().toUpperCase(Locale.ROOT);
   if(!MODES.contains(m))throw new IllegalArgumentException("Mode must be OFF, PRACTICE or AUTO_SUBMIT.");
   CandidateProfile p=profile();p.autoApplyMode=m;profiles.save(p);
-  queue.signal(KIND).bump();   // waiting workers re-check (e.g. after switching from OFF)
+  queue.publish(KIND,null);   // waiting workers re-check (e.g. after switching from OFF), on every instance
   return m;
  }
 

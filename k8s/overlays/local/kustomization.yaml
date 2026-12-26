@@ -1,0 +1,15 @@
+# Everything in one cluster (kind or minikube): base + in-cluster PostgreSQL + secrets from secrets.env.
+#   cp k8s/overlays/local/secrets.env.example k8s/overlays/local/secrets.env   (then edit it; it is git-ignored)
+#   kubectl apply -k k8s/overlays/local
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: lakshya
+resources:
+  - ../../base
+  - postgres.yaml
+secretGenerator:
+  - name: lakshya-secrets
+    envs:
+      - secrets.env
+generatorOptions:
+  disableNameSuffixHash: true

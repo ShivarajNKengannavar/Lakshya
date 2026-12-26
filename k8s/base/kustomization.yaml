@@ -1,0 +1,23 @@
+# Lakshya on Kubernetes: backend (several replicas) + auto-apply workers. The database and secrets come from an overlay:
+#   overlays/local      in-cluster PostgreSQL, for kind or minikube
+#   overlays/autoscale  local + KEDA scaling the workers on queue depth
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: lakshya
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: lakshya
+    includeSelectors: false
+resources:
+  - namespace.yaml
+  - config.yaml
+  - backend.yaml
+  - worker.yaml
+# Images built from this repository; point these at your registry when you push them.
+images:
+  - name: lakshya
+    newName: lakshya
+    newTag: local
+  - name: lakshya-worker
+    newName: lakshya-worker
+    newTag: local

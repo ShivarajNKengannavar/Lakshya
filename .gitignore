@@ -48,3 +48,6 @@ Thumbs.db
 # Contact lists and other exports stay out of this public repository (import them in the app instead)
 *.csv
 *.xlsx
+
+# Kubernetes secrets for the local overlay (copy from secrets.env.example)
+k8s/**/secrets.env

@@ -2,6 +2,8 @@
 #   1. cp .env.example .env    (Windows: copy .env.example .env) and fill it in
 #   2. docker compose up -d
 #   3. open http://localhost:8080
+# Optional: workers that apply within seconds of each approval (a "Browser extension" key in LAKSHYA_WORKER_KEY):
+#   docker compose --profile workers up -d --scale worker=3
 # Your data lives in the "lakshya-db" Docker volume. Back it up with:
 #   docker compose exec db pg_dump -U lakshya lakshya > lakshya-backup.sql
 services:
@@ -41,11 +43,32 @@ services:
       LAKSHYA_AI_BASE_URL: ${LAKSHYA_AI_BASE_URL:-http://host.docker.internal:11434}
       LAKSHYA_AI_MODEL: ${LAKSHYA_AI_MODEL:-qwen2.5:1.5b}
       LAKSHYA_AUTOPILOT_MAX_PER_DAY: ${LAKSHYA_MAX_SHORTLIST_PER_DAY:-10}
+      # Queue metrics for Prometheus (add ",prometheus") and cross-instance wake-ups (only with several app instances).
+      LAKSHYA_MANAGEMENT_EXPOSE: ${LAKSHYA_MANAGEMENT_EXPOSE:-health,info}
+      LAKSHYA_QUEUE_NOTIFY: ${LAKSHYA_QUEUE_NOTIFY:-false}
     extra_hosts:
       - "host.docker.internal:host-gateway"   # reach Ollama running on the host
     ports:
       # Only this computer can open it. To use it from your phone on the same Wi-Fi, see docs/SELF-HOSTING.md.
       - "127.0.0.1:${LAKSHYA_PORT:-8080}:8080"
+
+  # Auto-apply workers in watch mode (profile "workers"). Scale freely: the queue hands each job to exactly one worker.
+  worker:
+    profiles: ["workers"]
+    build:
+      context: .
+      dockerfile: scripts/autoapply-worker/Dockerfile
+    image: lakshya-worker:local
+    restart: unless-stopped
+    depends_on:
+      - app
+    init: true                 # reaps Chrome's child processes
+    shm_size: 1gb              # Chrome needs more than Docker's default 64 MB of shared memory
+    stop_grace_period: 5m      # SIGTERM lets the current application finish
+    environment:
+      LAKSHYA_BACKEND_URL: http://app:8080
+      # Lakshya: Settings, Connected devices, type "Browser extension", Create key. One key can serve all workers.
+      LAKSHYA_WORKER_KEY: ${LAKSHYA_WORKER_KEY:-}
 
 volumes:
   lakshya-db:

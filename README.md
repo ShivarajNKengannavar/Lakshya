@@ -9,7 +9,7 @@
 [![Website](https://github.com/ShivarajNKengannavar/Lakshya/actions/workflows/pages.yml/badge.svg)](https://shivarajnkengannavar.github.io/Lakshya/)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-002FA7)](LICENSE)
 
-**[Website and intro film](https://shivarajnkengannavar.github.io/Lakshya/)** · [Run it free in the cloud](docs/CLOUD.md) · [Self-hosting](docs/SELF-HOSTING.md)
+**[Website and intro film](https://shivarajnkengannavar.github.io/Lakshya/)** · [Run it free in the cloud](docs/CLOUD.md) · [Self-hosting](docs/SELF-HOSTING.md) · [Queue design](docs/QUEUE.md) · [Kubernetes](k8s/README.md)
 
 Lakshya is a private job-search assistant. It finds new openings, keeps only the ones that match your roles and skills, and asks you to approve each one. When you approve a job, it can fill in the application for you. Nothing is sent without your approval.
 
@@ -30,6 +30,7 @@ Run it on your own computer, or on free cloud services (Render and Neon) so it w
 - **Approve from your phone** (optional). The Android app lets you swipe to approve or skip, follow auto-apply, and get notifications. It talks only to your own Lakshya.
 - **The right résumé for each job.** Keep up to 4 résumés (say "Backend Java" and "Full-stack"). Lakshya picks the best match for each job from your own words, with no AI, and you can change the pick.
 - **Tracks your applications**, including the employer's confirmation when there is one.
+- **Applies within seconds, at any scale** (optional). Approved jobs go into a PostgreSQL work queue (exactly-once claims, leases, retries with backoff, a dead-letter queue, a live dashboard). Run one worker on your laptop, several with Docker Compose, or let Kubernetes and KEDA scale them on queue depth. How it works: [docs/QUEUE.md](docs/QUEUE.md).
 - **AI match assessments** (optional). [Ollama](https://ollama.com) on your own machine, or a free hosted model such as Groq, writes an assessment based only on your real experience.
 
 ## What it does not do

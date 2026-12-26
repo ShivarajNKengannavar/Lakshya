@@ -1,0 +1,14 @@
+# Settings that are not secret. Secrets (database password, keys) live in the "lakshya-secrets" Secret from an overlay.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lakshya-config
+data:
+  LAKSHYA_BIND_ADDRESS: "0.0.0.0"
+  # Several backend replicas share one database: wake each other's waiting workers through PostgreSQL LISTEN/NOTIFY.
+  LAKSHYA_QUEUE_NOTIFY: "true"
+  # Queue depth for Prometheus (/actuator/prometheus) and for dashboards.
+  LAKSHYA_MANAGEMENT_EXPOSE: "health,info,prometheus"
+  # A few more pooled connections than the free-plan default (one is held by the LISTEN connection).
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "8"
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC"

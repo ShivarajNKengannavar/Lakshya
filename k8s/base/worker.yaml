@@ -1,0 +1,50 @@
+# Auto-apply workers in watch mode (image: scripts/autoapply-worker/Dockerfile). Each waits on the backend's long poll
+# and fills an approved application within seconds. Any number can run: the queue gives each job to exactly one.
+# Scale by hand (kubectl scale deploy/lakshya-worker --replicas=3) or with KEDA (overlays/autoscale).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lakshya-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lakshya-worker
+  template:
+    metadata:
+      labels:
+        app: lakshya-worker
+    spec:
+      # SIGTERM lets the worker finish the application it is filling before it exits.
+      terminationGracePeriodSeconds: 300
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001                  # pwuser in Playwright's image
+        runAsGroup: 1001
+      containers:
+        - name: worker
+          image: lakshya-worker
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: LAKSHYA_BACKEND_URL
+              value: http://lakshya-backend
+            - name: LAKSHYA_WORKER_NAME          # shown on the queue dashboard
+              valueFrom:
+                fieldRef: { fieldPath: metadata.name }
+            - name: LAKSHYA_WORKER_KEY           # a "Browser extension" key from Lakshya (Settings, Connected devices)
+              valueFrom:
+                secretKeyRef: { name: lakshya-secrets, key: LAKSHYA_WORKER_KEY }
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 1536Mi }           # Chromium
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: shm                              # Chrome needs more shared memory than the default 64 MB
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi

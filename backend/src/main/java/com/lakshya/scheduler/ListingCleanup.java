@@ -18,9 +18,19 @@ public class ListingCleanup {
  private static final Logger log=LoggerFactory.getLogger(ListingCleanup.class);
  private final JobRepository jobs;
  private final int keepDays;
- public ListingCleanup(JobRepository jobs,@Value("${lakshya.listings.keep-days:60}") int keepDays){this.jobs=jobs;this.keepDays=keepDays;}
+ private final SingleRunner runner;
+ public ListingCleanup(JobRepository jobs,int keepDays){this(jobs,keepDays,null);}
+ @org.springframework.beans.factory.annotation.Autowired
+ public ListingCleanup(JobRepository jobs,@Value("${lakshya.listings.keep-days:60}") int keepDays,SingleRunner runner){
+  this.jobs=jobs;this.keepDays=keepDays;this.runner=runner;
+ }
 
+ /** Daily; on one instance at a time when several share the database. */
  @Scheduled(initialDelayString="${lakshya.listings.cleanup-initial-delay-ms:600000}",fixedDelayString="${lakshya.listings.cleanup-interval-ms:86400000}")
+ public void scheduledCleanUp(){
+  if(runner==null)cleanUp();else runner.runAlone("listing-cleanup",this::cleanUp);
+ }
+
  public int cleanUp(){
   if(keepDays<=0)return 0;
   int deleted=jobs.deleteStaleUnused(Instant.now().minus(Duration.ofDays(keepDays)));

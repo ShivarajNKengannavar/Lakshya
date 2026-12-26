@@ -1,0 +1,71 @@
+# The Lakshya backend and website (image built from the repository's root Dockerfile).
+# Several replicas are safe: the work queue hands each job to one worker (SKIP LOCKED), scheduled jobs run on one
+# replica at a time (advisory locks), and replicas wake each other's waiting workers (LISTEN/NOTIFY).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lakshya-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: lakshya-backend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: lakshya-backend
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: "8080"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      containers:
+        - name: backend
+          image: lakshya
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: lakshya-config
+            - secretRef:
+                name: lakshya-secrets
+          # Spring Boot turns on these probe endpoints by itself when it runs on Kubernetes.
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 36          # up to 3 minutes to start
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 20
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 768Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lakshya-backend
+spec:
+  selector:
+    app: lakshya-backend
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

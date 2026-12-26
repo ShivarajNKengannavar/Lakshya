@@ -1,0 +1,61 @@
+# A single PostgreSQL for trying Lakshya in a local cluster. For anything real, use a managed database and put its
+# address in JDBC_DATABASE_URL instead.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: lakshya-db
+spec:
+  serviceName: lakshya-db
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lakshya-db
+  template:
+    metadata:
+      labels:
+        app: lakshya-db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:18
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: lakshya
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: lakshya-secrets, key: DB_USERNAME } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: lakshya-secrets, key: DB_PASSWORD } }
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec: { command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d lakshya"] }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lakshya-db
+spec:
+  selector:
+    app: lakshya-db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres

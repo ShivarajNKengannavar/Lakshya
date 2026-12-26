@@ -104,7 +104,8 @@ $env:LAKSHYA_BACKEND_URL="https://lakshya-abcd.onrender.com"; $env:LAKSHYA_WORKE
 It uses Google Chrome if you set `CHROME_PATH` to it (for example `C:\Program Files\Google\Chrome\Application\chrome.exe`),
 or a Chromium installed with `npx playwright-core install chromium`. It keeps going through network drops and Lakshya
 restarts; press Ctrl+C once to stop after the current job. Use a separate "Browser extension" key for each computer, so you
-can revoke one without the others.
+can revoke one without the others. To run several workers (Docker Compose, Kubernetes with autoscaling), see
+[QUEUE.md](QUEUE.md) and [k8s/README.md](../k8s/README.md).
 
 **Daily job discovery (optional but recommended):** this wakes Lakshya once a day to look for new jobs, even if you don't open it.
 1. In Render, set `LAKSHYA_CRON_SECRET` to another random secret of 32 or more characters.

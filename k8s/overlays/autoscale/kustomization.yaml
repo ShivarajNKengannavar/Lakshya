@@ -1,0 +1,9 @@
+# local + KEDA: the number of workers follows the queue. Install KEDA first:
+#   helm repo add kedacore https://kedacore.github.io/charts && helm install keda kedacore/keda -n keda --create-namespace
+#   kubectl apply -k k8s/overlays/autoscale
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: lakshya
+resources:
+  - ../local
+  - keda.yaml

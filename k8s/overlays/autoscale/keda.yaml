@@ -1,0 +1,45 @@
+# Scale the workers on queue depth: about one worker per application that is due now or being filled, between 1 and 5.
+# Minimum 1, not 0: a waiting worker costs nothing on the long poll and picks a job up within a second; scaling from
+# zero would add the pod start-up time (30-60 s with Chromium) to every first job.
+# KEDA queries PostgreSQL directly (no Prometheus needed). With Prometheus scraping /actuator/prometheus, the trigger
+# can instead be: type prometheus, query: sum(lakshya_queue_due{kind="AUTO_APPLY"}) + sum(lakshya_queue_items{kind="AUTO_APPLY",state="RUNNING"}).
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: lakshya-db
+spec:
+  secretTargetRef:
+    - parameter: connection
+      name: lakshya-secrets
+      key: KEDA_POSTGRES_CONNECTION
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: lakshya-worker
+spec:
+  scaleTargetRef:
+    name: lakshya-worker
+  minReplicaCount: 1
+  maxReplicaCount: 5
+  pollingInterval: 15        # seconds between queue checks
+  cooldownPeriod: 300        # wait 5 minutes of quiet before scaling down
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: 300
+          policies:
+            - type: Pods
+              value: 1
+              periodSeconds: 60   # remove at most one worker a minute (each finishes its job first)
+  triggers:
+    - type: postgresql
+      authenticationRef:
+        name: lakshya-db
+      metadata:
+        query: >-
+          select count(*) from work_item
+          where kind = 'AUTO_APPLY'
+            and (state = 'RUNNING' or (state = 'READY' and run_after <= now()))
+        targetQueryValue: "1"

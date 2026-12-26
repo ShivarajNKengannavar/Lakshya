@@ -25,9 +25,35 @@ import java.util.concurrent.ThreadLocalRandom;
 @Component
 public class WorkQueue {
  public static final Duration BACKOFF_BASE=Duration.ofMinutes(1), BACKOFF_MAX=Duration.ofMinutes(30);
+ /** PostgreSQL channel used to tell other backend instances that work may be due (see QueueNotifier). */
+ public static final String CHANNEL="lakshya_queue";
+ /** This process, so an instance can ignore its own notifications. */
+ public static final String INSTANCE=java.util.UUID.randomUUID().toString().substring(0,8);
  private final JdbcTemplate db;
+ private final boolean notify;
  private final Map<String,Signal> signals=new java.util.concurrent.ConcurrentHashMap<>();
- public WorkQueue(JdbcTemplate db){this.db=db;}
+ public WorkQueue(JdbcTemplate db){this(db,false);}
+ @org.springframework.beans.factory.annotation.Autowired
+ public WorkQueue(JdbcTemplate db,@org.springframework.beans.factory.annotation.Value("${lakshya.queue.notify:false}") boolean notify){this.db=db;this.notify=notify;}
+
+ /**
+  * Work may be due: wake this process's waiters (now, or at the given time) and, with lakshya.queue.notify on, every
+  * other backend instance through PostgreSQL NOTIFY (delivered when the surrounding transaction commits).
+  */
+ public void publish(String kind,Instant wakeAt){
+  if(wakeAt==null)signal(kind).bump();else signal(kind).wakeAt(wakeAt);
+  if(notify){
+   try{db.queryForObject("select pg_notify(?, ?)",Object.class,CHANNEL,kind+";"+(wakeAt==null?0:wakeAt.toEpochMilli())+";"+INSTANCE);}
+   catch(Exception e){/* other instances fall back to their periodic check */}
+  }
+ }
+ /** Parses a notification payload "kind;wakeMillis;instance" from another instance; null if it is our own or malformed. */
+ public static String[] parse(String payload){
+  if(payload==null)return null;
+  String[] p=payload.split(";");
+  if(p.length!=3||p[0].isBlank()||INSTANCE.equals(p[2]))return null;
+  return p;
+ }
 
  /**
   * In-memory wake-up for workers waiting on a long poll, so a waiting worker costs no database queries. It is bumped
@@ -75,7 +101,7 @@ public class WorkQueue {
  /** Adds an item unless one is already live for this kind and ref. Returns true when a new item was added. */
  public boolean enqueue(String kind,long refId,int priority,int maxAttempts,int attemptsSoFar){
   boolean added=insert(kind,refId,priority,maxAttempts,attemptsSoFar);
-  if(added)signal(kind).bump();
+  if(added)publish(kind,null);
   return added;
  }
  private boolean insert(String kind,long refId,int priority,int maxAttempts,int attemptsSoFar){
@@ -109,7 +135,7 @@ public class WorkQueue {
       limit 1)
     returning id, ref_id, attempts, max_attempts
     """,(rs,n)->new Claim(rs.getLong(1),rs.getLong(2),rs.getInt(3),rs.getInt(4)),clip(owner,80),lease.toSeconds(),kind);
-  if(!got.isEmpty())signal(kind).wakeAt(Instant.now().plus(lease).plusSeconds(1));   // if this worker vanishes, others take over
+  if(!got.isEmpty())publish(kind,Instant.now().plus(lease).plusSeconds(1));   // if this worker vanishes, others take over
   return got.stream().findFirst();
  }
 
@@ -120,7 +146,7 @@ public class WorkQueue {
 
  /** Extends the lease of the running item for this ref. Returns false when there is none (the lease was lost). */
  public boolean heartbeat(String kind,long refId,Duration lease){
-  signal(kind).wakeAt(Instant.now().plus(lease).plusSeconds(1));
+  publish(kind,Instant.now().plus(lease).plusSeconds(1));
   return db.update("update work_item set lease_until=now() + (? * interval '1 second'), updated_at=now() where kind=? and ref_id=? and state='RUNNING'",
     lease.toSeconds(),kind,refId)>0;
  }
@@ -143,7 +169,7 @@ public class WorkQueue {
       last_error=?, updated_at=now(), finished_at=case when ? then now() else null end
     where id=?
     """,dead?"DEAD":"READY",wait.toSeconds(),clip(error,1000),dead,id);
-  if(!dead)signalFor(id).ifPresent(sig->sig.wakeAt(Instant.now().plus(wait)));
+  if(!dead)kindOf(id).ifPresent(k->publish(k,Instant.now().plus(wait)));
   return dead?"DEAD":"READY";
  }
 
@@ -162,8 +188,8 @@ public class WorkQueue {
   cancel(kind,refId,"Replaced by a manual retry.");
   enqueue(kind,refId,priority,maxAttempts,0);
  }
- private Optional<Signal> signalFor(long id){
-  return db.query("select kind from work_item where id=?",(rs,n)->rs.getString(1),id).stream().findFirst().map(this::signal);
+ private Optional<String> kindOf(long id){
+  return db.query("select kind from work_item where id=?",(rs,n)->rs.getString(1),id).stream().findFirst();
  }
 
  /** Exponential backoff with jitter: about 1, 2, 4, 8 ... minutes (plus or minus 20%), at most 30 minutes. */
@@ -204,7 +230,7 @@ public class WorkQueue {
  }
  /** Makes a waiting item due now (used by the owner's "retry now" and by tests). */
  public void runNow(long id){
-  if(db.update("update work_item set run_after=now(), updated_at=now() where id=? and state='READY'",id)>0)signalFor(id).ifPresent(Signal::bump);
+  if(db.update("update work_item set run_after=now(), updated_at=now() where id=? and state='READY'",id)>0)kindOf(id).ifPresent(k->publish(k,null));
  }
 
  private static Instant t(Timestamp ts){return ts==null?null:ts.toInstant();}

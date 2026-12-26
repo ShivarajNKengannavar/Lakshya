@@ -1,0 +1,8 @@
+# Build context for scripts/autoapply-worker/Dockerfile (BuildKit reads this file instead of the root .dockerignore).
+# Only the five files the worker needs; nothing personal, no node_modules, no secrets.
+*
+!extension/autofill.js
+!extension/sites.js
+!scripts/autoapply-worker/package.json
+!scripts/autoapply-worker/package-lock.json
+!scripts/autoapply-worker/worker.mjs
