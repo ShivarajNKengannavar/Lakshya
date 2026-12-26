@@ -135,6 +135,22 @@ class WorkQueueIntegrationTest {
   assertEquals(1, queue.recent(kind, "DONE", 10).size());
  }
 
+ @Test void enqueueWakesWaitersAndFailuresScheduleAWake() {
+  var sig = queue.signal(kind);
+  long v = sig.version();
+  queue.enqueue(kind, 21, 0, 3, 0);
+  assertTrue(sig.version() > v, "enqueue bumps the signal");
+  long v2 = sig.version();
+  assertFalse(queue.enqueue(kind, 21, 0, 3, 0));
+  assertEquals(v2, sig.version(), "a duplicate enqueue does not wake anyone");
+  var c = queue.claim(kind, "w", Duration.ofMinutes(5)).orElseThrow();
+  queue.fail(c.id(), "x");
+  var wake = sig.nextWake();
+  assertNotNull(wake, "the retry time is remembered");
+  long inSeconds = Duration.between(java.time.Instant.now(), wake).toSeconds();
+  assertTrue(inSeconds >= 40 && inSeconds <= 80, "wakes when the backoff ends, in " + inSeconds + " s");
+ }
+
  @Test void backoffGrowsExponentiallyWithJitterAndACap() {
   for (int i = 0; i < 50; i++) {
    long b1 = WorkQueue.backoff(1).toSeconds(), b3 = WorkQueue.backoff(3).toSeconds(), b20 = WorkQueue.backoff(20).toSeconds();

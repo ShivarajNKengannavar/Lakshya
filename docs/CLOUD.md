@@ -87,6 +87,25 @@ Render passes `LAKSHYA_GOOGLE_CLIENT_ID` into the website build automatically. I
 
 From now on it runs every 2 hours by itself. Choose **Practice** or **Auto-submit** on the Approvals page or in the phone app.
 
+**Apply within seconds instead of every 2 hours (optional):** run the worker in watch mode on any computer that stays on
+(your laptop while it is open, or an always-on machine). It waits for Lakshya to say a job is ready, so a job you approve
+is picked up within a second, and it costs no database work while nothing happens. The GitHub workflow keeps running as
+a backup.
+
+```bash
+cd scripts/autoapply-worker
+npm ci
+# macOS/Linux
+LAKSHYA_BACKEND_URL=https://lakshya-abcd.onrender.com LAKSHYA_WORKER_KEY=lkd_... npm run watch
+# Windows PowerShell
+$env:LAKSHYA_BACKEND_URL="https://lakshya-abcd.onrender.com"; $env:LAKSHYA_WORKER_KEY="lkd_..."; npm run watch
+```
+
+It uses Google Chrome if you set `CHROME_PATH` to it (for example `C:\Program Files\Google\Chrome\Application\chrome.exe`),
+or a Chromium installed with `npx playwright-core install chromium`. It keeps going through network drops and Lakshya
+restarts; press Ctrl+C once to stop after the current job. Use a separate "Browser extension" key for each computer, so you
+can revoke one without the others.
+
 **Daily job discovery (optional but recommended):** this wakes Lakshya once a day to look for new jobs, even if you don't open it.
 1. In Render, set `LAKSHYA_CRON_SECRET` to another random secret of 32 or more characters.
 2. Add the same value as a GitHub secret named `LAKSHYA_CRON_SECRET`.

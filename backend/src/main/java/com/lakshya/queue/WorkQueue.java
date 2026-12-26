@@ -26,7 +26,44 @@ import java.util.concurrent.ThreadLocalRandom;
 public class WorkQueue {
  public static final Duration BACKOFF_BASE=Duration.ofMinutes(1), BACKOFF_MAX=Duration.ofMinutes(30);
  private final JdbcTemplate db;
+ private final Map<String,Signal> signals=new java.util.concurrent.ConcurrentHashMap<>();
  public WorkQueue(JdbcTemplate db){this.db=db;}
+
+ /**
+  * In-memory wake-up for workers waiting on a long poll, so a waiting worker costs no database queries. It is bumped
+  * whenever work may have become due (enqueue, requeue, a mode change), and remembers future times when something
+  * becomes due by itself (a retry's backoff ends, a lease expires). One per queue kind, inside this process; with
+  * several backend instances, waiters fall back to a periodic check (LISTEN/NOTIFY would make that instant).
+  */
+ public static final class Signal {
+  private final Object lock=new Object();
+  private long version;
+  private final java.util.concurrent.ConcurrentSkipListSet<Instant> wakes=new java.util.concurrent.ConcurrentSkipListSet<>();
+  public void bump(){synchronized(lock){version++;lock.notifyAll();}}
+  public void wakeAt(Instant at){if(at==null)return;wakes.add(at);synchronized(lock){lock.notifyAll();}}
+  public long version(){synchronized(lock){return version;}}
+  /** True when a remembered time has come (and forgets those times). */
+  public boolean due(Instant now){
+   boolean any=false;
+   while(!wakes.isEmpty()&&!wakes.first().isAfter(now)){wakes.pollFirst();any=true;}
+   return any;
+  }
+  /** The next remembered time, or null. */
+  public Instant nextWake(){return wakes.isEmpty()?null:wakes.first();}
+  /** Waits until the version moves past seen, or until the given time (whichever is first). */
+  public void await(long seen,Instant until) throws InterruptedException {
+   synchronized(lock){
+    while(version==seen){
+     long ms=Duration.between(Instant.now(),until).toMillis();
+     Instant w=nextWake();
+     if(w!=null)ms=Math.min(ms,Duration.between(Instant.now(),w).toMillis());
+     if(ms<=0)return;
+     lock.wait(ms);
+    }
+   }
+  }
+ }
+ public Signal signal(String kind){return signals.computeIfAbsent(kind,k->new Signal());}
 
  /** A claimed item. attempts includes this one. */
  public record Claim(long id,long refId,int attempts,int maxAttempts){}
@@ -36,6 +73,11 @@ public class WorkQueue {
 
  /** Adds an item unless one is already live for this kind and ref. Returns true when a new item was added. */
  public boolean enqueue(String kind,long refId,int priority,int maxAttempts,int attemptsSoFar){
+  boolean added=insert(kind,refId,priority,maxAttempts,attemptsSoFar);
+  if(added)signal(kind).bump();
+  return added;
+ }
+ private boolean insert(String kind,long refId,int priority,int maxAttempts,int attemptsSoFar){
   return db.update("""
     insert into work_item (kind, ref_id, state, priority, attempts, max_attempts, run_after)
     values (?, ?, 'READY', ?, ?, ?, now())
@@ -66,6 +108,7 @@ public class WorkQueue {
       limit 1)
     returning id, ref_id, attempts, max_attempts
     """,(rs,n)->new Claim(rs.getLong(1),rs.getLong(2),rs.getInt(3),rs.getInt(4)),clip(owner,80),lease.toSeconds(),kind);
+  if(!got.isEmpty())signal(kind).wakeAt(Instant.now().plus(lease).plusSeconds(1));   // if this worker vanishes, others take over
   return got.stream().findFirst();
  }
 
@@ -76,6 +119,7 @@ public class WorkQueue {
 
  /** Extends the lease of the running item for this ref. Returns false when there is none (the lease was lost). */
  public boolean heartbeat(String kind,long refId,Duration lease){
+  signal(kind).wakeAt(Instant.now().plus(lease).plusSeconds(1));
   return db.update("update work_item set lease_until=now() + (? * interval '1 second'), updated_at=now() where kind=? and ref_id=? and state='RUNNING'",
     lease.toSeconds(),kind,refId)>0;
  }
@@ -92,11 +136,13 @@ public class WorkQueue {
   if(row.isEmpty())return "GONE";
   int attempts=row.get(0)[0],max=row.get(0)[1];
   boolean dead=attempts>=max;
+  Duration wait=dead?Duration.ZERO:backoff(attempts);
   db.update("""
     update work_item set state=?, run_after=now() + (? * interval '1 second'), lease_owner=null, lease_until=null,
       last_error=?, updated_at=now(), finished_at=case when ? then now() else null end
     where id=?
-    """,dead?"DEAD":"READY",dead?0:backoff(attempts).toSeconds(),clip(error,1000),dead,id);
+    """,dead?"DEAD":"READY",wait.toSeconds(),clip(error,1000),dead,id);
+  if(!dead)signalFor(id).ifPresent(sig->sig.wakeAt(Instant.now().plus(wait)));
   return dead?"DEAD":"READY";
  }
 
@@ -114,6 +160,9 @@ public class WorkQueue {
  public void requeue(String kind,long refId,int priority,int maxAttempts){
   cancel(kind,refId,"Replaced by a manual retry.");
   enqueue(kind,refId,priority,maxAttempts,0);
+ }
+ private Optional<Signal> signalFor(long id){
+  return db.query("select kind from work_item where id=?",(rs,n)->rs.getString(1),id).stream().findFirst().map(this::signal);
  }
 
  /** Exponential backoff with jitter: about 1, 2, 4, 8 ... minutes (plus or minus 20%), at most 30 minutes. */
@@ -152,7 +201,9 @@ public class WorkQueue {
     t(rs.getTimestamp(7)),rs.getString(8),t(rs.getTimestamp(9)),rs.getString(10),t(rs.getTimestamp(11)),t(rs.getTimestamp(12)),t(rs.getTimestamp(13))),args);
  }
  /** Makes a waiting item due now (used by the owner's "retry now" and by tests). */
- public void runNow(long id){db.update("update work_item set run_after=now(), updated_at=now() where id=? and state='READY'",id);}
+ public void runNow(long id){
+  if(db.update("update work_item set run_after=now(), updated_at=now() where id=? and state='READY'",id)>0)signalFor(id).ifPresent(Signal::bump);
+ }
 
  private static Instant t(Timestamp ts){return ts==null?null:ts.toInstant();}
  private static String clip(String s,int max){return s==null?null:s.length()<=max?s:s.substring(0,max);}

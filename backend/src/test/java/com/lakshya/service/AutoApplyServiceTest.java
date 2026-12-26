@@ -29,6 +29,7 @@ class AutoApplyServiceTest {
   when(apps.save(any())).thenAnswer(i->i.getArgument(0));
   when(answers.findAllByOrderByUpdatedAtDesc()).thenReturn(List.of());
   when(resumes.findById(ResumeFile.ID)).thenReturn(Optional.empty());
+  when(queue.signal(AutoApplyService.KIND)).thenReturn(signal);
  }
  private ApplicationRecord approved(long id,long jobId,String url){
   ApplicationRecord r=new ApplicationRecord(jobId);r.id=id;r.status="APPROVED";
@@ -100,6 +101,46 @@ class AutoApplyServiceTest {
   verify(queue).enqueue(AutoApplyService.KIND,4L,0,3,0);
   verify(queue,never()).enqueue(eq(AutoApplyService.KIND),eq(5L),anyInt(),anyInt(),anyInt());
  }
+ private final com.lakshya.queue.WorkQueue.Signal signal=new com.lakshya.queue.WorkQueue.Signal();
+ private void useSignal(){/* the constructor wires the real signal for every test */}
+
+ @Test void longPollHandsOverAnApprovedJobWithinASecond() throws Exception{
+  useSignal();
+  approved(20,200,"https://jobs.lever.co/acme/abc");
+  when(queue.claim(any(),any(),any())).thenReturn(Optional.empty());
+  var executor=java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+  executor.schedule(()->{
+   when(queue.claim(any(),any(),any())).thenReturn(Optional.of(new com.lakshya.queue.WorkQueue.Claim(950,20,1,3)));
+   signal.bump();   // what enqueue() does when the owner approves
+  },400,java.util.concurrent.TimeUnit.MILLISECONDS);
+  long t0=System.nanoTime();
+  var task=service.await("laptop",Duration.ofSeconds(10));
+  long ms=(System.nanoTime()-t0)/1_000_000;
+  executor.shutdownNow();
+  assertEquals(20L,task.orElseThrow().applicationId());
+  assertTrue(ms<1500,"handed over quickly, took "+ms+" ms");
+  verify(queue,times(2)).claim(any(),any(),any());
+ }
+ @Test void waitingWithNothingToDoMakesOneCheckNotOnePerSecond() throws Exception{
+  useSignal();
+  when(queue.claim(any(),any(),any())).thenReturn(Optional.empty());
+  long t0=System.nanoTime();
+  assertTrue(service.await("laptop",Duration.ofMillis(1500)).isEmpty());
+  long ms=(System.nanoTime()-t0)/1_000_000;
+  assertTrue(ms>=1400,"waited the full time, took "+ms+" ms");
+  verify(queue,times(1)).claim(any(),any(),any());
+  assertTrue(service.await("laptop",Duration.ofMillis(300)).isEmpty());
+  verify(queue,times(1)).claim(any(),any(),any());   // still nothing changed: no new database check
+ }
+ @Test void aRetryComingDueWakesTheWaiter() throws Exception{
+  useSignal();
+  when(queue.claim(any(),any(),any())).thenReturn(Optional.empty());
+  assertTrue(service.await("laptop",Duration.ofMillis(50)).isEmpty());   // first check
+  signal.wakeAt(java.time.Instant.now().plusMillis(300));               // a backoff ends soon
+  assertTrue(service.await("laptop",Duration.ofMillis(1200)).isEmpty());
+  verify(queue,times(2)).claim(any(),any(),any());
+ }
+
  @Test void submittedOutcomeRecordsProofAndNotifies(){
   var r=approved(3,30,"https://jobs.lever.co/acme/abc");
   when(queue.running(AutoApplyService.KIND,3L)).thenReturn(Optional.of(77L));

@@ -54,10 +54,39 @@ public class AutoApplyService {
   String m=mode==null?"":mode.strip().toUpperCase(Locale.ROOT);
   if(!MODES.contains(m))throw new IllegalArgumentException("Mode must be OFF, PRACTICE or AUTO_SUBMIT.");
   CandidateProfile p=profile();p.autoApplyMode=m;profiles.save(p);
+  queue.signal(KIND).bump();   // waiting workers re-check (e.g. after switching from OFF)
   return m;
  }
 
  public Optional<Task> next(){return next("worker");}
+
+ /** Longest a waiting worker goes without one database check, as a safety net. */
+ static final Duration IDLE_CHECK=Duration.ofMinutes(10);
+ private volatile long checkedVersion=-1;
+ private volatile Instant lastCheck=Instant.EPOCH;
+
+ /**
+  * Long poll: the next task, waiting up to {@code wait} for one. While nothing changes, waiting costs no database
+  * queries (the free database can sleep); approving a job, a retry coming due, an expired lease or a mode change wakes
+  * the waiters at once, and they check at least every {@link #IDLE_CHECK}.
+  */
+ public Optional<Task> await(String worker,Duration wait) throws InterruptedException {
+  Instant deadline=Instant.now().plus(wait);
+  com.lakshya.queue.WorkQueue.Signal signal=queue.signal(KIND);
+  while(true){
+   long seen=signal.version();
+   Instant now=Instant.now();
+   boolean check=seen!=checkedVersion|signal.due(now)|!now.isBefore(lastCheck.plus(IDLE_CHECK));
+   if(check){
+    Optional<Task> task=next(worker);
+    if(task.isPresent())return task;
+    checkedVersion=seen;lastCheck=Instant.now();
+   }
+   if(!Instant.now().isBefore(deadline))return Optional.empty();
+   Instant until=deadline.isBefore(lastCheck.plus(IDLE_CHECK))?deadline:lastCheck.plus(IDLE_CHECK);
+   signal.await(seen,until);
+  }
+ }
 
  /**
   * Next approved application to fill, claimed from the work queue for this worker under a 10-minute lease (the worker

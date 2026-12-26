@@ -1,5 +1,7 @@
-// Lakshya cloud auto-apply worker. Run by .github/workflows/autoapply.yml (every 2 hours), so applications
-// continue while your computer is off. It does what the browser extension does (extension/background.js), with
+// Lakshya auto-apply worker. Two ways to run it:
+//   npm start         one batch, then exit: what .github/workflows/autoapply.yml runs every 2 hours
+//   npm run watch     stays running and applies within seconds of each approval (on your computer or any always-on
+//                     machine). It waits on Lakshya's long poll, so it costs no database work while nothing happens. It does what the browser extension does (extension/background.js), with
 // the same filler (extension/autofill.js) and the same safety rules:
 //   - only jobs you approved, only on company application systems listed in extension/sites.js (Greenhouse, Lever,
 //     Ashby, Workable, SmartRecruiters, Recruitee): public forms that need no login. Never job boards such as
@@ -12,7 +14,9 @@
 // Settings (environment variables):
 //   LAKSHYA_BACKEND_URL   your Lakshya address, e.g. https://lakshya-xxxx.onrender.com
 //   LAKSHYA_WORKER_KEY    a device key (Lakshya Settings, Connected devices, type "Browser extension")
-//   LAKSHYA_MAX_JOBS      applications per run (default 5)
+//   LAKSHYA_MAX_JOBS      applications per run in batch mode (default 5)
+//   LAKSHYA_WORKER_WATCH  1 to stay running (same as: npm run watch / node worker.mjs --watch)
+//   LAKSHYA_WORKER_NAME   optional name shown on Lakshya's queue dashboard (default: this computer's name)
 //   CHROME_PATH           optional: use an installed Chrome instead of Playwright's Chromium
 //   LAKSHYA_WORKER_TEST_PAGE  tests only: a page on 127.0.0.1/localhost opened instead of the real application page
 import { chromium } from 'playwright-core'
@@ -41,14 +45,18 @@ const WORKER = (process.env.LAKSHYA_WORKER_NAME || (process.env.GITHUB_RUN_ID ? 
   .replace(/[^A-Za-z0-9 ._:-]/g, '').slice(0, 80) || 'worker'
 const HEARTBEAT_MS = 60000
 
-class StopRun extends Error {}
+class StopRun extends Error {}          // stop: e.g. the key was refused
+class Unreachable extends Error {}      // try again later: network down or Lakshya restarting
+const WATCH = process.argv.includes('--watch') || process.env.LAKSHYA_WORKER_WATCH === '1'
+const LONG_POLL_SECONDS = 50
 
 async function api(path, options = {}) {
   let res
   try {
-    res = await fetch(BASE + '/api' + path, { ...options, cache: 'no-store',
+    res = await fetch(BASE + '/api' + path, { ...options, cache: 'no-store', signal: AbortSignal.timeout(90000),
       headers: { Authorization: 'Bearer ' + KEY, 'X-Lakshya-Worker': WORKER, ...(options.body ? { 'Content-Type': 'application/json' } : {}) } })
-  } catch { throw new StopRun('Lakshya could not be reached.') }
+  } catch { throw new Unreachable('Lakshya could not be reached.') }
+  if (res.status === 502 || res.status === 503 || res.status === 504) throw new Unreachable('Lakshya is restarting.')
   if (res.status === 401 || res.status === 403) throw new StopRun('The worker key was refused. Create a new "Browser extension" key in Lakshya and update the LAKSHYA_WORKER_KEY secret.')
   return res
 }
@@ -120,7 +128,7 @@ async function applyOne(browser, task) {
 
     if (task.mode !== 'AUTO_SUBMIT') {
       await report(task.applicationId, { outcome: 'REVIEW',
-        message: summary + ' Practice run in the cloud: nothing was submitted. Open the job to apply yourself, or switch to Auto-submit.' })
+        message: summary + ' Practice run by the auto-apply worker: nothing was submitted. Open the job to apply yourself, or switch to Auto-submit.' })
       counts.practice++; return
     }
     if (result.captcha) {
@@ -173,17 +181,39 @@ async function applyOne(browser, task) {
   }
 }
 
-async function main() {
-  if (!BASE || !KEY) { say('Cloud auto-apply is not set up (LAKSHYA_BACKEND_URL or LAKSHYA_WORKER_KEY missing). Nothing to do.'); return 0 }
+/** One job: keep the lease with a heartbeat while filling, and report a failure if something unexpected happens. */
+async function handle(browser, task) {
+  const heartbeat = setInterval(() => { api('/autoapply/' + task.applicationId + '/heartbeat', { method: 'POST' }).catch(() => {}) }, HEARTBEAT_MS)
+  try { await applyOne(browser, task) }
+  catch (e) {
+    if (e instanceof StopRun || e instanceof Unreachable) throw e
+    counts.errors++
+    // Before Submit: safe to let Lakshya retry later (the queue retries with backoff, 3 attempts in all).
+    await report(task.applicationId, { outcome: 'FAILED', message: 'The worker hit an unexpected problem.' }).catch(() => {})
+  } finally { clearInterval(heartbeat) }
+}
+
+function checkSettings() {
+  if (!BASE || !KEY) { say('Auto-apply worker is not set up (LAKSHYA_BACKEND_URL or LAKSHYA_WORKER_KEY missing). Nothing to do.'); return false }
   if (TEST_PAGE) {
     const t = new URL(TEST_PAGE)
-    if (!['127.0.0.1', 'localhost'].includes(t.hostname)) { say('LAKSHYA_WORKER_TEST_PAGE must be on 127.0.0.1 or localhost.'); return 1 }
+    if (!['127.0.0.1', 'localhost'].includes(t.hostname)) { say('LAKSHYA_WORKER_TEST_PAGE must be on 127.0.0.1 or localhost.'); return false }
     say('Test mode: application pages are replaced by a local test page.')
   }
+  return true
+}
+const launch = () => chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) })
+const summary = handled => `Jobs handled: ${handled}. Applied: ${counts.submitted}. Practice fills: ${counts.practice}. ` +
+  `Needs you: ${counts.needsYou}. Failed: ${counts.failed}. Errors: ${counts.errors}.`
+
+/** Batch mode: up to LAKSHYA_MAX_JOBS jobs, then exit (GitHub Actions). */
+async function main() {
+  if (!BASE || !KEY) { say('Cloud auto-apply is not set up (LAKSHYA_BACKEND_URL or LAKSHYA_WORKER_KEY missing). Nothing to do.'); return 0 }
+  if (!checkSettings()) return 1
   say('Waking Lakshya…')
   if (!(await wakeUp())) { say('Lakshya did not respond within 3 minutes.'); return 1 }
 
-  const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) })
+  const browser = await launch()
   let handled = 0
   try {
     while (handled < MAX_JOBS) {
@@ -192,25 +222,61 @@ async function main() {
       if (!next.ok) { say('Lakshya returned an error when asked for the next job.'); counts.errors++; break }
       const task = await next.json()
       handled++
-      // Keep the lease while the form is being filled (the queue hands the job to another worker if we go quiet).
-      const heartbeat = setInterval(() => { api('/autoapply/' + task.applicationId + '/heartbeat', { method: 'POST' }).catch(() => {}) }, HEARTBEAT_MS)
-      try { await applyOne(browser, task) }
+      await handle(browser, task)
+    }
+  } catch (e) {
+    if (e instanceof StopRun || e instanceof Unreachable) { say(e.message); return 1 }
+    throw e
+  } finally {
+    await browser.close().catch(() => {})
+  }
+  say('Done. ' + summary(handled))
+  return 0
+}
+
+/**
+ * Watch mode: stays running. Asks Lakshya for the next job with a long poll (held up to 50 s on the server), so a job
+ * you approve is picked up within a second or two. Survives network drops and server restarts with growing waits
+ * (5 s up to 5 min). Ctrl+C (or SIGTERM) finishes the current job, then stops; press it twice to stop at once.
+ */
+async function watch() {
+  if (!checkSettings()) return 1
+  let stopping = false
+  const stop = () => {
+    if (stopping) { say('Stopping now.'); process.exit(130) }
+    stopping = true; say('Stopping after the current job… (press Ctrl+C again to stop now)')
+  }
+  process.on('SIGINT', stop); process.on('SIGTERM', stop)
+  say(`Watching for approved jobs as "${WORKER}". Press Ctrl+C to stop.`)
+  let browser = null, handled = 0, delay = 5000, lastProblem = ''
+  const problem = text => { if (text !== lastProblem) { say(text); lastProblem = text } }
+  try {
+    while (!stopping) {
+      let res
+      try { res = await api('/autoapply/next?wait=' + LONG_POLL_SECONDS) }
       catch (e) {
-        if (e instanceof StopRun) throw e
-        counts.errors++
-        // Before Submit: safe to let Lakshya retry later (the queue retries with backoff, 3 attempts in all).
-        await report(task.applicationId, { outcome: 'FAILED', message: 'The cloud worker hit an unexpected problem.' }).catch(() => {})
-      } finally { clearInterval(heartbeat) }
+        if (!(e instanceof Unreachable)) throw e
+        problem(`${e.message} Trying again in ${Math.round(delay / 1000)} s.`)
+        await sleep(delay); delay = Math.min(delay * 2, 300000); continue
+      }
+      if (res.status === 204) { delay = 5000; lastProblem = ''; continue }          // nothing yet: ask again
+      if (!res.ok) { problem(`Lakshya answered ${res.status}. Trying again in ${Math.round(delay / 1000)} s.`); await sleep(delay); delay = Math.min(delay * 2, 300000); continue }
+      delay = 5000; lastProblem = ''
+      const task = await res.json()
+      if (!browser || !browser.isConnected()) browser = await launch()           // started on the first job, restarted if it crashed
+      handled++
+      try { await handle(browser, task) }
+      catch (e) { if (e instanceof Unreachable) { problem(e.message + ' The job will be retried.'); continue } throw e }
+      say(summary(handled))
     }
   } catch (e) {
     if (e instanceof StopRun) { say(e.message); return 1 }
     throw e
   } finally {
-    await browser.close().catch(() => {})
+    if (browser) await browser.close().catch(() => {})
   }
-  say(`Done. Jobs handled: ${handled}. Applied: ${counts.submitted}. Practice fills: ${counts.practice}. ` +
-      `Needs you: ${counts.needsYou}. Failed: ${counts.failed}. Errors: ${counts.errors}.`)
+  say('Stopped. ' + summary(handled))
   return 0
 }
 
-main().then(code => process.exit(code), () => { say('The worker stopped because of an unexpected problem.'); process.exit(1) })
+(WATCH ? watch() : main()).then(code => process.exit(code), () => { say('The worker stopped because of an unexpected problem.'); process.exit(1) })
